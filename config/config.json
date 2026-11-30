@@ -41,8 +41,27 @@
           "manifest": "./src/webparts/journeyMap/JourneyMapWebPart.manifest.json"
         }
       ]
+    },
+    "onboarding-top-section-web-part": {
+      "components": [
+        {
+          "entrypoint": "./lib/webparts/onboardingTopSection/OnboardingTopSectionWebPart.js",
+          "manifest": "./src/webparts/onboardingTopSection/OnboardingTopSectionWebPart.manifest.json"
+        }
+      ]
+    },
+    "rail-web-part": {
+      "components": [
+        {
+          "entrypoint": "./lib/webparts/rail/RailWebPart.js",
+          "manifest": "./src/webparts/rail/RailWebPart.manifest.json"
+        }
+      ]
     }
   },
   "externals": {},
-  "localizedResources": {}
+  "localizedResources": {
+    "OnboardingTopSectionWebPartStrings": "lib/webparts/onboardingTopSection/loc/{locale}.js",
+    "RailWebPartStrings": "lib/webparts/rail/loc/{locale}.js"
+  }
 }

@@ -1,0 +1,25 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/spfx/client-side-web-part-manifest.schema.json",
+  "id": "39fac9c7-1780-4ca1-a61a-71a4466bb135",
+  "alias": "RailWebPart",
+  "componentType": "WebPart",
+  "version": "*",
+  "manifestVersion": 2,
+  "requiresCustomScript": false,
+  "supportedHosts": ["SharePointWebPart", "SharePointFullPage"],
+  "supportsThemeVariants": false,
+  "preconfiguredEntries": [
+    {
+      "groupId": "5c03119e-3074-46fd-976b-c60198311f70",
+      "group": { "default": "Other" },
+      "title": { "default": "Rail" },
+      "description": { "default": "Scroll-linked route line and train drawn over the onboarding page." },
+      "officeFabricIconFontName": "Timeline",
+      "properties": {
+        "gutter": 40,
+        "hideBelowPx": 640,
+        "scrollSelector": ""
+      }
+    }
+  ]
+}

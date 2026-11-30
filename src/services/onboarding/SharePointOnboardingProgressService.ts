@@ -25,6 +25,7 @@ export default class SharePointOnboardingProgressService implements IOnboardingP
   }
 
   public async getForUser(userEmail: string): Promise<IOnboardingProgress> {
+    console.log(`Fetching onboarding progress for user: ${userEmail}`);
     const normalizedEmail: string = userEmail.trim();
     if (!normalizedEmail) {
       throw new Error('The current SharePoint user email is unavailable.');
@@ -46,6 +47,7 @@ export default class SharePointOnboardingProgressService implements IOnboardingP
       );
     }
 
+    console.log(`Successfully fetched onboarding progress for user: ${userEmail}`);
     const result = await response.json() as IProgressListResponse;
     if (!result.value || result.value.length === 0) {
       throw new Error(`No ${LIST_TITLE} record was found for the current SharePoint user.`);

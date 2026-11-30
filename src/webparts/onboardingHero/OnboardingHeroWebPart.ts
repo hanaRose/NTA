@@ -49,6 +49,7 @@ export default class OnboardingHeroWebPart extends BaseClientSideWebPart<IOnboar
     completedTasks: 0,
     totalTasks: 0,
     openTaskCount: 0,
+    overdueTaskCount: 0,
     learningMinutes: 0,
     clusterProgress: ONBOARDING_CLUSTER_NAMES.map((name: string) => ({
       name,

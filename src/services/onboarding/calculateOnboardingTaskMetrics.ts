@@ -38,6 +38,9 @@ export function calculateOnboardingTaskMetrics(
       task.journeyDay <= currentDay &&
       !completedTaskIds.has(task.id)
   );
+  const overdueTaskCount: number = openTasks.filter(
+    (task: ITaskMetricCandidate) => task.journeyDay !== undefined && task.journeyDay < currentDay
+  ).length;
   const extraClusterNames: string[] = [];
   publishedTasks.forEach((task: ITaskMetricCandidate) => {
     if (ONBOARDING_CLUSTER_NAMES.indexOf(task.clusterName) === -1 &&
@@ -71,6 +74,7 @@ export function calculateOnboardingTaskMetrics(
     completedTasks: completedTaskIds.size,
     totalTasks: publishedTasks.length,
     openTaskCount: openTasks.length,
+    overdueTaskCount,
     learningMinutes: openTasks.reduce(
       (total: number, task: ITaskMetricCandidate) => total + (task.duration || 0),
       0

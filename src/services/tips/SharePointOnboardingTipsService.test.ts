@@ -66,6 +66,25 @@ describe('SharePointOnboardingTipsService', () => {
           },
           {
             Id: 3,
+            Title: 'Thumbnail tip',
+            Created: '2026-11-22T10:00:00Z',
+            Streak: { Title: 'People' },
+            JourneyDay: 1,
+            PublicationStatus: 'פורסם',
+            TipText: 'Thumbnail body',
+            TipLink: null,
+            ButtonLabel: null,
+            ShowQR: true,
+            TipImage: JSON.stringify({
+              type: 'thumbnail',
+              thumbnail: {
+                serverUrl: 'https://contoso.sharepoint.com',
+                serverRelativeUrl: '/sites/onboarding/SiteAssets/tip-thumbnail.png'
+              }
+            })
+          },
+          {
+            Id: 4,
             Title: 'Draft tip',
             Created: '2026-11-25T10:00:00Z',
             Streak: { Title: 'People' },
@@ -92,7 +111,7 @@ describe('SharePointOnboardingTipsService', () => {
 
     const tips = await service.getPublishedTips();
 
-    expect(tips).toHaveLength(2);
+    expect(tips).toHaveLength(3);
     expect(tips[0]).toEqual({
       id: 2,
       title: 'Newest tip',
@@ -105,6 +124,9 @@ describe('SharePointOnboardingTipsService', () => {
       qrImageUrl: 'https://contoso.sharepoint.com/sites/onboarding/SiteAssets/tip-qr.png'
     });
     expect(tips[1].title).toBe('Older tip');
+    expect(tips[2].qrImageUrl).toBe(
+      'https://contoso.sharepoint.com/sites/onboarding/SiteAssets/tip-thumbnail.png'
+    );
 
     const itemsUrl = (spHttpClient.get as jest.Mock).mock.calls[1][0] as string;
     expect(decodeURIComponent(itemsUrl)).toContain(

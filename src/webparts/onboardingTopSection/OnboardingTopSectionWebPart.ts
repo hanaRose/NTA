@@ -1,0 +1,398 @@
+import * as React from 'react';
+import { createRoot, type Root } from 'react-dom/client';
+import { Version } from '@microsoft/sp-core-library';
+import {
+  type IPropertyPaneConfiguration,
+  type IPropertyPaneCustomFieldProps,
+  PropertyPaneFieldType,
+  PropertyPaneTextField
+} from '@microsoft/sp-property-pane';
+import { SPHttpClient } from '@microsoft/sp-http';
+import { BaseClientSideWebPart } from '@microsoft/sp-webpart-base';
+
+import OnboardingTopSection from './components/OnboardingTopSection';
+import { IOnboardingTopSectionProps, IStoryStation } from './components/IOnboardingTopSectionProps';
+import { IOnboardingProgress } from '../../services/onboarding/IOnboardingProgress';
+import { IOnboardingProgressService } from '../../services/onboarding/IOnboardingProgressService';
+import SharePointOnboardingProgressService from '../../services/onboarding/SharePointOnboardingProgressService';
+import { IOnboardingTaskMetrics } from '../../services/onboarding/IOnboardingTaskMetrics';
+import { IOnboardingTaskMetricsService } from '../../services/onboarding/IOnboardingTaskMetricsService';
+import SharePointOnboardingTaskMetricsService from '../../services/onboarding/SharePointOnboardingTaskMetricsService';
+import { IOnboardingTip } from '../../services/tips/IOnboardingTip';
+import { IOnboardingTipsService } from '../../services/tips/IOnboardingTipsService';
+import SharePointOnboardingTipsService from '../../services/tips/SharePointOnboardingTipsService';
+
+export interface IOnboardingTopSectionWebPartProps {
+  storyTitle: string;
+  storyStations: string;
+  userRole?: string;
+}
+
+interface IUserProfileProperty {
+  Key?: string;
+  Value?: unknown;
+}
+
+interface ICurrentUserProfile {
+  PictureUrl?: unknown;
+  UserProfileProperties?: {
+    results?: IUserProfileProperty[];
+  };
+}
+
+const DEFAULT_STATIONS: IStoryStation[] = [
+  {
+    year: '1925',
+    heading: 'נולד החלום על רכבת קלה בתל אביב',
+    //description: 'החזון שהתחיל לפני מאה שנה ממשיך להיבנות גם היום.',
+    imageUrl: '',
+    imageAlt: ''
+  },
+  {
+    year: '2023',
+    heading: 'נפתח הקו האדום',
+    //description: 'החלום הופך למציאות ומשנה את הדרך שבה העיר נעה.',
+    imageUrl: '',
+    imageAlt: ''
+  },
+  {
+    year: 'היום',
+    heading: 'הקווים הירוק והסגול בבנייה',
+    //description: 'את מצטרפת בדיוק עכשיו, לדור שיבנה את ההמשך.',
+    imageUrl: '',
+    imageAlt: ''
+  },
+  {
+    year: 'הפרק הבא',
+    heading: 'ממשיכים ליצור את עתיד התחבורה',
+    //description: 'הסיפור שלנו ממשיך עם האנשים שבונים אותו.',
+    imageUrl: '',
+    imageAlt: ''
+  }
+];
+
+function isStoryStation(value: unknown): value is IStoryStation {
+  if (!value || typeof value !== 'object') {
+    return false;
+  }
+
+  const station: { [key: string]: unknown } = value as { [key: string]: unknown };
+  return typeof station.year === 'string'
+    && typeof station.heading === 'string'
+    //&& typeof station.description === 'string'
+    && typeof station.imageUrl === 'string'
+    && typeof station.imageAlt === 'string';
+}
+
+export default class OnboardingTopSectionWebPart extends BaseClientSideWebPart<IOnboardingTopSectionWebPartProps> {
+  private _root: Root | undefined;
+  private _stationEditorItems: IStoryStation[] = [];
+  private _profilePhotoUrl: string | undefined;
+  private _profileRole: string | undefined;
+  private _isTopSectionDisposed: boolean = false;
+  private _progress: IOnboardingProgress | undefined;
+  private _profileDepartment: string | undefined;
+  private _progressService: IOnboardingProgressService | undefined;
+  private _taskMetricsService: IOnboardingTaskMetricsService | undefined;
+  private _taskMetrics: IOnboardingTaskMetrics | undefined;
+  private _metricsError: string | undefined;
+  private _isMetricsLoading: boolean = true;
+  private _progressError: string | undefined;
+  private _isProgressLoading: boolean = true;
+  private _tipsService: IOnboardingTipsService | undefined;
+  private _tips: IOnboardingTip[] = [];
+  private _tipsError: string | undefined;
+  private _areTipsLoading: boolean = true;
+
+  protected async onInit(): Promise<void> {
+    await super.onInit();
+    this._loadCurrentUserProfile().catch((error: unknown) => {
+      console.error('Unexpected error while loading the current user profile.', error);
+    });
+    this._progressService = new SharePointOnboardingProgressService(
+      this.context.spHttpClient,
+      this.context.pageContext.web.absoluteUrl
+    );
+    this._taskMetricsService = new SharePointOnboardingTaskMetricsService(
+      this.context.spHttpClient,
+      this.context.pageContext.web.absoluteUrl
+    );
+    this._tipsService = new SharePointOnboardingTipsService(
+      this.context.spHttpClient,
+      this.context.pageContext.web.absoluteUrl
+    );
+    this.loadProgress().catch((error: unknown) => {
+      console.error('Unexpected error while loading onboarding progress.', error);
+    });
+    this.loadTips().catch((error: unknown) => {
+      console.error('Unexpected error while loading onboarding tips.', error);
+    });
+  }
+
+  private async loadProgress(): Promise<void> {
+    console.log('Loading onboarding progress...');
+    this._progressError = undefined;
+    try {
+      if (!this._progressService) {
+        throw new Error('The onboarding progress service is not available.');
+      }
+      this._progress = await this._progressService.getForUser(this.context.pageContext.user.email);
+    } catch (error) {
+      this._progressError = error instanceof Error ? error.message : String(error);
+      this._metricsError = this._progressError;
+    } finally {
+      this._isProgressLoading = false;
+    }
+
+    if (this._progress) {
+      try {
+        if (!this._taskMetricsService) {
+          throw new Error('The onboarding task metrics service is not available.');
+        }
+        this._taskMetrics = await this._taskMetricsService.getForJourney(
+          this._progress.journeyId,
+          this._progress.currentDay
+        );
+      } catch (error) {
+        this._metricsError = error instanceof Error ? error.message : String(error);
+        console.error('Could not load onboarding task metrics.', error);
+      }
+    }
+
+    this._isMetricsLoading = false;
+    if (!this._isTopSectionDisposed) {
+      this.render();
+    }
+  }
+
+  private async loadTips(): Promise<void> {
+    try {
+      if (!this._tipsService) {
+        throw new Error('The onboarding tips service is not available.');
+      }
+      this._tips = await this._tipsService.getPublishedTips();
+    } catch (error) {
+      this._tipsError = error instanceof Error ? error.message : String(error);
+      console.error('Could not load onboarding tips.', error);
+    } finally {
+      this._areTipsLoading = false;
+      if (!this._isTopSectionDisposed) {
+        this.render();
+      }
+    }
+  }
+
+  public render(): void {
+    const element: React.ReactElement<IOnboardingTopSectionProps> = React.createElement(
+      OnboardingTopSection,
+      {
+        storyTitle: this.properties.storyTitle || 'הסיפור שלנו',
+        stations: this._getStations(),
+        displayName: this.context.pageContext.user.displayName,
+        userRole: this._profileRole || this.properties.userRole || 'עובד/ת חדשה',
+        profilePhotoUrl: this._profilePhotoUrl,
+        userDepartment: this._profileDepartment || '',
+        currentDay: this._progress ? this._progress.currentDay : 1,
+        userName: this.context.pageContext.user.displayName,
+        taskMetrics: this._taskMetrics,
+        isMetricsLoading: this._isMetricsLoading,
+        metricsLoadError: this._metricsError,
+        tips: this._tips,
+        areTipsLoading: this._areTipsLoading,
+        tipsLoadError: this._tipsError,
+      }
+    );
+
+    if (!this._root) {
+      this._root = createRoot(this.domElement);
+    }
+    this._root.render(element);
+  }
+
+  protected onDispose(): void {
+    this._isTopSectionDisposed = true;
+    this._root?.unmount();
+    this._root = undefined;
+  }
+
+  protected get dataVersion(): Version {
+    return Version.parse('1.0');
+  }
+
+  protected getPropertyPaneConfiguration(): IPropertyPaneConfiguration {
+    this._stationEditorItems = this._getStations().map((station: IStoryStation) => ({ ...station }));
+
+    return {
+      pages: [
+        {
+          header: {
+            description: 'עריכת הכותרת ותחנות הסיפור'
+          },
+          groups: [
+            {
+              groupName: 'תוכן הסיפור',
+              groupFields: [
+                PropertyPaneTextField('storyTitle', {
+                  label: 'כותרת'
+                }),
+                PropertyPaneTextField('userRole', {
+                  label: 'תפקיד ברירת מחדל (אם לא מוגדר בפרופיל)'
+                }),
+                {
+                  type: PropertyPaneFieldType.Custom,
+                  targetProperty: 'storyStations',
+                  properties: {
+                    key: 'story-stations-editor',
+                    isInternal: false,
+                    onRender: this._renderStationEditor
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    };
+  }
+
+  private _getStations(): IStoryStation[] {
+    const value: string = this.properties.storyStations;
+    if (!value) {
+      return DEFAULT_STATIONS;
+    }
+
+    try {
+      const parsed: unknown = JSON.parse(value);
+      if (!Array.isArray(parsed) || parsed.length === 0 || !parsed.every(isStoryStation)) {
+        throw new Error('Station configuration must be a non-empty list of complete stations.');
+      }
+      return parsed;
+    } catch (error) {
+      console.error('Unable to read the story stations property. Using the default stations.', error);
+      return DEFAULT_STATIONS;
+    }
+  }
+
+  private async _loadCurrentUserProfile(): Promise<void> {
+    try {
+      const webUrl: string = this.context.pageContext.web.absoluteUrl.replace(/\/$/, '');
+      const response = await this.context.spHttpClient.get(
+        `${webUrl}/_api/SP.UserProfiles.PeopleManager/GetMyProperties`,
+        SPHttpClient.configurations.v1,
+        { headers: { Accept: 'application/json;odata=nometadata' } }
+      );
+      if (!response.ok) {
+        throw new Error(`Could not read the current user's SharePoint profile (${response.status} ${response.statusText}).`);
+      }
+
+      const profile: ICurrentUserProfile = await response.json() as ICurrentUserProfile;
+      const photoUrl: string = typeof profile.PictureUrl === 'string' ? profile.PictureUrl.trim() : '';
+      this._profilePhotoUrl = photoUrl
+        ? new URL(photoUrl, webUrl).toString()
+        : undefined;
+
+      const title: string = this._getProfileProperty(profile, 'Title');
+      const department: string = this._getProfileProperty(profile, 'Department');
+      this._profileDepartment = department || undefined;
+      this._profileRole = [title, department].filter(Boolean).join(' · ') || undefined;
+
+      if (!this._isTopSectionDisposed) {
+        this.render();
+      }
+    } catch (error) {
+      console.warn('Unable to load the current user profile; showing initials and the configured role instead.', error);
+    }
+  }
+
+  private _getProfileProperty(profile: ICurrentUserProfile, propertyName: string): string {
+    const property: IUserProfileProperty | undefined = profile.UserProfileProperties?.results?.find(
+      (item: IUserProfileProperty) => item.Key === propertyName
+    );
+    return typeof property?.Value === 'string' ? property.Value.trim() : '';
+  }
+
+  private _renderStationEditor: IPropertyPaneCustomFieldProps['onRender'] = (
+    domElement: HTMLElement,
+    _context?: unknown,
+    changeCallback?: (targetProperty?: string, newValue?: unknown, isValidEntry?: boolean) => void
+  ): void => {
+    domElement.textContent = '';
+    const editor: HTMLDivElement = document.createElement('div');
+    editor.style.cssText = 'display:flex;flex-direction:column;gap:12px;';
+    domElement.appendChild(editor);
+
+    const publishStations = (): void => {
+      changeCallback?.('storyStations', JSON.stringify(this._stationEditorItems));
+    };
+
+    this._stationEditorItems.forEach((station: IStoryStation, index: number) => {
+      const card: HTMLDivElement = document.createElement('div');
+      card.style.cssText = 'border:1px solid #d1d1d1;border-radius:4px;padding:12px;display:flex;flex-direction:column;gap:8px;';
+
+      const heading: HTMLDivElement = document.createElement('div');
+      heading.style.cssText = 'display:flex;align-items:center;justify-content:space-between;font-weight:600;';
+      heading.textContent = `תחנה ${index + 1}`;
+
+      const removeButton: HTMLButtonElement = document.createElement('button');
+      removeButton.type = 'button';
+      removeButton.textContent = 'הסרת תחנה';
+      removeButton.disabled = this._stationEditorItems.length <= 1;
+      removeButton.style.cssText = 'border:0;background:transparent;color:#a4262c;cursor:pointer;font:inherit;';
+      removeButton.setAttribute('aria-label', `הסרת תחנה ${index + 1}`);
+      removeButton.addEventListener('click', () => {
+        this._stationEditorItems.splice(index, 1);
+        publishStations();
+        this._renderStationEditor(domElement, undefined, changeCallback);
+      });
+      heading.appendChild(removeButton);
+      card.appendChild(heading);
+
+      const addTextField = (labelText: string, property: keyof IStoryStation, multiline: boolean = false): void => {
+        const label: HTMLLabelElement = document.createElement('label');
+        label.style.cssText = 'display:flex;flex-direction:column;gap:4px;font-weight:400;';
+        label.appendChild(document.createTextNode(labelText));
+
+        const input: HTMLInputElement | HTMLTextAreaElement = multiline
+          ? document.createElement('textarea')
+          : document.createElement('input');
+        if (input instanceof HTMLInputElement) {
+          input.type = 'text';
+        } else {
+          input.rows = 3;
+        }
+        input.value = station[property];
+        input.style.cssText = 'box-sizing:border-box;width:100%;padding:6px;border:1px solid #8a8886;border-radius:2px;font:inherit;';
+        input.addEventListener('input', () => {
+          station[property] = input.value;
+          publishStations();
+        });
+        label.appendChild(input);
+        card.appendChild(label);
+      };
+
+      addTextField('שנה או שם התחנה', 'year');
+      addTextField('כותרת התחנה', 'heading');
+      //addTextField('טקסט מתחת לציר', 'description', true);
+      addTextField('כתובת תמונה (URL)', 'imageUrl');
+      addTextField('טקסט חלופי לתמונה', 'imageAlt');
+      editor.appendChild(card);
+    });
+
+    const addButton: HTMLButtonElement = document.createElement('button');
+    addButton.type = 'button';
+    addButton.textContent = '+ הוספת תחנה';
+    addButton.style.cssText = 'padding:8px 12px;border:1px solid #0078d4;border-radius:3px;background:#fff;color:#005a9e;cursor:pointer;font:inherit;';
+    addButton.addEventListener('click', () => {
+      this._stationEditorItems.push({
+        year: '',
+        heading: '',
+        //description: '',
+        imageUrl: '',
+        imageAlt: ''
+      });
+      publishStations();
+      this._renderStationEditor(domElement, undefined, changeCallback);
+    });
+    editor.appendChild(addButton);
+  };
+}

@@ -10,7 +10,8 @@ describe('calculateOnboardingTaskMetrics', () => {
       { id: 1, isPublished: true, clusterName: 'תחנת מוצא', journeyDay: 1, duration: 12 },
       { id: 2, isPublished: true, clusterName: 'תחנת מוצא', journeyDay: 7, duration: 5 },
       { id: 3, isPublished: true, clusterName: 'תחנת מוצא', journeyDay: 8, duration: 9 },
-      { id: 4, isPublished: false, clusterName: 'מרכז בקרה', journeyDay: 2, duration: 20 }
+      { id: 4, isPublished: false, clusterName: 'מרכז בקרה', journeyDay: 2, duration: 20 },
+      { id: 5, isPublished: true, clusterName: 'תחנת מוצא', journeyDay: 3, duration: 4 }
     ];
     const completions: ICompletedTaskReference[] = [
       { taskId: 1 },
@@ -22,13 +23,14 @@ describe('calculateOnboardingTaskMetrics', () => {
 
     expect(metrics).toMatchObject({
       completedTasks: 1,
-      totalTasks: 3,
-      openTaskCount: 1,
-      learningMinutes: 5
+      totalTasks: 4,
+      openTaskCount: 2,
+      overdueTaskCount: 1,
+      learningMinutes: 9
     });
     expect(metrics.clusterProgress.find((cluster) => cluster.name === 'תחנת מוצא')).toEqual({
       name: 'תחנת מוצא',
-      totalTasks: 3,
+      totalTasks: 4,
       completedTasks: 1
     });
   });

@@ -1,18 +1,22 @@
 import * as React from 'react';
 import styles from './TipsBar.module.scss';
 import { IOnboardingTip } from '../../../services/tips/IOnboardingTip';
+import { IOnboardingTaskMetrics } from '../../../services/onboarding/IOnboardingTaskMetrics';
 import { ITipsBarProps } from './ITipsBarProps';
 
 const LightbulbIcon: React.FC = () => (
   <svg viewBox="0 0 24 24" aria-hidden="true">
-    <path d="M9 18h6M10 21h4m-2-19a7 7 0 0 0-4 12.75c.5.35 1 1.05 1 1.75h6c0-.7.5-1.4 1-1.75A7 7 0 0 0 12 2Z" />
-  </svg>
-);
-
-const ListIcon: React.FC = () => (
-  <svg viewBox="0 0 24 24" aria-hidden="true">
-    <path d="M9 6h12M9 12h12M9 18h12" />
-    <path d="M3 6h.01M3 12h.01M3 18h.01" />
+    {/* <path d="M9 18h6m-5 3h4m-2-19v2M4.93 4.93l1.41 1.41M2 12h2m16 0h2m-3.93-7.07-1.41 1.41" />
+    <path d="M9.6 19.4h4.8M10.6 21.6h2.8"></path>
+    <path d="M8 16a5 5 0 1 1 8 0c-.6.6-1 1.3-1 2H9c0-.7-.4-1.4-1-2Z" />
+    <path d="M10 10.5 12 13l2-2.5" />
+     */}
+    <svg viewBox="0 0 24 24" className="ic" style={{strokeWidth: 1.4}}>
+      <path d="M12 13.2v-2.4M10.6 9.6l1.4 1.2 1.4-1.2"></path>
+      <path d="M9.3 17v-.9c0-1.1-.5-1.9-1.3-2.8a5.3 5.3 0 1 1 8 0c-.8.9-1.3 1.7-1.3 2.8v.9z"></path>
+      <path d="M9.6 19.4h4.8M10.6 21.6h2.8"></path>
+      <path d="M12 1.6v1.2M5.5 3.9l.9.9M18.5 3.9l-.9.9"></path>
+    </svg>
   </svg>
 );
 
@@ -22,16 +26,30 @@ const CloseIcon: React.FC = () => (
   </svg>
 );
 
-const ExternalLinkIcon: React.FC = () => (
+const CalendarIcon: React.FC = () => (
   <svg viewBox="0 0 24 24" aria-hidden="true">
-    <path d="M14 4h6v6M20 4l-9 9" />
-    <path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" />
+    <rect x="3" y="5" width="18" height="16" rx="2" />
+    <path d="M7 3v4m10-4v4M3 10h18m-13 4h2m4 0h2m-8 3h2m4 0h2" />
   </svg>
 );
 
 const CheckIcon: React.FC = () => (
   <svg viewBox="0 0 24 24" aria-hidden="true">
     <path d="m5 12 4 4L19 6" />
+  </svg>
+);
+
+const ClipboardIcon: React.FC = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M9 4.5h6M9 3h6v3H9zM7 5H5.5v16h13V5H17" />
+    <path d="M8.5 10h7M8.5 13.5h7M8.5 17h4" />
+  </svg>
+);
+
+const TimerIcon: React.FC = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <circle cx="12" cy="13" r="8" />
+    <path d="M12 9v4l2.5 1.5M9 2h6M12 2v3" />
   </svg>
 );
 
@@ -45,6 +63,7 @@ const TipsBar: React.FC<ITipsBarProps> = (props: ITipsBarProps) => {
   const [activeTip, setActiveTip] = React.useState<IOnboardingTip | undefined>();
   const tips: IOnboardingTip[] = props.tips;
   const featuredTip: IOnboardingTip | undefined = tips.length > 0 ? tips[0] : undefined;
+  const taskMetrics: IOnboardingTaskMetrics | undefined = props.taskMetrics;
   const isFeaturedRead: boolean = featuredTip !== undefined &&
     readTipIds.indexOf(featuredTip.id) >= 0;
   const listLabel: string = props.isLoading
@@ -82,45 +101,95 @@ const TipsBar: React.FC<ITipsBarProps> = (props: ITipsBarProps) => {
   };
 
   return (
-    <div className={`${styles.tipBar} ${isFeaturedRead ? styles.read : styles.new}`} dir="rtl">
-      <span className={styles.tipIcon} aria-hidden="true"><LightbulbIcon /></span>
-      <div className={styles.tipText}>
-        <div className={styles.tipLabel}>
-          <strong>{listLabel}</strong>
-          {featuredTip && <span>{formatJourneyDay(featuredTip.day)} · {featuredTip.category}</span>}
-          {isFeaturedRead && <span className={styles.readLabel}>נקרא</span>}
-        </div>
-        <div className={styles.tipTitle}>
-          {featuredTip
-            ? featuredTip.title
-            : (props.isLoading
-              ? 'טוען את הטיפים...'
-              : (props.loadError ? 'לא ניתן לטעון את הטיפים' : 'אין כרגע טיפים שפורסמו.'))}
-        </div>
-        {props.loadError && (
-          <div className={styles.tipError} role="alert">
-            לא ניתן לטעון את הטיפים: {props.loadError}
+    <div className={`${styles.tipBar} ${isFeaturedRead ? styles.read : ''}`} dir="rtl">
+      <div className={styles.featuredTip}>
+        <div className={styles.tipHeader}>
+          <span className={styles.tipIcon} aria-hidden="true"><LightbulbIcon /></span>
+          <div className={styles.tipText}>
+            <div className={styles.tipLabel}>
+              <strong>{listLabel}</strong>
+              {featuredTip && <span>· {formatJourneyDay(featuredTip.day)}</span>}
+              {isFeaturedRead && <span className={styles.readLabel}>נקרא</span>}
+            </div>
+            <div className={styles.tipTitle}>
+              {featuredTip
+                ? featuredTip.title
+                : (props.isLoading
+                  ? 'טוען את הטיפים...'
+                  : (props.loadError ? 'לא ניתן לטעון את הטיפים' : 'אין כרגע טיפים שפורסמו.'))}
+            </div>
+            {props.loadError && (
+              <div className={styles.tipError} role="alert">
+                לא ניתן לטעון את הטיפים: {props.loadError}
+              </div>
+            )}
           </div>
-        )}
+        </div>
+        <div className={styles.actions}>
+          <button
+            type="button"
+            className={`${styles.readButton} ${isFeaturedRead ? styles.readButtonRead : ''}`}
+            onClick={() => featuredTip && openTip(featuredTip)}
+            disabled={!featuredTip || props.isLoading}
+          >
+            {isFeaturedRead ? 'לקריאה שוב' : 'לקריאת הטיפ'}
+          </button>
+          <button
+            type="button"
+            className={styles.allTipsButton}
+            onClick={() => setIsListOpen(true)}
+          >
+            <span>כל הטיפים ({tips.length})</span>
+          </button>
+        </div>
       </div>
-      <div className={styles.actions}>
-        <button
-          type="button"
-          className={`${styles.readButton} ${isFeaturedRead ? styles.readButtonRead : ''}`}
-          onClick={() => featuredTip && openTip(featuredTip)}
-          disabled={!featuredTip || props.isLoading}
-        >
-          {isFeaturedRead ? 'לקריאה שוב' : 'לקריאת הטיפ'}
-        </button>
-        <button
-          type="button"
-          className={styles.allTipsButton}
-          onClick={() => setIsListOpen(true)}
-        >
-          <ListIcon />
-          <span>כל הטיפים ({tips.length})</span>
-        </button>
-      </div>
+      <div className={styles.separator} />
+      {taskMetrics && (
+        <div className={styles.progressRows} role="group" aria-label="התקדמות במשימות">
+          <div
+            className={styles.progressRow}
+            role="group"
+            aria-label={`${taskMetrics.completedTasks} מתוך ${taskMetrics.totalTasks} משימות הסתיימו`}
+          >
+            <span className={`${styles.progressRing} ${styles.completedRing}`} aria-hidden="true">
+              <CheckIcon />
+            </span>
+            <div className={styles.metricText}>
+              <div className={styles.metricCountLine}>
+                <strong>{taskMetrics.completedTasks}</strong>
+                <span>מתוך {taskMetrics.totalTasks}</span>
+              </div>
+              <span>משימות הסתיימו</span>
+            </div>
+          </div>
+          <div className={styles.progressRow}>
+            <span className={`${styles.progressRing} ${styles.openRing}`} aria-hidden="true">
+              <ClipboardIcon />
+            </span>
+            <div className={styles.metricText}>
+              <strong>{taskMetrics.openTaskCount}</strong>
+              <span>משימות פתוחות</span>
+            </div>
+          </div>
+          <div className={styles.progressRow}>
+            <span className={`${styles.progressRing} ${styles.overdueRing}`} aria-hidden="true">
+              <TimerIcon />
+            </span>
+            <div className={styles.metricText}>
+              <strong>{taskMetrics.overdueTaskCount}</strong>
+              <span>משימות באיחור</span>
+            </div>
+          </div>
+        </div>
+      )}
+      {!taskMetrics && props.isMetricsLoading && (
+        <p className={styles.metricsMessage} role="status">טוען נתוני התקדמות...</p>
+      )}
+      {!taskMetrics && props.metricsLoadError && (
+        <p className={styles.metricsError} role="alert">
+          לא ניתן לטעון נתוני התקדמות: {props.metricsLoadError}
+        </p>
+      )}
 
       {isListOpen && (
         <div className={styles.backdrop} onClick={() => setIsListOpen(false)}>
@@ -131,45 +200,64 @@ const TipsBar: React.FC<ITipsBarProps> = (props: ITipsBarProps) => {
             aria-label="הטיפים שלי"
             onClick={(event: React.MouseEvent<HTMLElement>) => event.stopPropagation()}
           >
-            <button
-              type="button"
-              className={styles.closeButton}
-              onClick={() => setIsListOpen(false)}
-              aria-label="סגירה"
-            >
-              <CloseIcon />
-            </button>
-            <div className={styles.dialogHeading}>
-              <h2>הטיפים שלי</h2>
-              <p>כל הטיפים שקיבלת במסע עד עכשיו.</p>
-            </div>
-            {props.isLoading ? (
-              <div className={styles.dialogMessage}>טוען את הטיפים...</div>
-            ) : props.loadError ? (
-              <div className={styles.dialogError} role="alert">
-                לא ניתן לטעון את הטיפים: {props.loadError}
+            <div className={styles.tipDialogHeader}>
+              <button
+                type="button"
+                className={styles.closeButton}
+                onClick={() => setIsListOpen(false)}
+                aria-label="סגירה"
+              >
+                <CloseIcon />
+              </button>
+              <div className={styles.listHeaderContent}>
+                <span className={styles.dialogTipIcon} aria-hidden="true"><LightbulbIcon /></span>
+                <div className={styles.listHeaderText}>
+                  <h2 className={styles.listDialogTitle}>הטיפים שלי</h2>
+                  <p className={styles.listDialogSubtitle}>כל הטיפים שקיבלת במסע עד עכשיו.</p>
+                </div>
               </div>
-            ) : tips.length === 0 ? (
-              <div className={styles.dialogMessage}>אין כרגע טיפים שפורסמו.</div>
-            ) : (
-              <ul className={styles.tipList}>
-                {tips.map((tip: IOnboardingTip) => (
-                  <li key={tip.id}>
-                    <span className={styles.listIcon} aria-hidden="true"><LightbulbIcon /></span>
-                    <span className={styles.listText}>
-                      <strong>{tip.title}</strong>
-                      <span>
-                        {formatJourneyDay(tip.day)} · {tip.category} ·
-                        {' '}{readTipIds.indexOf(tip.id) >= 0 ? 'נקרא' : 'עוד לא נקרא'}
+            </div>
+            <div className={styles.listDialogContent}>
+              {props.isLoading ? (
+                <div className={styles.dialogMessage}>טוען את הטיפים...</div>
+              ) : props.loadError ? (
+                <div className={styles.dialogError} role="alert">
+                  לא ניתן לטעון את הטיפים: {props.loadError}
+                </div>
+              ) : tips.length === 0 ? (
+                <div className={styles.dialogMessage}>אין כרגע טיפים שפורסמו.</div>
+              ) : (
+                <ul className={styles.tipList}>
+                  {tips.map((tip: IOnboardingTip, index: number) => (
+                    <li
+                      key={tip.id}
+                      className={index === 0 ? styles.featuredTipItem : ''}
+                    >
+                      <span
+                        className={`${styles.listIcon} ${index === 0 ? styles.featuredListIcon : ''}`}
+                        aria-hidden="true"
+                      >
+                        <LightbulbIcon />
                       </span>
-                    </span>
-                    <button type="button" className={styles.listReadButton} onClick={() => openTip(tip)}>
-                      לקריאה
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
+                      <span className={styles.listText}>
+                        <strong>{tip.title}</strong>
+                        <span>
+                          {formatJourneyDay(tip.day)} · {tip.category} ·
+                          {' '}{readTipIds.indexOf(tip.id) >= 0 ? 'נקרא' : 'עוד לא נקרא'}
+                        </span>
+                      </span>
+                      <button
+                        type="button"
+                        className={`${styles.listReadButton} ${index === 0 ? styles.featuredListReadButton : ''}`}
+                        onClick={() => openTip(tip)}
+                      >
+                        לקריאה
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
           </section>
         </div>
       )}
@@ -192,13 +280,15 @@ const TipsBar: React.FC<ITipsBarProps> = (props: ITipsBarProps) => {
               >
                 <CloseIcon />
               </button>
-              <div className={styles.dialogTipMeta}>
-                <span className={styles.dialogTipIcon} aria-hidden="true"><LightbulbIcon /></span>
-                <span>טיפ · {formatJourneyDay(activeTip.day)} · {activeTip.category}</span>
+              <div className={styles.dialogHeaderContent}>
+                <div className={styles.dialogTipMeta}>
+                  <span className={styles.dialogTipIcon} aria-hidden="true"><LightbulbIcon /></span>
+                  <span>טיפ · {formatJourneyDay(activeTip.day)} · {activeTip.category}</span>
+                </div>
+                <h2 className={styles.dialogTipTitle}>{activeTip.title}</h2>
               </div>
             </div>
             <div className={styles.tipDialogBody}>
-              <h2 className={styles.dialogTipTitle}>{activeTip.title}</h2>
               <p className={styles.dialogTipText}>{activeTip.text}</p>
               {activeTip.showQr ? (
                 <div className={styles.tipQr}>
@@ -218,7 +308,7 @@ const TipsBar: React.FC<ITipsBarProps> = (props: ITipsBarProps) => {
                     <span>הקוד פותח את הקישור ישירות בנייד.</span>
                     {activeTip.link && (
                       <a className={styles.tipLink} href={activeTip.link} target="_blank" rel="noopener noreferrer">
-                        <ExternalLinkIcon />
+                        <CalendarIcon />
                         {activeTip.linkLabel || 'לפתיחת הקישור'}
                       </a>
                     )}
@@ -226,7 +316,7 @@ const TipsBar: React.FC<ITipsBarProps> = (props: ITipsBarProps) => {
                 </div>
               ) : activeTip.link ? (
                 <a className={styles.tipLink} href={activeTip.link} target="_blank" rel="noopener noreferrer">
-                  <ExternalLinkIcon />
+                  <CalendarIcon />
                   {activeTip.linkLabel || 'לפתיחת הקישור'}
                 </a>
               ) : null}

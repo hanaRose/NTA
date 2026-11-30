@@ -8,6 +8,7 @@ export interface IOnboardingTaskMetrics {
   completedTasks: number;
   totalTasks: number;
   openTaskCount: number;
+  overdueTaskCount: number;
   learningMinutes: number;
   clusterProgress: IOnboardingClusterMetrics[];
 }

@@ -37,7 +37,7 @@ const TEXT_FIELD_TITLE: string = 'תוכן הטיפ';
 const LINK_FIELD_TITLE: string = 'קישור';
 const LINK_LABEL_FIELD_TITLE: string = 'מלל הכפתור';
 const SHOW_QR_FIELD_TITLE: string = 'הצגת QR';
-const QR_IMAGE_FIELD_TITLE: string = 'תמונה';
+const QR_IMAGE_FIELD_TITLE: string = 'קישור לתמונה';
 const PUBLISHED_STATUS: string = 'פורסם';
 const ACCEPT_HEADER: string = 'application/json;odata=nometadata';
 
@@ -174,9 +174,23 @@ function readQrImageUrl(value: unknown, baseUrl: string): string | undefined {
   }
 
   const image = imageValue as Record<string, unknown>;
-  const serverRelativeUrl: unknown = image.serverRelativeUrl;
+  const thumbnail: unknown = image.thumbnail !== undefined ? image.thumbnail : image.Thumbnail;
+  if (thumbnail !== null && thumbnail !== undefined) {
+    return readQrImageUrl(thumbnail, baseUrl);
+  }
+
+  const thumbnailUrl: unknown = image.thumbnailUrl !== undefined
+    ? image.thumbnailUrl
+    : image.ThumbnailUrl;
+  if (typeof thumbnailUrl === 'string' && thumbnailUrl.trim()) {
+    return resolveHttpUrl(thumbnailUrl, baseUrl, QR_IMAGE_FIELD_TITLE);
+  }
+
+  const serverRelativeUrl: unknown = image.serverRelativeUrl !== undefined
+    ? image.serverRelativeUrl
+    : image.ServerRelativeUrl;
   if (typeof serverRelativeUrl === 'string' && serverRelativeUrl.trim()) {
-    const serverUrl: unknown = image.serverUrl;
+    const serverUrl: unknown = image.serverUrl !== undefined ? image.serverUrl : image.ServerUrl;
     const imageBaseUrl: string = typeof serverUrl === 'string' ? serverUrl : baseUrl;
     return resolveHttpUrl(serverRelativeUrl, imageBaseUrl, QR_IMAGE_FIELD_TITLE);
   }
@@ -186,8 +200,9 @@ function readQrImageUrl(value: unknown, baseUrl: string): string | undefined {
     return resolveHttpUrl(imageUrl, baseUrl, QR_IMAGE_FIELD_TITLE);
   }
 
-  if (image.nativeFile !== undefined) {
-    return readQrImageUrl(image.nativeFile, baseUrl);
+  const nativeFile: unknown = image.nativeFile !== undefined ? image.nativeFile : image.NativeFile;
+  if (nativeFile !== undefined) {
+    return readQrImageUrl(nativeFile, baseUrl);
   }
 
   throw new Error(`The ${QR_IMAGE_FIELD_TITLE} field does not contain an image URL.`);
