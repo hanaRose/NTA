@@ -7,6 +7,7 @@ import { IOnboardingTip } from '../../services/tips/IOnboardingTip';
 import { IOnboardingTipsService } from '../../services/tips/IOnboardingTipsService';
 import SharePointOnboardingTipsService from '../../services/tips/SharePointOnboardingTipsService';
 import { IOnboardingProgressService } from '../../services/onboarding/IOnboardingProgressService';
+import { IOnboardingProgress } from '../../services/onboarding/IOnboardingProgress';
 import SharePointOnboardingProgressService from '../../services/onboarding/SharePointOnboardingProgressService';
 import { IOnboardingTaskMetrics } from '../../services/onboarding/IOnboardingTaskMetrics';
 import { IOnboardingTaskMetricsService } from '../../services/onboarding/IOnboardingTaskMetricsService';
@@ -19,12 +20,14 @@ export default class TipsBarWebPart extends BaseClientSideWebPart<Record<string,
   private _progressService: IOnboardingProgressService | undefined;
   private _taskMetricsService: IOnboardingTaskMetricsService | undefined;
   private _tips: IOnboardingTip[] = [];
+  private _readTipIds: number[] = [];
   private _isLoading: boolean = true;
   private _loadError: string | undefined;
   private _taskMetrics: IOnboardingTaskMetrics | undefined;
   private _isMetricsLoading: boolean = true;
   private _metricsLoadError: string | undefined;
   private _isTipsBarDisposed: boolean = false;
+  private _progressPromise: Promise<IOnboardingProgress> | undefined;
 
   protected async onInit(): Promise<void> {
     await super.onInit();
@@ -53,11 +56,13 @@ export default class TipsBarWebPart extends BaseClientSideWebPart<Record<string,
       TipsBar,
       {
         tips: this._tips,
+        readTipIds: this._readTipIds,
         isLoading: this._isLoading,
         loadError: this._loadError,
         taskMetrics: this._taskMetrics,
         isMetricsLoading: this._isMetricsLoading,
-        metricsLoadError: this._metricsLoadError
+        metricsLoadError: this._metricsLoadError,
+        onTipRead: this.recordTipRead
       }
     );
 
@@ -79,7 +84,10 @@ export default class TipsBarWebPart extends BaseClientSideWebPart<Record<string,
       if (!this._tipsService) {
         throw new Error('The onboarding tips service is not available.');
       }
-      this._tips = await this._tipsService.getPublishedTips();
+      const tips: IOnboardingTip[] = await this._tipsService.getPublishedTips();
+      const progress: IOnboardingProgress = await this.getProgress();
+      this._readTipIds = await this._tipsService.getReadTipIds(progress.journeyId);
+      this._tips = tips;
     } catch (error) {
       this._loadError = error instanceof Error ? error.message : String(error);
       console.error('Could not load onboarding tips.', error);
@@ -93,10 +101,10 @@ export default class TipsBarWebPart extends BaseClientSideWebPart<Record<string,
 
   private async loadTaskMetrics(): Promise<void> {
     try {
-      if (!this._progressService || !this._taskMetricsService) {
+      if (!this._taskMetricsService) {
         throw new Error('The onboarding progress services are not available.');
       }
-      const progress = await this._progressService.getForUser(this.context.pageContext.user.email);
+      const progress: IOnboardingProgress = await this.getProgress();
       this._taskMetrics = await this._taskMetricsService.getForJourney(
         progress.journeyId,
         progress.currentDay
@@ -111,4 +119,33 @@ export default class TipsBarWebPart extends BaseClientSideWebPart<Record<string,
       }
     }
   }
+
+  private getProgress(): Promise<IOnboardingProgress> {
+    if (!this._progressService) {
+      throw new Error('The onboarding progress service is not available.');
+    }
+    if (!this._progressPromise) {
+      const request: Promise<IOnboardingProgress> = this._progressService.getForUser(
+        this.context.pageContext.user.email
+      );
+      this._progressPromise = request.catch((error: unknown) => {
+        this._progressPromise = undefined;
+        throw error;
+      });
+    }
+    return this._progressPromise;
+  }
+
+  private recordTipRead = async (tip: IOnboardingTip): Promise<void> => {
+    if (!this._tipsService) {
+      throw new Error('The onboarding tips service is not available.');
+    }
+    const progress: IOnboardingProgress = await this.getProgress();
+    await this._tipsService.recordTipRead(
+      progress.journeyId,
+      tip.id,
+      tip.title,
+      progress.currentDay
+    );
+  };
 }

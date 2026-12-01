@@ -19,5 +19,5 @@ export function classifyOnboardingTask(
   if (task.journeyDay === currentDay) {
     return 'dueToday';
   }
-  return isSameLocalDay(task.createdAt, today) ? 'newToday' : 'overdue';
+  return isSameLocalDay(task.createdAt, today) || isSameLocalDay(task.updatedAt, today) ? 'newToday' : 'overdue';
 }

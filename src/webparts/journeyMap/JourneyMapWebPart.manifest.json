@@ -18,10 +18,7 @@
       "description": {
         "default": "Visual map of the 100-day onboarding journey"
       },
-      "officeFabricIconFontName": "MapPin",
-      "properties": {
-        "currentDay": 14
-      }
+      "officeFabricIconFontName": "MapPin"
     }
   ]
 }

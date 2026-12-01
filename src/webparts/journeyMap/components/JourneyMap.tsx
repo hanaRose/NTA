@@ -1,181 +1,193 @@
 import * as React from 'react';
 import styles from './JourneyMap.module.scss';
 import { IJourneyMapProps } from './IJourneyMapProps';
+import { IOnboardingClusterMetrics, IOnboardingTaskMilestone } from '../../../services/onboarding/IOnboardingTaskMetrics';
+import { IJourneyStreak } from '../../../services/journeyStreaks/IJourneyStreak';
 
 type MilestoneStatus = 'done' | 'open' | 'late' | 'locked';
 
 interface IMilestone {
-  id: string;
+  id: number;
   day: number;
-  late?: boolean;
+  isCompleted: boolean;
 }
 
 interface IStation {
-  id: string;
+  id: number;
   name: string;
   description: string;
   color: string;
-  ink: string;
+  iconUrl?: string;
+  totalTasks: number;
+  completedTasks: number;
   milestones: IMilestone[];
 }
 
 interface IMilestoneGroup {
+  day: number;
   x: number;
   milestones: IMilestone[];
 }
 
-const MAP_WIDTH: number = 1240;
-const AXIS_RIGHT: number = 985;
-const AXIS_LEFT: number = 50;
-const FIRST_ROW_Y: number = 112;
-const ROW_GAP: number = 62;
-const MAP_HEIGHT: number = FIRST_ROW_Y + 5 * ROW_GAP + 44;
-const stations: IStation[] = [
-  {
-    id: 'origin',
-    name: 'תחנת מוצא',
-    description: 'שער הכניסה',
-    color: '#E84A3C',
-    ink: '#FFFFFF',
-    milestones: [
-      { id: 'o1', day: 0 },
-      { id: 'o2', day: 0 },
-      { id: 'o3', day: 0 },
-      { id: 'o4', day: 1 },
-      { id: 'o5', day: 45 }
-    ]
-  },
-  {
-    id: 'control',
-    name: 'מרכז בקרה',
-    description: 'מערכות ותהליכי עבודה',
-    color: '#9B4DCA',
-    ink: '#FFFFFF',
-    milestones: [
-      { id: 's1', day: 1 },
-      { id: 's2', day: 1 },
-      { id: 's3', day: 1 },
-      { id: 's4', day: 2 },
-      { id: 's5', day: 7 },
-      { id: 's6', day: 10 },
-      { id: 's7', day: 13 },
-      { id: 's8', day: 16 },
-      { id: 's9', day: 19 },
-      { id: 's10', day: 21 },
-      { id: 's11', day: 22 },
-      { id: 's12', day: 25 }
-    ]
-  },
-  {
-    id: 'terms',
-    name: 'תנאי הנסיעה',
-    description: 'שכר, נוכחות וזכויות',
-    color: '#4FA83D',
-    ink: '#FFFFFF',
-    milestones: [
-      { id: 'p1', day: 0 },
-      { id: 'p2', day: 1 },
-      { id: 'p3', day: 3 },
-      { id: 'p4', day: 7, late: true },
-      { id: 'p5', day: 29 },
-      { id: 'p6', day: 29 },
-      { id: 'p7', day: 30 },
-      { id: 'p8', day: 60 }
-    ]
-  },
-  {
-    id: 'route',
-    name: 'חוקי הדרך',
-    description: 'ציות ורגולציה',
-    color: '#F2A93B',
-    ink: '#232A5C',
-    milestones: [
-      { id: 'c1', day: 1 },
-      { id: 'c2', day: 2 },
-      { id: 'c3', day: 5 },
-      { id: 'c4', day: 5 },
-      { id: 'c5', day: 10, late: true },
-      { id: 'c6', day: 14 },
-      { id: 'c7', day: 35 }
-    ]
-  },
-  {
-    id: 'logistics',
-    name: 'מרכז לוגיסטי',
-    description: 'ציוד וסביבת עבודה',
-    color: '#1FB5A6',
-    ink: '#FFFFFF',
-    milestones: [
-      { id: 'e1', day: 0 },
-      { id: 'e2', day: 0 },
-      { id: 'e3', day: 0 },
-      { id: 'e4', day: 1 },
-      { id: 'e5', day: 2 }
-    ]
-  },
-  {
-    id: 'personal',
-    name: 'המסלול האישי',
-    description: 'פיתוח אישי',
-    color: '#3D9BE9',
-    ink: '#FFFFFF',
-    milestones: [
-      { id: 'd1', day: 35 },
-      { id: 'd2', day: 42 },
-      { id: 'd3', day: 100 }
-    ]
-  }
-];
+const MAP_WIDTH: number = 1050;
+const AXIS_RIGHT: number = 690;
+const AXIS_LEFT: number = 40;
+const FIRST_ROW_Y: number = 132;
+const ROW_GAP: number = 98;
 
 function readDay(value: number): number {
   const parsedValue: number = Math.floor(Number(value));
   return Number.isFinite(parsedValue)
-    ? Math.max(0, Math.min(100, parsedValue))
-    : 14;
+    ? Math.max(1, Math.min(100, parsedValue))
+    : 1;
 }
 
 function getX(day: number): number {
-  return AXIS_RIGHT - (AXIS_RIGHT - AXIS_LEFT) * Math.pow(Math.max(0, day) / 100, 0.6);
+  const clampedDay: number = Math.max(0, Math.min(100, day));
+  return AXIS_RIGHT - (AXIS_RIGHT - AXIS_LEFT) * clampedDay / 100;
 }
 
 function getStatus(milestone: IMilestone, currentDay: number): MilestoneStatus {
+  if (milestone.isCompleted) {
+    return 'done';
+  }
+  if (milestone.day < currentDay) {
+    return 'late';
+  }
   if (milestone.day > currentDay) {
     return 'locked';
   }
-  if (milestone.day === currentDay) {
-    return 'open';
-  }
-  return milestone.late ? 'late' : 'done';
+  return 'open';
 }
 
 function getGroups(station: IStation): IMilestoneGroup[] {
   const groups: IMilestoneGroup[] = [];
-
-  station.milestones.slice().sort((a: IMilestone, b: IMilestone) => a.day - b.day).forEach(
-    (milestone: IMilestone) => {
-      const x: number = getX(milestone.day);
-      const previousGroup: IMilestoneGroup | undefined = groups[groups.length - 1];
-      if (previousGroup && Math.abs(previousGroup.x - x) < 16) {
-        previousGroup.milestones.push(milestone);
-      } else {
-        groups.push({ x, milestones: [milestone] });
-      }
+  const visibleMilestones: IMilestone[] = station.milestones
+    .filter((milestone: IMilestone) =>
+      Number.isInteger(milestone.day) && milestone.day >= 1 && milestone.day <= 100
+    )
+    .sort((a: IMilestone, b: IMilestone) => a.day - b.day || a.id - b.id);
+  visibleMilestones.forEach((milestone: IMilestone) => {
+    const x: number = getX(milestone.day);
+    const previousGroup: IMilestoneGroup | undefined = groups[groups.length - 1];
+    if (previousGroup && previousGroup.day === milestone.day) {
+      previousGroup.milestones.push(milestone);
+    } else {
+      groups.push({ day: milestone.day, x, milestones: [milestone] });
     }
-  );
+  });
 
   return groups;
+}
+
+function mixColors(foreground: string, background: string, weight: number): string {
+  const normalize = (color: string): number[] => {
+    const hex: string = color.slice(1);
+    const normalized: string = hex.length === 3
+      ? hex.split('').map((digit: string) => `${digit}${digit}`).join('')
+      : hex;
+    return [
+      parseInt(normalized.slice(0, 2), 16),
+      parseInt(normalized.slice(2, 4), 16),
+      parseInt(normalized.slice(4, 6), 16)
+    ];
+  };
+  const front: number[] = normalize(foreground);
+  const back: number[] = normalize(background);
+  const mixed: number[] = front.map((value: number, index: number) =>
+    Math.round(value * weight + back[index] * (1 - weight))
+  );
+  return `rgb(${mixed[0]}, ${mixed[1]}, ${mixed[2]})`;
+}
+
+function getTintColor(color: string): string {
+  return mixColors(color, '#ffffff', 0.15);
+}
+
+function getCountColor(color: string): string {
+  return mixColors(color, '#0f1e41', 0.78);
+}
+
+function getMilestoneColor(status: MilestoneStatus, color: string): string {
+  if (status === 'done' || status === 'late') {
+    return color;
+  }
+  return status === 'open'
+    ? mixColors('#0f1e41', '#ffffff', 0.4)
+    : mixColors(color, '#ffffff', 0.28);
+}
+
+function getPiePath(index: number, count: number): string {
+  const startAngle: number = index * 360 / count - 90;
+  const endAngle: number = (index + 1) * 360 / count - 90;
+  const startX: number = 20 * Math.cos(startAngle * Math.PI / 180);
+  const startY: number = 20 * Math.sin(startAngle * Math.PI / 180);
+  const endX: number = 20 * Math.cos(endAngle * Math.PI / 180);
+  const endY: number = 20 * Math.sin(endAngle * Math.PI / 180);
+  const largeArc: number = endAngle - startAngle > 180 ? 1 : 0;
+  return `M0 0L${startX} ${startY}A20 20 0 ${largeArc} 1 ${endX} ${endY}Z`;
+}
+
+function getPieSeparator(index: number, count: number): { x: number; y: number } {
+  const angle: number = index * 360 / count - 90;
+  return {
+    x: 20 * Math.cos(angle * Math.PI / 180),
+    y: 20 * Math.sin(angle * Math.PI / 180)
+  };
+}
+
+function toStations(
+  streaks: IJourneyStreak[],
+  clusterProgress: IOnboardingClusterMetrics[]
+): IStation[] {
+  console.info(
+    '[JourneyMap] Mapping lanes to task clusters.',
+    streaks.map((streak: IJourneyStreak) => {
+      const progress: IOnboardingClusterMetrics | undefined = clusterProgress.find(
+        (cluster: IOnboardingClusterMetrics) => cluster.name.trim() === streak.title.trim()
+      );
+      return {
+        title: streak.title,
+        contentArea: streak.contentArea,
+        matchedCluster: progress ? progress.name : 'none',
+        totalTasks: progress ? progress.totalTasks : 0,
+        milestoneCount: progress && progress.milestones ? progress.milestones.length : 0
+      };
+    })
+  );
+  return streaks.map((streak: IJourneyStreak) => {
+    const progress: IOnboardingClusterMetrics | undefined = clusterProgress.find(
+      (cluster: IOnboardingClusterMetrics) => cluster.name.trim() === streak.title.trim()
+    );
+    const milestones: IMilestone[] = (progress && progress.milestones ? progress.milestones : [])
+      .map((milestone: IOnboardingTaskMilestone) => ({
+        id: milestone.id,
+        day: milestone.day,
+        isCompleted: milestone.isCompleted
+      }));
+    return {
+      id: streak.id,
+      name: streak.title,
+      description: streak.subTitle,
+      color: streak.color,
+      iconUrl: streak.journyIcon,
+      totalTasks: progress ? progress.totalTasks : 0,
+      completedTasks: progress ? progress.completedTasks : 0,
+      milestones
+    };
+  });
 }
 
 const Legend: React.FC = () => (
   <div className={styles.legend} aria-label="מקרא">
     <span>
       <svg viewBox="0 0 16 16" aria-hidden="true">
-        <circle cx="8" cy="8" r="6.5" fill="#232A5C" />
-        <path d="m5.2 8.2 1.9 1.9 3.8-4" />
+        <circle cx="8" cy="8" r="5" fill="#0F1E41" />
+        {/* <path d="m5.2 8.2 1.9 1.9 3.8-4" /> */}
       </svg>
       הסתיימה
     </span>
-    <span>
+    <span className={styles.statusToday}>
       <svg viewBox="0 0 16 16" aria-hidden="true">
         <circle cx="8" cy="8" r="5.5" />
       </svg>
@@ -183,7 +195,7 @@ const Legend: React.FC = () => (
     </span>
     <span>
       <svg viewBox="0 0 16 16" aria-hidden="true">
-        <circle cx="8" cy="8" r="6.5" fill="#E8414F" />
+        <circle cx="8" cy="8" r="6.5" fill="#0F1E41" />
         <path d="M8 4.8v3.8" />
         <circle cx="8" cy="11.1" r="1" fill="#fff" stroke="none" />
       </svg>
@@ -191,16 +203,12 @@ const Legend: React.FC = () => (
     </span>
     <span>
       <svg viewBox="0 0 34 12" aria-hidden="true">
-        <path d="M2 6h22" />
-        <circle cx="28.5" cy="6" r="4" />
+        <circle cx="28.5" cy="6" r="5" />
       </svg>
       נעולה, תיפתח במועדה
     </span>
     <span>
-      <svg viewBox="0 0 16 16" aria-hidden="true">
-        <circle cx="8" cy="8" r="7" fill="#232A5C" />
-        <text x="8" y="11.3" textAnchor="middle">2</text>
-      </svg>
+      <i className={styles.multiLegendDot} aria-hidden="true" />
       כמה משימות באותה תחנה
     </span>
   </div>
@@ -218,171 +226,234 @@ const TrainIcon: React.FC = () => (
 const JourneyMap: React.FC<IJourneyMapProps> = (props: IJourneyMapProps) => {
   const currentDay: number = readDay(props.currentDay);
   const currentX: number = getX(currentDay);
-  const trackBottom: number = FIRST_ROW_Y + 5 * ROW_GAP + 24;
+  const stations: IStation[] = toStations(props.streaks, props.clusterProgress);
+  const mapHeight: number = FIRST_ROW_Y + Math.max(0, stations.length - 1) * ROW_GAP + 44;
+  const todayPosition: string = `${(MAP_WIDTH - currentX) / MAP_WIDTH * 100}%`;
 
   return (
-    <section id="journeyMap" className={styles.journeyMap} dir="rtl" aria-label="מפת מסע הקליטה">
+    <section
+      id="journeyMap"
+      className={styles.journeyMap}
+      dir="rtl"
+      aria-label="מפת מסע הקליטה"
+      data-nta-rail="map"
+    >
       <header className={styles.header}>
         <div className={styles.heading}>
+          <h2 data-nta-rail-station="map">מפת המסע</h2>
           <span>הסיפור שלך · 100 ימי קליטה</span>
-          <h2>מפת המסע</h2>
         </div>
-        <Legend />
       </header>
+      <Legend />
 
-      <div className={styles.mapCard}>
-        <svg className={styles.cornerDecoration} viewBox="0 0 150 110" aria-hidden="true">
-          <path d="M0 0H64L0 64Z" fill="#232A5C" />
-          <path d="M78 0H92L0 92V78Z" fill="#A9C8EE" />
-          <path d="M104 0H112L0 112V104Z" fill="#F2B33D" />
-        </svg>
+      <div className={styles.mapCard} data-nta-rail="map-box">
+        {props.isLoading ? (
+          <div className={styles.message}>טוען את נתוני המסע...</div>
+        ) : props.error ? (
+          <div className={styles.message} role="alert">לא ניתן לטעון את נתוני המסע: {props.error}</div>
+        ) : stations.length === 0 ? (
+          <div className={styles.message}>לא נמצאו מסלולים ברשימת NTA_OB_JourneyStreaks.</div>
+        ) : (
+          <div className={styles.mapScroll}>
+            <div className={styles.mapHost} style={{ width: '100%', height: mapHeight }}>
+              {stations.map((station: IStation, index: number) => {
+                const y: number = FIRST_ROW_Y + index * ROW_GAP;
+                return (
+                  <div
+                    aria-hidden="true"
+                    className={styles.laneBackground}
+                    key={`background-${station.id}`}
+                    style={{ top: y - 44, backgroundColor: getTintColor(station.color) }}
+                  />
+                );
+              })}
+              <svg
+                className={styles.mapSvg}
+                width="100%"
+                height={mapHeight}
+                viewBox={`0 0 ${MAP_WIDTH} ${mapHeight}`}
+                preserveAspectRatio="none"
+                role="img"
+                aria-labelledby="journey-map-title journey-map-description"
+              >
+                <title id="journey-map-title">מפת מסע הקליטה</title>
+                <desc id="journey-map-description">
+                  {stations.length} מסלולים לאורך מאה ימי קליטה. היום הנוכחי הוא יום {currentDay}.
+                </desc>
+                <path d={`M${AXIS_RIGHT} 48H${AXIS_LEFT}`} className={styles.axisLine} />
+                <path d={`M${AXIS_RIGHT} 48H${currentX}`} className={styles.axisProgress} />
+                <circle cx={AXIS_RIGHT} cy="48" r="6.5" className={styles.axisEnd} />
+                <circle cx={AXIS_LEFT} cy="48" r="6.5" className={styles.axisStart} />
+                <path
+                  d={`M${currentX} 62V${mapHeight}`}
+                  className={styles.currentGuide}
+                />
 
-        <div className={styles.mapScroll}>
-          <div className={styles.mapHost} style={{ width: MAP_WIDTH, height: MAP_HEIGHT }}>
-            <svg
-              className={styles.mapSvg}
-              width={MAP_WIDTH}
-              height={MAP_HEIGHT}
-              viewBox={`0 0 ${MAP_WIDTH} ${MAP_HEIGHT}`}
-              role="img"
-              aria-labelledby="journey-map-title journey-map-description"
-            >
-              <title id="journey-map-title">מפת מסע הקליטה</title>
-              <desc id="journey-map-description">
-                שישה מסלולים לאורך מאה ימי קליטה. היום הנוכחי הוא יום {currentDay}.
-              </desc>
-              <path d={`M${AXIS_RIGHT} 48H${AXIS_LEFT}`} className={styles.axisLine} />
-              <path d={`M${AXIS_RIGHT} 48H${currentX}`} className={styles.axisProgress} />
-              <circle cx={AXIS_RIGHT} cy="48" r="6.5" className={styles.axisEnd} />
-              <circle cx={AXIS_LEFT} cy="48" r="6.5" className={styles.axisStart} />
-              <path
-                d={`M${currentX} 62V${trackBottom}`}
-                className={styles.currentGuide}
-              />
+                {stations.map((station: IStation, index: number) => {
+                  const y: number = FIRST_ROW_Y + index * ROW_GAP;
+                  const groups: IMilestoneGroup[] = getGroups(station);
+                  const firstX: number = groups.length ? groups[0].x : 0;
+                  const lastX: number = groups.length ? groups[groups.length - 1].x : 0;
+
+                  return (
+                    <g key={station.id}>
+                      {groups.length > 0 && firstX > currentX && (
+                        <path
+                          d={`M${firstX} ${y}H${Math.max(lastX, currentX)}`}
+                          className={styles.activeTrack}
+                          style={{ stroke: station.color }}
+                        />
+                      )}
+                      {groups.length > 0 && lastX < currentX && (
+                        <path
+                          d={`M${Math.min(firstX, currentX)} ${y}H${lastX}`}
+                          className={styles.futureTrack}
+                          style={{ stroke: station.color }}
+                        />
+                      )}
+
+                      {groups.map((group: IMilestoneGroup, groupIndex: number) => {
+                        const statuses: MilestoneStatus[] = group.milestones.map(
+                          (milestone: IMilestone) => getStatus(milestone, currentDay)
+                        );
+                        const status: MilestoneStatus = statuses.indexOf('late') >= 0
+                          ? 'late'
+                          : (statuses.indexOf('open') >= 0
+                            ? 'open'
+                            : (statuses.every((value: MilestoneStatus) => value === 'done') ? 'done' : 'locked'));
+                        const label: string = group.milestones.length === 1
+                          ? `יום ${group.milestones[0].day}`
+                          : `${group.milestones.length} משימות בתחנה`;
+
+                        return (
+                          <g key={`${station.id}-${groupIndex}`} aria-label={`${station.name}, ${label}`}>
+                            <title>{`${station.name} · ${label}`}</title>
+                            {group.milestones.length > 1 && (
+                              <g transform={`translate(${group.x} ${y})`} className={styles.multiMarker}>
+                                {group.milestones.map((milestone: IMilestone, milestoneIndex: number) => {
+                                  const milestoneStatus: MilestoneStatus = getStatus(milestone, currentDay);
+                                  return (
+                                    <path
+                                      d={getPiePath(milestoneIndex, group.milestones.length)}
+                                      fill={getMilestoneColor(milestoneStatus, station.color)}
+                                      key={milestone.id}
+                                    />
+                                  );
+                                })}
+                                {group.milestones.map((_milestone: IMilestone, milestoneIndex: number) => {
+                                  const separator = getPieSeparator(
+                                    milestoneIndex,
+                                    group.milestones.length
+                                  );
+                                  return (
+                                    <line
+                                      key={`separator-${milestoneIndex}`}
+                                      x1="0"
+                                      y1="0"
+                                      x2={separator.x}
+                                      y2={separator.y}
+                                    />
+                                  );
+                                })}
+                              </g>
+                            )}
+                            {group.milestones.length === 1 && status === 'done' && (
+                              <circle
+                                cx={group.x}
+                                cy={y}
+                                r="12"
+                                className={styles.doneNode}
+                                style={{ fill: station.color }}
+                              />
+                            )}
+                            {group.milestones.length === 1 && status === 'open' && (
+                              <React.Fragment>
+                                <circle
+                                  cx={group.x}
+                                  cy={y}
+                                  r="20"
+                                  className={styles.openHalo}
+                                  style={{ fill: station.color }}
+                                />
+                                <circle
+                                  cx={group.x}
+                                  cy={y}
+                                  r="12"
+                                  className={styles.openNode}
+                                  style={{ stroke: station.color }}
+                                />
+                              </React.Fragment>
+                            )}
+                            {group.milestones.length === 1 && status === 'late' && (
+                              <React.Fragment>
+                                <circle
+                                  cx={group.x}
+                                  cy={y}
+                                  r="15"
+                                  className={styles.lateHalo}
+                                  style={{ fill: station.color }}
+                                />
+                                <circle
+                                  cx={group.x}
+                                  cy={y}
+                                  r="12"
+                                  className={styles.lateNode}
+                                  style={{ fill: station.color }}
+                                />
+                                <path
+                                  d={`M${group.x} ${y - 4.5}V${y + 1.5}`}
+                                  className={styles.lateMark}
+                                />
+                                <circle cx={group.x} cy={y + 5} r="1.3" className={styles.lateDot} />
+                              </React.Fragment>
+                            )}
+                            {group.milestones.length === 1 && status === 'locked' && (
+                              <circle
+                                cx={group.x}
+                                cy={y}
+                                r="12"
+                                className={styles.lockedNode}
+                                style={{ stroke: station.color }}
+                              />
+                            )}
+                          </g>
+                        );
+                      })}
+                    </g>
+                  );
+                })}
+              </svg>
+
+              <div className={styles.axisLabel} style={{ right: `${(MAP_WIDTH - AXIS_RIGHT) / MAP_WIDTH * 100}%` }}>טרום קליטה</div>
+              <div className={styles.axisLabel} style={{ right: `${(MAP_WIDTH - AXIS_LEFT) / MAP_WIDTH * 100}%` }}>יום 100</div>
+              <div className={styles.todayTag} style={{ right: todayPosition }}>
+                <TrainIcon />
+                <span>את כאן · יום {currentDay}</span>
+              </div>
 
               {stations.map((station: IStation, index: number) => {
                 const y: number = FIRST_ROW_Y + index * ROW_GAP;
-                const groups: IMilestoneGroup[] = getGroups(station);
-                const firstX: number = groups.length ? groups[0].x : 0;
-                const lastX: number = groups.length ? groups[groups.length - 1].x : 0;
-
                 return (
-                  <g key={station.id}>
-                    {firstX > currentX && (
-                      <path
-                        d={`M${firstX} ${y}H${Math.max(lastX, currentX)}`}
-                        className={styles.activeTrack}
-                        style={{ stroke: station.color }}
-                      />
-                    )}
-                    {lastX < currentX && (
-                      <path
-                        d={`M${Math.min(firstX, currentX)} ${y}H${lastX}`}
-                        className={styles.futureTrack}
-                        style={{ stroke: station.color }}
-                      />
-                    )}
-
-                    {groups.map((group: IMilestoneGroup, groupIndex: number) => {
-                      const statuses: MilestoneStatus[] = group.milestones.map(
-                        (milestone: IMilestone) => getStatus(milestone, currentDay)
-                      );
-                      const status: MilestoneStatus = statuses.indexOf('late') >= 0
-                        ? 'late'
-                        : (statuses.indexOf('open') >= 0
-                          ? 'open'
-                          : (statuses.every((value: MilestoneStatus) => value === 'done') ? 'done' : 'locked'));
-                      const label: string = group.milestones.length === 1
-                        ? `יום ${group.milestones[0].day}`
-                        : `${group.milestones.length} משימות בתחנה`;
-
-                      return (
-                        <g key={`${station.id}-${groupIndex}`} aria-label={`${station.name}, ${label}`}>
-                          <title>{`${station.name} · ${label}`}</title>
-                          {status === 'done' && (
-                            <React.Fragment>
-                              <circle cx={group.x} cy={y} r="7.5" className={styles.doneNode} style={{ fill: station.color }} />
-                              <path
-                                d={`M${group.x - 3.2} ${y + 0.2}l2.1 2.1 4.2-4.4`}
-                                className={styles.checkMark}
-                                style={{ stroke: station.ink }}
-                              />
-                            </React.Fragment>
-                          )}
-                          {status === 'open' && (
-                            <React.Fragment>
-                              <circle cx={group.x} cy={y} r="15" className={styles.openHalo} style={{ fill: station.color }} />
-                              <circle cx={group.x} cy={y} r="8" className={styles.openNode} style={{ stroke: station.color }} />
-                            </React.Fragment>
-                          )}
-                          {status === 'late' && (
-                            <React.Fragment>
-                              <circle cx={group.x} cy={y} r="13" className={styles.lateHalo} />
-                              <circle cx={group.x} cy={y} r="8.5" className={styles.lateNode} />
-                              <path d={`M${group.x} ${y - 3.8}V${y + 0.8}`} className={styles.lateMark} />
-                              <circle cx={group.x} cy={y + 3.8} r="1.1" className={styles.lateDot} />
-                            </React.Fragment>
-                          )}
-                          {status === 'locked' && (
-                            <circle
-                              cx={group.x}
-                              cy={y}
-                              r="6"
-                              className={styles.lockedNode}
-                              style={{ stroke: station.color }}
-                            />
-                          )}
-                          {group.milestones.length > 1 && (
-                            <g className={styles.groupBadge}>
-                              <circle cx={group.x + 8} cy={y - 9} r="7" />
-                              <text x={group.x + 8} y={y - 5.6} textAnchor="middle">
-                                {group.milestones.length}
-                              </text>
-                            </g>
-                          )}
-                        </g>
-                      );
-                    })}
-                  </g>
+                  <div className={styles.lane} style={{ top: y - 44 }} key={station.id}>
+                    <div
+                      className={styles.laneIcon}
+                      style={{ borderColor: station.color }}
+                    >
+                      {station.iconUrl && <img src={station.iconUrl} alt="" />}
+                    </div>
+                    <div className={styles.laneText}>
+                      <b className={styles.laneTitle}>{station.name}</b>
+                      <span className={styles.laneDescription}>{station.description}</span>
+                    </div>
+                    <em className={styles.laneCount} style={{ color: getCountColor(station.color) }}>
+                      {station.completedTasks}/{station.totalTasks}
+                    </em>
+                  </div>
                 );
               })}
-            </svg>
-
-            <div className={styles.axisLabel} style={{ right: MAP_WIDTH - AXIS_RIGHT }}>טרום קליטה</div>
-            <div className={styles.axisLabel} style={{ right: MAP_WIDTH - AXIS_LEFT }}>יום 100</div>
-            <div className={styles.todayTag} style={{ right: MAP_WIDTH - currentX }}>
-              <TrainIcon />
-              <span>את כאן · יום {currentDay}</span>
             </div>
-
-            {stations.map((station: IStation, index: number) => {
-              const y: number = FIRST_ROW_Y + index * ROW_GAP;
-              const completedCount: number = station.milestones.filter(
-                (milestone: IMilestone) => getStatus(milestone, currentDay) === 'done'
-              ).length;
-              const progress: number = station.milestones.length
-                ? Math.round((completedCount / station.milestones.length) * 100)
-                : 0;
-
-              return (
-                <div className={styles.lane} style={{ top: y - 21 }} key={station.id}>
-                  <div className={styles.laneHeading}>
-                    <svg viewBox="0 0 22 10" aria-hidden="true">
-                      <path d="M2 5H14" style={{ stroke: station.color }} />
-                      <circle cx="17" cy="5" r="3.4" style={{ stroke: station.color }} />
-                    </svg>
-                    <b>{station.name}</b>
-                    <em>{completedCount}/{station.milestones.length}</em>
-                  </div>
-                  <div className={styles.laneDescription}>{station.description}</div>
-                  <div className={styles.laneProgress}>
-                    <span style={{ width: `${progress}%`, backgroundColor: station.color }} />
-                  </div>
-                </div>
-              );
-            })}
           </div>
-        </div>
+        )}
       </div>
     </section>
   );

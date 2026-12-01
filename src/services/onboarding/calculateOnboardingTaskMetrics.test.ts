@@ -31,7 +31,13 @@ describe('calculateOnboardingTaskMetrics', () => {
     expect(metrics.clusterProgress.find((cluster) => cluster.name === 'תחנת מוצא')).toEqual({
       name: 'תחנת מוצא',
       totalTasks: 4,
-      completedTasks: 1
+      completedTasks: 1,
+      milestones: [
+        { id: 1, day: 1, isCompleted: true },
+        { id: 2, day: 7, isCompleted: false },
+        { id: 3, day: 8, isCompleted: false },
+        { id: 5, day: 3, isCompleted: false }
+      ]
     });
   });
 });

@@ -8,6 +8,7 @@ import {
   PropertyPaneTextField
 } from '@microsoft/sp-property-pane';
 import { SPHttpClient } from '@microsoft/sp-http';
+import { SPComponentLoader } from '@microsoft/sp-loader';
 import { BaseClientSideWebPart } from '@microsoft/sp-webpart-base';
 
 import OnboardingTopSection from './components/OnboardingTopSection';
@@ -25,6 +26,7 @@ import SharePointOnboardingTipsService from '../../services/tips/SharePointOnboa
 export interface IOnboardingTopSectionWebPartProps {
   storyTitle: string;
   storyStations: string;
+  panoramaImageUrl?: string;
   userRole?: string;
 }
 
@@ -101,11 +103,17 @@ export default class OnboardingTopSectionWebPart extends BaseClientSideWebPart<I
   private _isProgressLoading: boolean = true;
   private _tipsService: IOnboardingTipsService | undefined;
   private _tips: IOnboardingTip[] = [];
+  private _readTipIds: number[] = [];
   private _tipsError: string | undefined;
   private _areTipsLoading: boolean = true;
+  private _progressPromise: Promise<IOnboardingProgress> | undefined;
 
   protected async onInit(): Promise<void> {
     await super.onInit();
+    SPComponentLoader.loadCss('https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;500;600;700&display=swap');
+    SPComponentLoader.loadCss('https://fonts.googleapis.com');
+    SPComponentLoader.loadCss('https://fonts.gstatic.com');
+    SPComponentLoader.loadCss('https://fonts.googleapis.com/css2?family=Open+Sans:wght@300;400;600;700;800&display=swap');
     this._loadCurrentUserProfile().catch((error: unknown) => {
       console.error('Unexpected error while loading the current user profile.', error);
     });
@@ -136,7 +144,7 @@ export default class OnboardingTopSectionWebPart extends BaseClientSideWebPart<I
       if (!this._progressService) {
         throw new Error('The onboarding progress service is not available.');
       }
-      this._progress = await this._progressService.getForUser(this.context.pageContext.user.email);
+      this._progress = await this.getProgress();
     } catch (error) {
       this._progressError = error instanceof Error ? error.message : String(error);
       this._metricsError = this._progressError;
@@ -170,7 +178,11 @@ export default class OnboardingTopSectionWebPart extends BaseClientSideWebPart<I
       if (!this._tipsService) {
         throw new Error('The onboarding tips service is not available.');
       }
-      this._tips = await this._tipsService.getPublishedTips();
+      const tips: IOnboardingTip[] = await this._tipsService.getPublishedTips();
+      const progress: IOnboardingProgress = this._progress || await this.getProgress();
+      this._progress = progress;
+      this._readTipIds = await this._tipsService.getReadTipIds(progress.journeyId);
+      this._tips = tips;
     } catch (error) {
       this._tipsError = error instanceof Error ? error.message : String(error);
       console.error('Could not load onboarding tips.', error);
@@ -182,12 +194,42 @@ export default class OnboardingTopSectionWebPart extends BaseClientSideWebPart<I
     }
   }
 
+  private getProgress(): Promise<IOnboardingProgress> {
+    if (!this._progressService) {
+      throw new Error('The onboarding progress service is not available.');
+    }
+    if (!this._progressPromise) {
+      const request: Promise<IOnboardingProgress> = this._progressService.getForUser(
+        this.context.pageContext.user.email
+      );
+      this._progressPromise = request.catch((error: unknown) => {
+        this._progressPromise = undefined;
+        throw error;
+      });
+    }
+    return this._progressPromise;
+  }
+
+  private recordTipRead = async (tip: IOnboardingTip): Promise<void> => {
+    if (!this._tipsService) {
+      throw new Error('The onboarding tips service is not available.');
+    }
+    const progress: IOnboardingProgress = this._progress || await this.getProgress();
+    await this._tipsService.recordTipRead(
+      progress.journeyId,
+      tip.id,
+      tip.title,
+      progress.currentDay
+    );
+  };
+
   public render(): void {
     const element: React.ReactElement<IOnboardingTopSectionProps> = React.createElement(
       OnboardingTopSection,
       {
         storyTitle: this.properties.storyTitle || 'הסיפור שלנו',
         stations: this._getStations(),
+        panoramaImageUrl: this.properties.panoramaImageUrl,
         displayName: this.context.pageContext.user.displayName,
         userRole: this._profileRole || this.properties.userRole || 'עובד/ת חדשה',
         profilePhotoUrl: this._profilePhotoUrl,
@@ -198,8 +240,10 @@ export default class OnboardingTopSectionWebPart extends BaseClientSideWebPart<I
         isMetricsLoading: this._isMetricsLoading,
         metricsLoadError: this._metricsError,
         tips: this._tips,
+        readTipIds: this._readTipIds,
         areTipsLoading: this._areTipsLoading,
         tipsLoadError: this._tipsError,
+        onTipRead: this.recordTipRead
       }
     );
 
@@ -237,6 +281,10 @@ export default class OnboardingTopSectionWebPart extends BaseClientSideWebPart<I
                 }),
                 PropertyPaneTextField('userRole', {
                   label: 'תפקיד ברירת מחדל (אם לא מוגדר בפרופיל)'
+                }),
+                PropertyPaneTextField('panoramaImageUrl', {
+                  label: 'כתובת תמונת הפנורמה',
+                  description: 'תמונה רחבה אחת שתוצג בחיתוך שונה בכל תחנת סיפור'
                 }),
                 {
                   type: PropertyPaneFieldType.Custom,

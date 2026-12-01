@@ -5,7 +5,7 @@
   border-radius: 18px;
   color: #232a5c;
   background-color: #f4f5f7;
-  font-family: Heebo, "Segoe UI", Arial, sans-serif;
+  //font-family: Heebo, "Segoe UI", Arial, sans-serif;
 }
 
 .featuredTip {
@@ -186,6 +186,10 @@
   padding: 8px 0;
   border-bottom: 1px solid #d7dbe2;
   border-radius: 0 0 17px 17px;
+}
+
+.progressRow a{
+  text-decoration: none;
 }
 
 .progressRow:last-child {

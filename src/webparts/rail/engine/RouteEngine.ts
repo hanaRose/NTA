@@ -12,9 +12,8 @@ import { TRAIN_MARKUP } from './trainMarkup';
 const NS = 'http://www.w3.org/2000/svg';
 /** Extra "virtual scroll distance" given to each horizontal run, so the train does not teleport across it. */
 const RUN = 200;
-/** Geometry of the footer sun artwork (its SVG viewBox and the point where the route should end). */
+/** SVG viewBox coordinates of the footer sun and the point where the route joins its line. */
 const SUN = { vbX: 2725, vbY: 1052, vbW: 170, vbH: 98, endX: 2890.39, endY: 1099.25 };
-
 export interface IRouteEngineOptions {
   /** Any element inside the web part; used to find the page's scrolling element. */
   startEl: HTMLElement;
@@ -50,9 +49,9 @@ interface IAnchors {
   gut: number;
   map: IBox;
   mapBox: IBox;
-  soonEnd: IBox;
-  sun: IBox;
-  stations: { [key: string]: IBox };
+  soonEnd?: IBox;
+  sun?: IBox;
+  stations: { [key: string]: IBox | undefined };
 }
 
 function svgEl(name: string, cls?: string): SVGElement {
@@ -230,12 +229,13 @@ export class RouteEngine {
     const missing: string[] = [];
     const els: Element[] = [];
     const found: { [key: string]: Element } = {};
+    const requiredAnchors: string[] = ['hero', 'side', 'work-wrap', 'map', 'map-box'];
     ANCHOR_NAMES.forEach((n) => {
       const e = this.el(n);
       if (e) {
         found[n] = e;
         els.push(e);
-      } else {
+      } else if (requiredAnchors.indexOf(n) > -1) {
         missing.push(n);
       }
     });
@@ -244,26 +244,31 @@ export class RouteEngine {
       if (e) {
         found['st:' + k] = e;
         els.push(e);
-      } else {
+      } else if (k === 'map') {
         missing.push('station:' + k);
       }
     });
     if (missing.length) {
       return { anchors: null, missing: missing, els: els };
     }
-    const stations: { [key: string]: IBox } = {};
-    STATION_KEYS.forEach((k) => (stations[k] = this.host.box(found['st:' + k])));
+    const stations: { [key: string]: IBox | undefined } = {};
+    STATION_KEYS.forEach((k) => {
+      if (found['st:' + k]) {
+        stations[k] = this.host.box(found['st:' + k]);
+      }
+    });
+    const workWrap = this.host.box(found['work-wrap']);
     const gutVar = parseFloat(window.getComputedStyle(found['work-wrap']).getPropertyValue('--gut'));
     return {
       anchors: {
         hero: this.host.box(found['hero']),
         side: this.host.box(found['side']),
-        workWrap: this.host.box(found['work-wrap']),
+        workWrap: workWrap,
         gut: isNaN(gutVar) ? this.opts.gutter : gutVar,
         map: this.host.box(found['map']),
         mapBox: this.host.box(found['map-box']),
-        soonEnd: this.host.box(found['soon-end']),
-        sun: this.host.box(found['sun']),
+        soonEnd: found['soon-end'] ? this.host.box(found['soon-end']) : undefined,
+        sun: found.sun ? this.host.box(found.sun) : undefined,
         stations: stations
       },
       missing: missing,
@@ -280,9 +285,11 @@ export class RouteEngine {
     }
     const a = c.anchors;
     const f = (b: IBox): string => Math.round(b.x) + ',' + Math.round(b.y) + ',' + Math.round(b.w) + ',' + Math.round(b.h);
+    const optional = (b: IBox | undefined): string => b ? f(b) : '-';
     return [
-      W, a.gut, f(a.hero), f(a.side), f(a.workWrap), f(a.map), f(a.mapBox), f(a.soonEnd), f(a.sun),
-      f(a.stations.map), f(a.stations.tasks), f(a.stations.soon)
+      W, a.gut, f(a.hero), f(a.side), f(a.workWrap), f(a.map), f(a.mapBox),
+      optional(a.soonEnd), optional(a.sun), optional(a.stations.map),
+      optional(a.stations.tasks), optional(a.stations.soon)
     ].join('|');
   }
 
@@ -346,10 +353,14 @@ export class RouteEngine {
     smalls.push({ x: xL, y: s0 });
     let d = 'M' + xL + ' ' + s0;
 
-    const secs = [
-      { ks: ['map'], end: a.mapBox.b },
-      { ks: ['tasks', 'soon'], end: a.soonEnd.b }
+    // Keep the route visible through the map while deferred task content is still mounting.
+    const hasTasksRoute = !!(a.soonEnd && a.sun && a.stations.tasks && a.stations.soon);
+    const secs: Array<{ ks: string[]; end: number }> = [
+      { ks: ['map'], end: a.mapBox.b }
     ];
+    if (hasTasksRoute && a.soonEnd) {
+      secs.push({ ks: ['tasks', 'soon'], end: a.soonEnd.b });
+    }
     secs.forEach((sc, i) => {
       if (i === 0) {
         const y2 = a.map.y + 30;
@@ -362,6 +373,9 @@ export class RouteEngine {
       const own: Array<{ k: string; x: number; y: number }> = [];
       sc.ks.forEach((k) => {
         const h = a.stations[k];
+        if (!h) {
+          return;
+        }
         const yy = h.y + h.h / 2;
         d += ' V' + yy;
         const q = { k: k, x: xR, y: yy };
@@ -377,10 +391,17 @@ export class RouteEngine {
       }
     });
 
-    const ly = a.sun.y + (a.sun.h * (SUN.endY - SUN.vbY)) / SUN.vbH;
-    const ex = a.sun.x + (a.sun.w * (SUN.endX - SUN.vbX)) / SUN.vbW - 2;
-    d += ' V' + (ly - rr) + ' Q' + xR + ' ' + ly + ' ' + (xR - rr) + ' ' + ly + ' H' + (ex + 9);
-    runs.push(ly);
+    let routeEndY = a.mapBox.b;
+    if (hasTasksRoute && a.sun) {
+      routeEndY = a.sun.y + (a.sun.h * (SUN.endY - SUN.vbY)) / SUN.vbH;
+      const ex = a.sun.x + (a.sun.w * (SUN.endX - SUN.vbX)) / SUN.vbW - 2;
+      d +=
+        ' V' + (routeEndY - rr) + ' Q' + xR + ' ' + routeEndY + ' ' + (xR - rr) + ' ' +
+        routeEndY + ' H' + (ex + 9);
+      runs.push(routeEndY);
+    } else {
+      d += ' V' + routeEndY;
+    }
 
     this.base.setAttribute('d', d);
     this.draw.setAttribute('d', d);
@@ -449,7 +470,7 @@ export class RouteEngine {
     this.lastLen = 0;
     for (let i = 0; i < this.samples.length; i++) {
       const q = this.samples[i];
-      if (q.y >= ly - rr - 1 && q.x >= xR - 1) {
+      if (q.y >= routeEndY - rr - 1 && q.x >= xR - 1) {
         this.lastLen = q.l;
         break;
       }

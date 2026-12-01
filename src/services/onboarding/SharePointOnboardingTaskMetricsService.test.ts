@@ -8,6 +8,150 @@ import type { SPHttpClient } from '@microsoft/sp-http';
 import SharePointOnboardingTaskMetricsService from './SharePointOnboardingTaskMetricsService';
 
 describe('SharePointOnboardingTaskMetricsService completion methods', () => {
+  it('reads task days from DayInJourney and filters completions to the current journey', async () => {
+    const response = (value: unknown[]): {
+      ok: boolean;
+      status: number;
+      statusText: string;
+      json: jest.Mock;
+    } => ({
+      ok: true,
+      status: 200,
+      statusText: 'OK',
+      json: jest.fn().mockResolvedValue({ value })
+    });
+    const spHttpClient = {
+      get: jest.fn().mockImplementation((url: string) => {
+        if (url.indexOf('/fields?') > -1 && url.indexOf('NTA_OB_Tasks') > -1) {
+          return Promise.resolve(response([
+            { Title: 'מצב פרסום', EntityPropertyName: 'PublicationStatus' },
+            { Title: 'משך', EntityPropertyName: 'Duration' },
+            { Title: 'אשכול', EntityPropertyName: 'Cluster' }
+          ]));
+        }
+        if (url.indexOf('/fields?') > -1) {
+          return Promise.resolve(response([
+            { Title: 'Journey', EntityPropertyName: 'Journey' },
+            { Title: 'Task', EntityPropertyName: 'Task' }
+          ]));
+        }
+        if (url.indexOf('GetByTitle(\'NTA_OB_Tasks\')/items?') > -1) {
+          return Promise.resolve(response([
+            {
+              Id: 34,
+              Title: 'Task 34',
+              DayInJourney: 3,
+              PublicationStatus: 'פורסם',
+              Duration: 0,
+              Cluster: { Title: 'תחנת מוצא' }
+            },
+            {
+              Id: 35,
+              Title: 'Task 35',
+              DayInJourney: 3,
+              PublicationStatus: 'פורסם',
+              Duration: 0,
+              Cluster: { Title: 'תחנת מוצא' }
+            }
+          ]));
+        }
+        if (url.indexOf('GetByTitle(\'NTA_OB_TaskCompletions\')/items?') > -1) {
+          return Promise.resolve(response([{ Id: 57, JourneyId: 12, TaskId: 34 }]));
+        }
+        throw new Error(`Unexpected SharePoint request: ${url}`);
+      })
+    } as unknown as SPHttpClient;
+    const service = new SharePointOnboardingTaskMetricsService(
+      spHttpClient,
+      'https://contoso.sharepoint.com/sites/onboarding'
+    );
+
+    const metrics = await service.getForJourney(12, 3);
+
+    expect(metrics.clusterProgress.find((cluster) => cluster.name === 'תחנת מוצא')).toEqual({
+      name: 'תחנת מוצא',
+      totalTasks: 2,
+      completedTasks: 1,
+      milestones: [
+        { id: 34, day: 3, isCompleted: true },
+        { id: 35, day: 3, isCompleted: false }
+      ]
+    });
+    const requests = (spHttpClient.get as jest.Mock).mock.calls.map(
+      (call: [string]) => call[0]
+    );
+    expect(requests.some((url: string) => url.indexOf('DayInJourney') > -1)).toBe(true);
+    expect(requests.some((url: string) => url.indexOf('JourneyId%20eq%2012') > -1)).toBe(true);
+  });
+
+  it('loads the IconUrl field for incomplete task cards', async () => {
+    const response = (value: unknown[]): {
+      ok: boolean;
+      status: number;
+      statusText: string;
+      json: jest.Mock;
+    } => ({
+      ok: true,
+      status: 200,
+      statusText: 'OK',
+      json: jest.fn().mockResolvedValue({ value })
+    });
+    const spHttpClient = {
+      get: jest.fn().mockImplementation((url: string) => {
+        if (url.indexOf('/fields?') > -1 && url.indexOf('NTA_OB_Tasks') > -1) {
+          return Promise.resolve(response([
+            { Title: 'מצב פרסום', EntityPropertyName: 'PublicationStatus' },
+            { Title: 'משך', EntityPropertyName: 'Duration' },
+            { Title: 'אשכול', EntityPropertyName: 'Cluster' },
+            { Title: 'סיווג התוכן', EntityPropertyName: 'ContentType' }
+          ]));
+        }
+        if (url.indexOf('/fields?') > -1) {
+          return Promise.resolve(response([
+            { Title: 'Journey', EntityPropertyName: 'Journey' },
+            { Title: 'Task', EntityPropertyName: 'Task' }
+          ]));
+        }
+        if (url.indexOf('GetByTitle(\'NTA_OB_Tasks\')/items?') > -1) {
+          return Promise.resolve(response([{
+            Id: 34,
+            Title: 'הדרכת בטיחות',
+            Created: '2026-11-30T08:00:00Z',
+            Modified: '2026-11-30T08:00:00Z',
+            DayInJourney: 3,
+            PublicationStatus: 'פורסם',
+            Duration: 5,
+            Cluster: { Title: 'חוקי הדרך' },
+            ContentType: 'מסמך אינטראקטיבי',
+            ContentUrl: '/tasks/safety',
+            IconUrl: { Url: '/icons/safety.png' }
+          }]));
+        }
+        if (url.indexOf('GetByTitle(\'NTA_OB_TaskCompletions\')/items?') > -1) {
+          return Promise.resolve(response([]));
+        }
+        throw new Error(`Unexpected SharePoint request: ${url}`);
+      })
+    } as unknown as SPHttpClient;
+    const service = new SharePointOnboardingTaskMetricsService(
+      spHttpClient,
+      'https://contoso.sharepoint.com/sites/onboarding'
+    );
+
+    await expect(service.getIncompleteForJourney(12)).resolves.toMatchObject([
+      {
+        id: 34,
+        title: 'הדרכת בטיחות',
+        iconUrl: 'https://contoso.sharepoint.com/icons/safety.png'
+      }
+    ]);
+
+    const requests = (spHttpClient.get as jest.Mock).mock.calls.map(
+      (call: [string]) => call[0]
+    );
+    expect(requests.some((url: string) => url.indexOf('IconUrl') > -1)).toBe(true);
+  });
+
   it('creates a completion with journey/task lookup IDs and supports undo', async () => {
     const fieldsResponse = {
       ok: true,

@@ -52,12 +52,13 @@ interface IOnboardingJourneyData {
 const TASKS_LIST_TITLE: string = 'NTA_OB_Tasks';
 const COMPLETIONS_LIST_TITLE: string = 'NTA_OB_TaskCompletions';
 const PUBLISHED_STATUS: string = 'פורסם';
-const TASK_DAY_FIELD_TITLE: string = 'יום במסע';
+const TASK_DAY_FIELD_NAME: string = 'DayInJourney';
 const TASK_STATUS_FIELD_TITLE: string = 'מצב פרסום';
 const TASK_DURATION_FIELD_TITLE: string = 'משך';
 const TASK_CLUSTER_FIELD_TITLE: string = 'אשכול';
 const TASK_CONTENT_TYPE_FIELD_TITLE: string = 'סיווג התוכן';
 const TASK_CONTENT_URL_FIELD_NAME: string = 'ContentUrl';
+const TASK_ICON_URL_FIELD_NAME: string = 'IconUrl';
 const COMPLETION_JOURNEY_FIELD_TITLE: string = 'Journey';
 const COMPLETION_TASK_FIELD_TITLE: string = 'Task';
 const COMPLETION_JOURNEY_DAY_FIELD_TITLE: string = 'JourneyDayAtComplete';
@@ -74,6 +75,14 @@ function readOptionalNumber(value: unknown, fieldTitle: string): number | undefi
   return value;
 }
 
+function readOptionalWholeNumber(value: unknown, fieldTitle: string): number | undefined {
+  const parsedValue: number | undefined = readOptionalNumber(value, fieldTitle);
+  if (parsedValue !== undefined && !Number.isInteger(parsedValue)) {
+    throw new Error(`The ${fieldTitle} field must contain a whole number.`);
+  }
+  return parsedValue;
+}
+
 function readRequiredNumber(value: unknown, fieldTitle: string): number {
   const parsedValue: number | undefined = readOptionalNumber(value, fieldTitle);
   if (parsedValue === undefined || !Number.isInteger(parsedValue) || parsedValue < 0) {
@@ -87,6 +96,22 @@ function readRequiredText(value: unknown, fieldTitle: string): string {
     throw new Error(`The ${fieldTitle} field is empty or invalid.`);
   }
   return value.trim();
+}
+
+function readOptionalTaskIconUrl(value: unknown, baseUrl: string): string | undefined {
+  if (value === null || value === undefined || value === '') {
+    return undefined;
+  }
+  if (
+    typeof value === 'object' &&
+    value !== null &&
+    'Url' in value &&
+    typeof value.Url === 'string' &&
+    !value.Url.trim()
+  ) {
+    return undefined;
+  }
+  return readOnboardingTaskContentUrl(value, baseUrl);
 }
 
 function readCreatedDate(value: unknown): Date {
@@ -138,7 +163,7 @@ export default class SharePointOnboardingTaskMetricsService implements
       id: task.Id,
       isPublished: task[journeyData.taskStatusField] === PUBLISHED_STATUS,
       clusterName: readLookupTitle(task[journeyData.taskClusterField], TASK_CLUSTER_FIELD_TITLE),
-      journeyDay: readOptionalNumber(task[journeyData.taskDayField], TASK_DAY_FIELD_TITLE),
+      journeyDay: readOptionalWholeNumber(task[journeyData.taskDayField], TASK_DAY_FIELD_NAME),
       duration: readOptionalNumber(task[journeyData.taskDurationField], TASK_DURATION_FIELD_TITLE)
     }));
     const completedTaskIds: Set<number> = this._readCompletedTaskIds(
@@ -188,13 +213,15 @@ export default class SharePointOnboardingTaskMetricsService implements
             task[TASK_CONTENT_URL_FIELD_NAME],
             this._webUrl
           ),
-          journeyDay: readRequiredNumber(task[journeyData.taskDayField], TASK_DAY_FIELD_TITLE),
+          journeyDay: readRequiredNumber(task[journeyData.taskDayField], TASK_DAY_FIELD_NAME),
           duration,
           clusterName: readLookupTitle(
             task[journeyData.taskClusterField],
             TASK_CLUSTER_FIELD_TITLE
           ),
-          createdAt: readCreatedDate(task.Created)
+          iconUrl: readOptionalTaskIconUrl(task[TASK_ICON_URL_FIELD_NAME], this._webUrl),
+          createdAt: readCreatedDate(task.Created),
+          updatedAt: readCreatedDate(task['Modified'])
         };
       });
   }
@@ -297,7 +324,6 @@ export default class SharePointOnboardingTaskMetricsService implements
     }
 
     const taskFieldTitles: string[] = [
-      TASK_DAY_FIELD_TITLE,
       TASK_STATUS_FIELD_TITLE,
       TASK_DURATION_FIELD_TITLE,
       TASK_CLUSTER_FIELD_TITLE
@@ -314,7 +340,7 @@ export default class SharePointOnboardingTaskMetricsService implements
       ])
     ]);
 
-    const taskDayField: string = this._getRequiredFieldName(taskFields, TASK_DAY_FIELD_TITLE);
+    const taskDayField: string = TASK_DAY_FIELD_NAME;
     const taskStatusField: string = this._getRequiredFieldName(taskFields, TASK_STATUS_FIELD_TITLE);
     const taskDurationField: string = this._getRequiredFieldName(taskFields, TASK_DURATION_FIELD_TITLE);
     const taskClusterField: string = this._getRequiredFieldName(taskFields, TASK_CLUSTER_FIELD_TITLE);
@@ -330,6 +356,7 @@ export default class SharePointOnboardingTaskMetricsService implements
       'Id',
       'Title',
       'Created',
+      'Modified',
       taskDayField,
       taskStatusField,
       taskDurationField,
@@ -338,6 +365,7 @@ export default class SharePointOnboardingTaskMetricsService implements
     if (taskContentTypeField) {
       selectedTaskFields.push(taskContentTypeField);
       selectedTaskFields.push(TASK_CONTENT_URL_FIELD_NAME);
+      selectedTaskFields.push(TASK_ICON_URL_FIELD_NAME);
     }
     const taskSelect: string = encodeURIComponent(selectedTaskFields.join(','));
     const tasksUrl: string = `${this._listItemsUrl(TASKS_LIST_TITLE)}?` +

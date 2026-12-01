@@ -1,12 +1,21 @@
 import * as React from 'react';
 import * as ReactDom from 'react-dom';
 import { Version } from '@microsoft/sp-core-library';
-import {
-  IPropertyPaneConfiguration,
-  PropertyPaneTextField
-} from '@microsoft/sp-property-pane';
 import { BaseClientSideWebPart } from '@microsoft/sp-webpart-base';
+import { SPComponentLoader } from '@microsoft/sp-loader';
 
+import { IOnboardingProgress } from '../../services/onboarding/IOnboardingProgress';
+import { IOnboardingProgressService } from '../../services/onboarding/IOnboardingProgressService';
+import SharePointOnboardingProgressService from '../../services/onboarding/SharePointOnboardingProgressService';
+import {
+  IOnboardingClusterMetrics,
+  IOnboardingTaskMetrics
+} from '../../services/onboarding/IOnboardingTaskMetrics';
+import { IOnboardingTaskMetricsService } from '../../services/onboarding/IOnboardingTaskMetricsService';
+import SharePointOnboardingTaskMetricsService from '../../services/onboarding/SharePointOnboardingTaskMetricsService';
+import { IJourneyStreak } from '../../services/journeyStreaks/IJourneyStreak';
+import { IJourneyStreaksService } from '../../services/journeyStreaks/IJourneyStreaksService';
+import SharePointJourneyStreaksService from '../../services/journeyStreaks/SharePointJourneyStreaksService';
 import JourneyMap from './components/JourneyMap';
 import { IJourneyMapProps } from './components/IJourneyMapProps';
 
@@ -15,13 +24,41 @@ export interface IJourneyMapWebPartProps {
 }
 
 export default class JourneyMapWebPart extends BaseClientSideWebPart<IJourneyMapWebPartProps> {
+  private _streaks: IJourneyStreak[] = [];
+  private _clusterProgress: IOnboardingClusterMetrics[] = [];
+  private _currentDay: number = 1;
+  private _isLoading: boolean = true;
+  private _error: string | undefined;
+
   public render(): void {
     const element: React.ReactElement<IJourneyMapProps> = React.createElement(
       JourneyMap,
-      { currentDay: this.properties.currentDay }
+      {
+        currentDay: this._currentDay,
+        streaks: this._streaks,
+        clusterProgress: this._clusterProgress,
+        isLoading: this._isLoading,
+        error: this._error
+      }
     );
 
     ReactDom.render(element, this.domElement);
+  }
+
+  protected async onInit(): Promise<void> {
+    await super.onInit();
+    SPComponentLoader.loadCss(
+      'https://fonts.googleapis.com/css2?family=Open+Sans:wght@300;400;600;700;800&display=swap'
+    );
+    this._loadJourneyMapData().catch((error: unknown) => {
+      this._error = error instanceof Error ? error.message : String(error);
+      this._isLoading = false;
+      console.error('[JourneyMap] Data load failed.', {
+        message: this._error,
+        error
+      });
+      this.render();
+    });
   }
 
   protected onDispose(): void {
@@ -32,25 +69,53 @@ export default class JourneyMapWebPart extends BaseClientSideWebPart<IJourneyMap
     return Version.parse('1.0');
   }
 
-  protected getPropertyPaneConfiguration(): IPropertyPaneConfiguration {
-    return {
-      pages: [
-        {
-          header: {
-            description: 'הגדרת היום הנוכחי במסע הקליטה'
-          },
-          groups: [
-            {
-              groupName: 'התקדמות במסע',
-              groupFields: [
-                PropertyPaneTextField('currentDay', {
-                  label: 'היום הנוכחי במסע (1–100)'
-                })
-              ]
-            }
-          ]
-        }
-      ]
-    };
+  private async _loadJourneyMapData(): Promise<void> {
+    const webUrl: string = this.context.pageContext.web.absoluteUrl;
+    console.info('[JourneyMap] Loading journey, streak, and task data.', {
+      lists: ['NTA_OB_Journeys', 'NTA_OB_JourneyStreaks', 'NTA_OB_Tasks', 'NTA_OB_TaskCompletions']
+    });
+    const progressService: IOnboardingProgressService = new SharePointOnboardingProgressService(
+      this.context.spHttpClient,
+      webUrl
+    );
+    const streaksService: IJourneyStreaksService = new SharePointJourneyStreaksService(
+      this.context.spHttpClient,
+      webUrl
+    );
+    const taskMetricsService: IOnboardingTaskMetricsService =
+      new SharePointOnboardingTaskMetricsService(this.context.spHttpClient, webUrl);
+    const [progress, streaks]: [IOnboardingProgress, IJourneyStreak[]] = await Promise.all([
+      progressService.getForUser(this.context.pageContext.user.email),
+      streaksService.getAll()
+    ]);
+    console.info('[JourneyMap] Journey and streak data loaded.', {
+      journeyId: progress.journeyId,
+      currentDay: progress.currentDay,
+      streakCount: streaks.length,
+      streaks: streaks.map((streak: IJourneyStreak) => ({
+        id: streak.id,
+        title: streak.title,
+        contentArea: streak.contentArea
+      }))
+    });
+    this._currentDay = Math.max(1, Math.min(100, Math.floor(progress.currentDay)));
+    const metrics: IOnboardingTaskMetrics = await taskMetricsService.getForJourney(
+      progress.journeyId,
+      this._currentDay
+    );
+    console.info('[JourneyMap] Task metrics loaded.', {
+      clusterCount: metrics.clusterProgress.length,
+      clusters: metrics.clusterProgress.map((cluster: IOnboardingClusterMetrics) => ({
+        name: cluster.name,
+        totalTasks: cluster.totalTasks,
+        completedTasks: cluster.completedTasks,
+        milestoneCount: cluster.milestones ? cluster.milestones.length : 0
+      }))
+    });
+
+    this._streaks = streaks;
+    this._clusterProgress = metrics.clusterProgress;
+    this._isLoading = false;
+    this.render();
   }
 }

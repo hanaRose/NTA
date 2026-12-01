@@ -19,6 +19,10 @@ interface IResolvedTip {
   createdAt: Date;
 }
 
+interface IReadTipItem {
+  TipId: unknown;
+}
+
 interface IListCollection<T> {
   value: T[];
   '@odata.nextLink'?: string;
@@ -30,6 +34,7 @@ interface IHyperlinkValue {
 }
 
 const TIPS_LIST_TITLE: string = 'NTA_OB_Tips';
+const TIP_READS_LIST_TITLE: string = 'NTA_OB_TipReads';
 const CLUSTER_FIELD_TITLE: string = 'אשכול';
 const DAY_FIELD_TITLE: string = 'יום במסע';
 const STATUS_FIELD_TITLE: string = 'מצב פרסום';
@@ -286,6 +291,68 @@ export default class SharePointOnboardingTipsService implements IOnboardingTipsS
     return resolvedTips.map((resolvedTip: IResolvedTip) => resolvedTip.tip);
   }
 
+  public async recordTipRead(
+    journeyId: number,
+    tipId: number,
+    tipTitle: string,
+    journeyDay: number
+  ): Promise<void> {
+    if (!Number.isInteger(journeyId) || journeyId < 1) {
+      throw new Error('The onboarding journey ID is invalid.');
+    }
+    if (!Number.isInteger(tipId) || tipId < 1) {
+      throw new Error('The onboarding tip ID is invalid.');
+    }
+    if (!Number.isInteger(journeyDay) || journeyDay < 0) {
+      throw new Error('The onboarding journey day at tip read is invalid.');
+    }
+    const title: string = tipTitle.trim();
+    if (!title) {
+      throw new Error('A tip title is required to record a tip read.');
+    }
+
+    const item: Record<string, number | string> = {
+      Title: title,
+      JourneyId: journeyId,
+      TipId: tipId,
+      JourneyDayAtRead: journeyDay,
+      DateTipRead: new Date().toISOString()
+    };
+    const response = await this._spHttpClient.post(
+      this._listItemsUrl(TIP_READS_LIST_TITLE),
+      SPHttpClient.configurations.v1,
+      {
+        headers: {
+          Accept: ACCEPT_HEADER,
+          'Content-Type': 'application/json;odata=nometadata'
+        },
+        body: JSON.stringify(item)
+      }
+    );
+
+    if (!response.ok) {
+      throw new Error(
+        `Could not create a ${TIP_READS_LIST_TITLE} item (${response.status} ${response.statusText}).`
+      );
+    }
+  }
+
+  public async getReadTipIds(journeyId: number): Promise<number[]> {
+    if (!Number.isInteger(journeyId) || journeyId < 1) {
+      throw new Error('The onboarding journey ID is invalid.');
+    }
+
+    const filter: string = encodeURIComponent(`JourneyId eq ${journeyId}`);
+    const url: string = `${this._listItemsUrl(TIP_READS_LIST_TITLE)}` +
+      `?$select=TipId&$filter=${filter}&$top=5000`;
+    const items: IReadTipItem[] = await this._getAllItems<IReadTipItem>(
+      url,
+      TIP_READS_LIST_TITLE
+    );
+    console.log(`Retrieved ${items.length} read tip IDs for journey ${journeyId}.`);
+    return Array.from(new Set(items.map((item: IReadTipItem) => readTipId(item.TipId))));
+  }
+
   private async _getFieldNames(): Promise<Map<string, string>> {
     const url: string = `${this._listUrl()}/fields?$select=Title,EntityPropertyName&$top=5000`;
     const fields: IListField[] = await this._getAllItems<IListField>(
@@ -315,13 +382,13 @@ export default class SharePointOnboardingTipsService implements IOnboardingTipsS
     return fieldNames;
   }
 
-  private _listUrl(): string {
-    const escapedTitle: string = TIPS_LIST_TITLE.replace(/'/g, "''");
+  private _listUrl(listTitle: string = TIPS_LIST_TITLE): string {
+    const escapedTitle: string = listTitle.replace(/'/g, "''");
     return `${this._webUrl}/_api/web/lists/GetByTitle('${escapedTitle}')`;
   }
 
-  private _listItemsUrl(): string {
-    return `${this._listUrl()}/items`;
+  private _listItemsUrl(listTitle: string = TIPS_LIST_TITLE): string {
+    return `${this._listUrl(listTitle)}/items`;
   }
 
   private async _getAllItems<T>(url: string, sourceName: string): Promise<T[]> {

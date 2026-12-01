@@ -8,6 +8,58 @@ import type { SPHttpClient } from '@microsoft/sp-http';
 import SharePointOnboardingTipsService from './SharePointOnboardingTipsService';
 
 describe('SharePointOnboardingTipsService', () => {
+  it('loads read tip IDs for the specified journey', async () => {
+    const spHttpClient = {
+      get: jest.fn().mockResolvedValue({
+        ok: true,
+        status: 200,
+        statusText: 'OK',
+        json: jest.fn().mockResolvedValue({
+          value: [{ TipId: 34 }, { TipId: 35 }, { TipId: 34 }]
+        })
+      })
+    } as unknown as SPHttpClient;
+    const service = new SharePointOnboardingTipsService(
+      spHttpClient,
+      'https://contoso.sharepoint.com/sites/onboarding'
+    );
+
+    await expect(service.getReadTipIds(12)).resolves.toEqual([34, 35]);
+    const requestUrl: string = (spHttpClient.get as jest.Mock).mock.calls[0][0];
+    expect(decodeURIComponent(requestUrl)).toContain('$select=TipId');
+    expect(decodeURIComponent(requestUrl)).toContain('$filter=JourneyId eq 12');
+  });
+
+  it('creates a tip-read item with journey, tip, day, and read date', async () => {
+    const spHttpClient = {
+      post: jest.fn().mockResolvedValue({
+        ok: true,
+        status: 201,
+        statusText: 'Created'
+      })
+    } as unknown as SPHttpClient;
+    const service = new SharePointOnboardingTipsService(
+      spHttpClient,
+      'https://contoso.sharepoint.com/sites/onboarding'
+    );
+
+    await service.recordTipRead(12, 34, 'Welcome tip', 8);
+
+    const [url, , options] = (spHttpClient.post as jest.Mock).mock.calls[0];
+    expect(url).toBe(
+      "https://contoso.sharepoint.com/sites/onboarding/_api/web/lists/GetByTitle('NTA_OB_TipReads')/items"
+    );
+    expect(JSON.parse(options.body)).toMatchObject({
+      Title: 'Welcome tip',
+      JourneyId: 12,
+      TipId: 34,
+      JourneyDayAtRead: 8
+    });
+    expect(new Date(JSON.parse(options.body).DateTipRead).toISOString()).toBe(
+      JSON.parse(options.body).DateTipRead
+    );
+  });
+
   it('returns published tips newest first with lookup, link, and QR values mapped', async () => {
     const fieldsResponse = {
       ok: true,
@@ -22,7 +74,7 @@ describe('SharePointOnboardingTipsService', () => {
           { Title: 'קישור', EntityPropertyName: 'TipLink' },
           { Title: 'מלל הכפתור', EntityPropertyName: 'ButtonLabel' },
           { Title: 'הצגת QR', EntityPropertyName: 'ShowQR' },
-          { Title: 'תמונה', EntityPropertyName: 'TipImage' }
+          { Title: 'קישור לתמונה', EntityPropertyName: 'TipImage' }
         ]
       })
     };

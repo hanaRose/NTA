@@ -1,64 +1,96 @@
 .journeyMap {
   box-sizing: border-box;
-  display: flex;
   width: 100%;
-  flex-direction: column;
-  gap: 16px;
-  color: #232a5c;
-  background-color: #F4F7FC;
-  font-family: Heebo, "Segoe UI", Arial, sans-serif;
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 44px 40px 40px;
+  color: #0f1e41;
+  background: #fff;
+  font-family: "Open Sans", "Segoe UI", Arial, sans-serif;
+  line-height: 1.6;
+}
+
+.mk{width:24px;height:24px;display:grid;place-items:center;flex:none;font-style:normal}
+.dot{position:relative;display:inline-block;width:10px;height:10px;border-radius:50%;flex:none;font-style:normal}
+.dot.done{background:var(--ink)}
+.dot.open{width:13px;height:13px;border:2px solid var(--ink)}
+.dot.late{background:var(--late)}
+
+
+.statusToday {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+
+  svg {
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+    
+
+    circle {
+      fill: #fff;
+      stroke: #142344;
+      stroke-width: 4;
+      paint-order: stroke fill;
+      filter: drop-shadow(0 0 2px #c5cbd5);
+    }
+  }
 }
 
 .header {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 16px;
+  margin-bottom: 0;
 }
 
 .heading {
-  flex: 0 0 auto;
   text-align: right;
 }
 
-.heading > span {
-  color: #1565c0;
-  font-size: 15px;
-  font-weight: 700;
+.heading h2 {
+  margin: 0;
+  color: #2d7dc3;
+  font-size: 30px;
+  font-weight: 800;
+  letter-spacing: -.01em;
+  line-height: 1.15;
 }
 
-.heading h2 {
-  margin: 4px 0 0;
-  font-size: 34px;
-  font-weight: 900;
-  letter-spacing: -.5px;
+.heading span {
+  display: block;
+  margin-top: 4px;
+  color: #5b6782;
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 1.3;
 }
 
 .legend {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 18px;
-  color: #5a6285;
-  font-size: 13px;
+  justify-content: center;
+  gap: 10px 36px;
+  margin: 18px 0 30px;
+  color: #5b6782;
+  font-size: 17px;
 }
 
 .legend span {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
+  line-height: 24px;
   white-space: nowrap;
 }
 
 .legend svg {
-  width: 16px;
-  height: 16px;
+  width: 24px;
+  height: 24px;
   flex: 0 0 auto;
 }
 
 .legend svg path {
   fill: none;
-  stroke: #232a5c;
+  stroke: #0f1e41;
   stroke-linecap: round;
   stroke-linejoin: round;
   stroke-width: 1.7;
@@ -70,13 +102,13 @@
 
 .legend span:nth-child(2) circle {
   fill: #fff;
-  stroke: #232a5c;
-  stroke-width: 3;
+  stroke: #0f1e41;
+  stroke-width: 4;
 }
 
 .legend span:nth-child(3) path {
   stroke: #fff;
-  stroke-width: 1.8;
+  stroke-width: 2;
 }
 
 .legend span:nth-child(4) svg {
@@ -84,141 +116,151 @@
 }
 
 .legend span:nth-child(4) path {
-  stroke: #232a5c;
+  stroke: #0f1e41;
   stroke-dasharray: 4 4;
-  stroke-opacity: .5;
-  stroke-width: 2.2;
+  stroke-opacity: .55;
+  stroke-width: 2;
 }
 
 .legend span:nth-child(4) circle {
   fill: #fff;
-  stroke: #232a5c;
-  stroke-opacity: .6;
+  stroke: #b9c3d3;
   stroke-width: 2;
 }
 
-.legend span:nth-child(5) text {
-  fill: #fff;
-  font-family: Heebo, "Segoe UI", Arial, sans-serif;
-  font-size: 9.5px;
-  font-weight: 700;
+.multiLegendDot {
+  width: 22px;
+  height: 22px;
+  flex: 0 0 22px;
+  border-radius: 50%;
+  background: conic-gradient(
+    #fff 0 2deg,
+    #8e99ae 2deg 118deg,
+    #fff 118deg 122deg,
+    #0f1e41 122deg 238deg,
+    #fff 238deg 242deg,
+    #5b6782 242deg 358deg,
+    #fff 358deg
+  );
+  -webkit-mask: radial-gradient(circle, transparent 5px, #000 5.5px);
+  mask: radial-gradient(circle, transparent 5px, #000 5.5px);
 }
 
 .mapCard {
   position: relative;
   overflow: hidden;
-  border-radius: 24px;
-  background: #fff;
-  box-shadow: 0 1px 2px rgba(35, 42, 92, .06), 0 18px 40px -18px rgba(35, 42, 92, .22);
+  margin-inline: -24px;
+  padding: 36px 34px 34px 40px;
+  border-radius: 28px;
+  background: #f4f5f7;
 }
 
-.cornerDecoration {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 150px;
-  height: 110px;
-  pointer-events: none;
+.message {
+  padding: 48px 24px;
+  color: #5b6782;
+  text-align: center;
 }
 
 .mapScroll {
-  overflow-x: auto;
-  padding: 20px 16px;
+  width: 100%;
 }
 
 .mapHost {
   position: relative;
+  width: 100%;
+  max-width: 1050px;
   margin: 0 auto;
+}
+
+.laneBackground {
+  position: absolute;
+  right: 2.67%;
+  left: 1.9%;
+  height: 88px;
+  border-radius: 18px;
 }
 
 .mapSvg {
   position: absolute;
-  top: 0;
-  left: 0;
+  z-index: 1;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
 }
 
 .axisLine {
   fill: none;
-  stroke: #dce1ee;
+  stroke: #d5e0ec;
   stroke-linecap: round;
-  stroke-width: 2;
+  stroke-width: 6;
 }
 
 .axisProgress {
   fill: none;
-  stroke: #232a5c;
+  stroke: #0f1e41;
   stroke-linecap: round;
-  stroke-width: 4;
+  stroke-width: 6;
 }
 
 .axisEnd {
-  fill: #232a5c;
+  fill: #0f1e41;
 }
 
 .axisStart {
   fill: #fff;
-  stroke: #232a5c;
+  stroke: #0f1e41;
   stroke-width: 2.5;
 }
 
 .currentGuide {
   fill: none;
-  stroke: #232a5c;
-  stroke-dasharray: 4 4;
-  stroke-opacity: .3;
+  stroke: rgba(15, 30, 65, .32);
+  stroke-dasharray: 5 5;
   stroke-width: 1.5;
 }
 
 .activeTrack {
   fill: none;
   stroke-linecap: round;
-  stroke-width: 6;
+  stroke-width: 12;
 }
 
 .futureTrack {
   fill: none;
-  stroke-dasharray: 5 6;
+  stroke-dasharray: 9 8;
   stroke-linecap: round;
-  stroke-opacity: .5;
-  stroke-width: 2.5;
+  stroke-opacity: .6;
+  stroke-width: 5;
 }
 
 .doneNode {
   stroke: #fff;
-  stroke-width: 2;
-}
-
-.checkMark {
-  fill: none;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  stroke-width: 1.9;
+  stroke-width: 1.5;
 }
 
 .openHalo {
-  opacity: .18;
+  opacity: .14;
 }
 
 .openNode {
   fill: #fff;
-  stroke-width: 4;
+  stroke-width: 6;
 }
 
 .lateHalo {
-  fill: #e8414f;
-  opacity: .15;
+  opacity: .25;
 }
 
 .lateNode {
-  fill: #e8414f;
   stroke: #fff;
-  stroke-width: 2;
+  stroke-width: 3;
 }
 
 .lateMark {
   stroke: #fff;
   stroke-linecap: round;
-  stroke-width: 2;
+  stroke-width: 2.5;
 }
 
 .lateDot {
@@ -227,128 +269,155 @@
 
 .lockedNode {
   fill: #fff;
-  stroke-opacity: .8;
-  stroke-width: 2.2;
+  stroke-opacity: .9;
+  stroke-width: 2;
 }
 
-.groupBadge circle {
-  fill: #232a5c;
+.multiMarker {
+  filter: drop-shadow(0 2px 3px rgba(15, 30, 65, .25));
+}
+
+.multiMarker line {
   stroke: #fff;
-  stroke-width: 1.5;
-}
-
-.groupBadge text {
-  fill: #fff;
-  font-family: Heebo, "Segoe UI", Arial, sans-serif;
-  font-size: 9.5px;
-  font-weight: 700;
+  stroke-linecap: butt;
+  stroke-width: 2.6;
 }
 
 .axisLabel {
   position: absolute;
+  z-index: 2;
   top: 58px;
   transform: translateX(50%);
-  color: #5a6285;
-  font-size: 12px;
+  color: #5b6782;
+  font-size: 17px;
   white-space: nowrap;
 }
 
 .todayTag {
   position: absolute;
-  top: 33px;
+  z-index: 3;
+  top: -15px;
   display: flex;
-  height: 30px;
+  height: 36px;
   align-items: center;
-  gap: 7px;
-  padding: 0 12px 0 14px;
+  gap: 8px;
+  padding: 3px 12px 3px 10px;
   transform: translateX(50%);
-  border-radius: 15px;
+  border-radius: 999px;
   color: #fff;
-  background: #232a5c;
-  box-shadow: 0 6px 16px rgba(35, 42, 92, .25);
-  font-size: 13.5px;
+  background: #0f1e41;
+  box-shadow: 0 4px 12px -6px rgba(0, 0, 0, .5);
+  font-size: 16px;
   font-weight: 700;
+  line-height: 1.5;
   white-space: nowrap;
 }
 
 .trainIcon {
-  width: 26px;
-  height: 14px;
+  width: 20px;
+  height: 20px;
   flex: 0 0 auto;
 }
 
 .lane {
   position: absolute;
-  right: 12px;
-  width: 212px;
-}
-
-.laneHeading {
-  display: flex;
-  height: 20px;
+  z-index: 2;
+  right: 0;
+  display: grid;
+  width: 34.286%;
+  height: 88px;
+  grid-template-columns: 62px minmax(0, 1fr) auto;
   align-items: center;
-  gap: 8px;
+  gap: 14px;
+  padding: 0 18px 0 30px;
+  box-sizing: border-box;
+  direction: rtl;
 }
 
-.laneHeading svg {
-  width: 22px;
-  height: 10px;
-  flex: none;
+.laneIcon {
+  display: flex;
+  width: 62px;
+  height: 62px;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border: 4px solid;
+  border-radius: 50%;
+  background: #112142;
+  box-sizing: border-box;
 }
 
-.laneHeading svg path {
-  fill: none;
-  stroke-width: 4;
-  stroke-linecap: round;
+.laneIcon img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
-.laneHeading svg circle {
-  fill: #fff;
-  stroke-width: 2;
+.laneText {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  justify-content: center;
+  text-align: right;
 }
 
-.laneHeading b {
-  font-size: 15px;
+.laneTitle {
+  overflow: hidden;
+  color: #0f1e41;
+  font-size: 20px;
   font-weight: 800;
-  white-space: nowrap;
-}
-
-.laneHeading em {
-  margin-inline-start: auto;
-  font-size: 13px;
-  font-style: normal;
-  font-weight: 700;
+  line-height: 1.2;
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .laneDescription {
-  margin-top: 1px;
-  padding-inline-start: 30px;
-  color: #5a6285;
-  font-size: 12px;
-  line-height: 16px;
+  overflow: hidden;
+  color: #5b6782;
+  font-size: 17px;
+  line-height: 1.25;
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.laneProgress {
-  display: flex;
-  height: 4px;
-  overflow: hidden;
-  margin: 5px 30px 0 0;
-  border-radius: 2px;
-  background: #e6eaf1;
-}
-
-.laneProgress span {
-  display: block;
-  height: 100%;
-  border-radius: inherit;
+.laneCount {
+  grid-column: 3;
+  grid-row: 1;
+  font-size: 20px;
+  font-style: normal;
+  font-weight: 800;
+  white-space: nowrap;
 }
 
 @media (max-width: 900px) {
-  .header {
-    align-items: flex-start;
-    flex-direction: column;
-    gap: 12px;
+  .journeyMap {
+    padding: 40px 22px 30px;
+  }
+
+  .mapCard {
+    margin-inline: -12px;
+    padding: 28px 20px 24px;
+  }
+
+  .legend {
+    justify-content: flex-start;
+    gap: 8px 18px;
+    font-size: 15px;
+  }
+}
+
+@media (max-width: 760px) {
+  .mapScroll {
+    overflow-x: auto;
+  }
+
+  .mapHost {
+    min-width: 850px;
+  }
+
+  .legend {
+    flex-wrap: wrap;
+    white-space: normal;
   }
 }

@@ -11,7 +11,8 @@ function createTask(journeyDay: number, createdAt: Date): IOnboardingTask {
     url: 'https://contoso.com/task',
     journeyDay,
     clusterName: 'תחנת מוצא',
-    createdAt
+    createdAt,
+    updatedAt: createdAt
   };
 }
 

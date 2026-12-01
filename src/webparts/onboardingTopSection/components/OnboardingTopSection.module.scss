@@ -2,11 +2,35 @@
   margin: 0px !important;
 }
 
+[data-automation-id="CanvasZone-SectionContainer"]:has([data-sp-web-part-id="09d54bdd-c938-4de5-b47a-5df5859dc453"]),
+[data-automation-id="CanvasZone-SectionContainer"]:has([data-sp-web-part-id="b19fc948-610a-4a2d-b787-c04e71bed16a"]),
+[data-automation-id="CanvasZone-SectionContainer"]:has([data-sp-web-part-id="e29c68f3-c2d8-4fa8-9d6f-55b72c7f5a1d"]),
+[data-automation-id="CanvasZone-SectionContainer"]:has([data-sp-web-part-id="ef8af61a-f786-40f5-9851-e34f2fd89d4c"]),
+[data-automation-id="CanvasZone-SectionContainer"]:has([data-sp-web-part-id="e29c68f3-c2d8-4fa8-9d6f-55b72c7f5a1d"]),
+[data-automation-id="CanvasZone-SectionContainer"]:has([data-sp-web-part-id="2c0d7af4-71aa-4801-b400-e7b7e1a5d17b"]) {
+  background-color: white !important;
+
+}
+
+[data-automation-id="CanvasZone"] {
+  background-color: white !important;
+}
+
+[data-sp-web-part-id="2c0d7af4-71aa-4801-b400-e7b7e1a5d17b"],
+[data-sp-web-part-id="e29c68f3-c2d8-4fa8-9d6f-55b72c7f5a1d"] {
+  background-color: white !important;
+}
+
+body {
+  font-family: "Open Sans", sans-serif !important;
+}
+
 .storySection {
   overflow: hidden;
   color: #17284f;
-  background: #eef6fc;
-  font-family: Heebo, Arial, sans-serif;
+  background: #f4f5f7;
+  font-family: "Open Sans", sans-serif !important;
+  border-radius: 0 0 50% 50% / 0 0 130px 130px;
 }
 
 .heroImage {
@@ -58,7 +82,7 @@
   margin: 0;
   transform: translateX(-50%);
   color: #0f1e41;
-  font-family: Heebo, Arial, sans-serif;
+  font-family: "Open Sans", sans-serif !important;
   text-align: center;
 }
 
@@ -186,7 +210,7 @@
   gap: 2px;
   line-height: 1.3;
   text-align: right;
-  font-family: Heebo, Arial, sans-serif;
+  font-family: "Open Sans", sans-serif !important;
 }
 
 .profileGreeting {
@@ -237,70 +261,107 @@
 }
 
 .storyContent {
-  width: min(100% - 48px, 980px);
-  margin: -4px auto 0;
-  padding: 18px 0 56px;
+  grid-area: story;
+  width: 100%;
+  max-width: 520px;
+  margin: 50px auto;
+  padding: 0 0 40px;
   text-align: center;
+  direction: rtl;
 }
 
 .storyTitle {
-  margin: 0 0 28px;
-  color: #17284f;
-  font-size: clamp(1.5rem, 2.4vw, 2.25rem);
+  margin: 0;
+  color: #0f1e41;
+  font-size: 26px;
   font-weight: 800;
 }
 
 .timeline {
-  width: min(100%, 720px);
+  width: 100%;
+  max-width: 520px;
   margin: 0 auto;
 }
 
 .rail {
   position: relative;
-  height: 48px;
-  margin: 0 24px;
+  height: 96px;
+  margin: 39px auto 0;
+  touch-action: manipulation;
+  user-select: none;
 }
 
 .railLine {
   position: absolute;
-  top: 50%;
+  top: 26px;
   right: 0;
   left: 0;
-  height: 8px;
-  transform: translateY(-50%);
-  border-radius: 8px;
-  background: #cbd4df;
+  height: 6px;
+  border-radius: 3px;
+  background: rgba(15, 30, 65, 0.14);
+}
+
+.railFill {
+  position: absolute;
+  top: 26px;
+  right: 0;
+  height: 6px;
+  border-radius: 3px;
+  background: linear-gradient(to left, rgba(250, 175, 50, 0.35), #faaf32);
+  pointer-events: none;
+  transition: width 3000ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 .activeMarker {
   position: absolute;
-  z-index: 1;
-  top: 50%;
+  z-index: 3;
+  top: 26px;
   display: flex;
-  width: 66px;
-  height: 66px;
+  width: 52px;
+  height: 52px;
   align-items: center;
   justify-content: center;
-  gap: 1px;
   transform: translate(50%, -50%);
-  border: 8px solid rgba(255, 255, 255, 0.48);
+  border: 0;
   border-radius: 50%;
-  background: #ffb32c;
-  box-shadow: 0 5px 16px rgba(30, 43, 68, 0.2);
-  color: #17284f;
-  font-family: Arial, sans-serif;
-  font-size: 25px;
-  line-height: 1;
+  background: #faaf32;
+  box-shadow: 0 0 0 7px rgba(250, 175, 50, 0.18), 0 6px 16px rgba(15, 30, 65, 0.24);
+  color: #0f1e41;
   pointer-events: none;
-  transition: right 500ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: right 3000ms cubic-bezier(0.2, 0.8, 0.2, 1), transform 3000ms ease;
 }
 
-.activeMarker span:first-child {
-  margin-right: -4px;
+.activeMarker::before {
+  position: absolute;
+  inset: -7px;
+  border: 2px solid #faaf32;
+  border-radius: 50%;
+  content: "";
+  opacity: 0;
+  animation: markerPulse 2.6s 1.5s infinite;
 }
 
-.activeMarker span:last-child {
-  margin-left: -4px;
+.activeMarker svg {
+  width: 26px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.6;
+}
+
+@keyframes markerPulse {
+  0% {
+    opacity: 0.7;
+    transform: scale(1);
+  }
+
+  70%,
+  100% {
+    opacity: 0;
+    transform: scale(1.55);
+  }
 }
 
 .stationButtons {
@@ -315,9 +376,10 @@
   position: relative;
   z-index: 2;
   display: flex;
+  height: 96px;
   min-width: 0;
   flex: 1;
-  align-items: center;
+  align-items: flex-start;
   justify-content: center;
   padding: 0;
   border: 0;
@@ -326,12 +388,13 @@
 }
 
 .stationDot {
-  width: 15px;
-  height: 15px;
-  border: 3px solid #17284f;
+  width: 12px;
+  height: 12px;
+  margin-top: 22px;
   border-radius: 50%;
-  background: #eef6fc;
-  transition: transform 200ms ease, background-color 200ms ease;
+  background: #0f1e41;
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.45);
+  transition: transform 200ms ease, background-color 200ms ease, box-shadow 200ms ease;
 }
 
 .stationButton:hover .stationDot,
@@ -346,95 +409,195 @@
 }
 
 .selectedStation .stationDot {
-  background: #ffb32c;
-  border-color: #ffb32c;
-  transform: scale(1.1);
+  background: #faaf32;
+  box-shadow: none;
+}
+
+.pastStation .stationDot {
+  background: #faaf32;
+  box-shadow: none;
 }
 
 .stationLabels {
+  position: relative;
+  z-index: 2;
   display: flex;
   flex-direction: row;
   direction: rtl;
-  margin: 6px 0 0;
+  height: 38px;
+  margin-top: -38px;
 }
 
 .stationLabel {
+  display: flex;
+  height: 38px;
   min-width: 0;
   flex: 1;
-  padding: 6px 4px;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 4px;
   border: 0;
   background: transparent;
-  color: #536782;
+  color: #5b6782;
   cursor: pointer;
   font: inherit;
-  font-size: clamp(0.8rem, 1.5vw, 1.1rem);
+  font-size: 16px;
   transition: color 180ms ease;
 }
 
 .stationLabel:hover {
-  color: #17284f;
+  color: #2d7dc3;
 }
 
 .selectedLabel {
-  color: #ff9f00;
+  color: #faaf32;
   font-weight: 800;
 }
 
 .stationDetails {
-  min-height: 84px;
-  margin: 22px auto 0;
+  position: relative;
+  max-width: 520px;
+  min-height: 0;
+  margin: 6px auto 0;
+  padding: 14px 22px;
+  border-radius: 16px;
+  color: #fff;
+  background: #0f1e41;
+  box-shadow: 0 12px 26px -16px rgba(15, 30, 65, 0.6);
   animation: detailReveal 400ms ease-out both;
 }
 
-.stationHeading {
-  margin: 0;
-  color: #536782;
-  font-size: clamp(1rem, 1.7vw, 1.35rem);
-  line-height: 1.6;
+.captionPointer {
+  position: absolute;
+  top: -8px;
+  width: 18px;
+  height: 18px;
+  margin-right: -9px;
+  transform: translateX(50%) rotate(45deg);
+  border-radius: 3px;
+  background: #0f1e41;
+  transition: right 300ms ease;
 }
 
-.stationDescription {
-  margin: 34px 0 0;
-  color: #3187ce;
-  font-size: clamp(1.7rem, 4vw, 3rem);
-  font-weight: 500;
-  line-height: 1.25;
+.stationHeading {
+  position: relative;
+  z-index: 1;
+  margin: 0;
+  color: #fff;
+  font-size: 19px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.storySign {
+  max-width: 12.5em;
+  margin: 34px auto 0;
+  color: #2d7dc3;
+  font-size: 38px;
+  font-weight: 300;
+  line-height: 1.15;
+  text-wrap: balance;
+}
+
+.storySign strong {
+  font-weight: 800;
 }
 
 .tips {
-  width: min(100%, 360px);
-  margin: 20px auto 48px;
+  grid-area: tips;
+  width: 100%;
+  max-width: 250px;
+  margin: 0 auto;
+  direction: rtl;
 }
 
 .intro {
+  grid-area: intro;
   text-align: right;
-  padding: 0px 60px;
-  color: black;
+  padding: 8px 0 0;
+  color: #0f1e41;
+  direction: rtl;
 }
 
 .intro p {
   margin-top: 10px;
   font-size: 16px;
   line-height: 1.5;
-  //color: rgba(255, 255, 255, .78);
+  color: #3e4b66;
   max-width: 35em;
-  text-wrap: pretty
+  text-wrap: pretty;
 }
 
 .hello {
-  font-size: 21px;
-  font-weight: 700;
-  line-height: 1.35
+  color: #0f1e41;
+  font-size: 26px;
+  line-height: 1.3;
 }
 
 .hello span {
-  font-weight: 300
+  font-weight: 300;
 }
 
 .mainContent {
+  box-sizing: border-box;
+  position: relative;
+  z-index: 2;
   display: flex;
-  justify-content: space-between;
-  padding: 10px 120px;
+  width: 100%;
+  max-width: 1400px;
+  grid-template-areas: "tips story intro";
+  grid-template-columns: minmax(220px, 250px) minmax(0, 1fr) minmax(260px, 320px);
+  align-items: start;
+  gap: 44px;
+  margin: -40px auto 0;
+  padding: 30px 40px 40px;
+  direction: rtl;
+}
+
+@media (max-width: 760px) {
+  .mainContent {
+    grid-template-areas:
+      "story"
+      "intro"
+      "tips";
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+    margin-top: -20px;
+    padding: 20px 24px 36px;
+  }
+
+  .storyContent {
+    max-width: 520px;
+    padding-bottom: 20px;
+  }
+
+  .storyTitle {
+    font-size: 22px;
+  }
+
+  .rail {
+    margin-top: 22px;
+  }
+
+  .stationDetails {
+    padding: 12px 16px;
+  }
+
+  .storySign {
+    margin-top: 22px;
+    font-size: 28px;
+  }
+
+  .intro {
+    width: 100%;
+    max-width: 520px;
+    justify-self: center;
+    padding: 0;
+  }
+
+  .tips {
+    max-width: 360px;
+  }
 }
 
 @keyframes imageReveal {
@@ -505,35 +668,42 @@
   }
 
   .storyContent {
-    width: calc(100% - 28px);
+    width: 100%;
     padding-bottom: 36px;
   }
 
   .storyTitle {
-    margin-bottom: 20px;
+    margin-bottom: 0;
   }
 
   .rail {
-    height: 42px;
-    margin: 0 16px;
+    height: 96px;
+    margin: 22px auto 0;
   }
 
   .activeMarker {
-    width: 56px;
-    height: 56px;
-    border-width: 7px;
+    width: 48px;
+    height: 48px;
   }
 
   .stationDot {
-    width: 13px;
-    height: 13px;
+    width: 10px;
+    height: 10px;
+    margin-top: 21px;
   }
 
-  .stationDescription {
-    margin-top: 24px;
+  .stationLabel {
+    font-size: clamp(11px, 2.8vw, 14px);
   }
 
+  .storySign {
+    font-size: 24px;
+  }
 
+  .mainContent {
+    padding-right: 14px;
+    padding-left: 14px;
+  }
 
 }
 

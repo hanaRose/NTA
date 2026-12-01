@@ -1,6 +1,7 @@
 import {
   IOnboardingClusterMetrics,
   IOnboardingTaskMetrics,
+  IOnboardingTaskMilestone,
   ONBOARDING_CLUSTER_NAMES
 } from './IOnboardingTaskMetrics';
 
@@ -54,12 +55,23 @@ export function calculateOnboardingTaskMetrics(
       const clusterTasks: ITaskMetricCandidate[] = publishedTasks.filter(
         (task: ITaskMetricCandidate) => task.clusterName === name
       );
+      const milestones: IOnboardingTaskMilestone[] = [];
+      clusterTasks.forEach((task: ITaskMetricCandidate) => {
+        if (task.journeyDay !== undefined) {
+          milestones.push({
+            id: task.id,
+            day: task.journeyDay,
+            isCompleted: completedTaskIds.has(task.id)
+          });
+        }
+      });
       return {
         name,
         totalTasks: clusterTasks.length,
         completedTasks: clusterTasks.filter(
           (task: ITaskMetricCandidate) => completedTaskIds.has(task.id)
-        ).length
+        ).length,
+        milestones
       };
     }
   );

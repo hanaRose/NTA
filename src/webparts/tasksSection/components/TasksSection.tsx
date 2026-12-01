@@ -38,28 +38,28 @@ const UndoIcon: React.FC = () => (
   </svg>
 );
 
-const TaskImage: React.FC<{ color: string }> = ({ color }: { color: string }) => (
-  <span className={styles.taskImage} style={{ backgroundColor: color }}>
-    <svg className={styles.imagePattern} viewBox="0 0 320 150" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-      <g fill="none" stroke="currentColor" strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" opacity=".2">
-        <path d="M-10 40H120l70 70h150" />
-        <path d="m-10 150 80-80h130" />
-        <path d="M250-10v70l50 50v70" />
-      </g>
-      <g fill="currentColor" opacity=".3">
-        <circle cx="120" cy="40" r="9" />
-        <circle cx="190" cy="110" r="9" />
-        <circle cx="300" cy="110" r="9" />
-      </g>
-    </svg>
-    <span className={styles.taskImageIcon} style={{ color: '#fff' }}>
-      <svg viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M7 3h7l5 5v13H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z" />
-        <path d="M14 3v5h5m-9 5h5m-5 4h5" />
-      </svg>
+const TaskImage: React.FC<{ color: string; iconUrl?: string }> = (
+  props: { color: string; iconUrl?: string }
+) => {
+  const [imageFailed, setImageFailed] = React.useState<boolean>(false);
+
+  React.useEffect(() => {
+    setImageFailed(false);
+  }, [props.iconUrl]);
+
+  return (
+    <span className={styles.taskImage} style={{ borderColor: props.color }}>
+      {props.iconUrl && !imageFailed ? (
+        <img src={props.iconUrl} alt="" onError={() => setImageFailed(true)} />
+      ) : (
+        <svg className={styles.taskImageFallback} viewBox="0 0 48 48" aria-hidden="true">
+          <path d="M13 8h15l8 8v24H13a4 4 0 0 1-4-4V12a4 4 0 0 1 4-4Z" />
+          <path d="M28 8v9h8M17 25h15M17 31h15" />
+        </svg>
+      )}
     </span>
-  </span>
-);
+  );
+};
 
 const TasksSection: React.FC<ITasksSectionProps> = (props: ITasksSectionProps) => {
   const [pendingTaskIds, setPendingTaskIds] = React.useState<number[]>([]);
@@ -78,7 +78,6 @@ const TasksSection: React.FC<ITasksSectionProps> = (props: ITasksSectionProps) =
     ? Math.floor(props.currentDay)
     : 1;
   const today: Date = new Date();
-  console.log('TasksSection: currentDay =', currentDay, 'today =', today.toISOString(), 'props.tasks =', props.tasks);
   const allTasks: ITask[] = props.tasks
     .map((task: IOnboardingTask) => ({
       ...task,
@@ -188,77 +187,86 @@ const TasksSection: React.FC<ITasksSectionProps> = (props: ITasksSectionProps) =
     const isLate: boolean = !locked && status === 'overdue';
     const isNewToday: boolean = !locked && status === 'newToday';
     const daysUntil: number = task.journeyDay - currentDay;
-    const statusClass: string = locked
-      ? styles.locked
-      : (isLate ? styles.late : styles.today);
-    const statusLabel: string = locked
-      ? 'נעולה'
-      : (isLate ? 'באיחור' : (isNewToday ? 'חדש היום' : ''));
+    const statusClass: string = locked ? 'locked' : (isLate ? 'late' : 'today');
+    const statusLabel: string = isLate ? 'באיחור!' : (isNewToday ? 'חדש היום' : '');
     const durationLabel: string = task.duration === undefined
-      ? `יום ${task.journeyDay}`
-      : `${task.duration} דק׳ · יום ${task.journeyDay}`;
+      ? ` · יום ${task.journeyDay}`
+      : ` · ${task.duration} דק׳ · יום ${task.journeyDay}`;
     const actionLabel: string = getOnboardingTaskButtonLabel(task.taskContentType);
     const isPending: boolean = pendingTaskIds.indexOf(task.id) > -1;
 
     return (
-      <article className={`${styles.taskRow} ${statusClass}`} key={task.id}>
-        <span className={styles.rail} aria-hidden="true" />
-        <span className={styles.statusNode} aria-hidden="true">
-          {locked ? (
-            <LockIcon />
-          ) : isLate ? (
-            <svg viewBox="0 0 10 10" aria-hidden="true">
-              <path d="M5 1.8v3.8" />
-              <circle cx="5" cy="8" r="1" />
-            </svg>
-          ) : null}
-        </span>
-        <TaskImage color={task.color} />
-        <div className={styles.taskInfo}>
-          <div className={styles.taskMeta}>
-            {statusLabel && (
-              <span className={styles.statusPill}>
-                {locked && <LockIcon />}
-                {statusLabel}
+      <article className={styles.taskCard} data-status={statusClass} key={task.id}>
+        <button
+          type="button"
+          className={styles.taskCardButton}
+          onClick={() => handleTaskClick(task)}
+          disabled={locked || isPending}
+          aria-label={locked
+            ? `${task.title}, ${daysUntil === 1 ? 'נפתחת מחר' : `נפתחת בעוד ${daysUntil} ימים`}`
+            : `${actionLabel}: ${task.title}`}
+        >
+          <span className={styles.taskIconWrap}>
+            <TaskImage color={task.color} iconUrl={task.iconUrl} />
+            {locked && (
+              <span className={styles.lockBadge} aria-hidden="true">
+                <LockIcon />
               </span>
             )}
+          </span>
+          <span className={styles.taskInfo}>
             <span className={styles.category}>
               <i style={{ backgroundColor: task.color }} />
               {task.clusterName}
             </span>
-            <span>{durationLabel}</span>
-          </div>
-          <h4>{task.title}</h4>
-        </div>
-        {locked ? (
-          <button type="button" className={styles.taskButton} disabled>
-            {daysUntil === 1 ? 'נפתחת מחר' : `בעוד ${daysUntil} ימים`}
-          </button>
-        ) : (
-          <button
-            type="button"
-            className={styles.taskButton}
-            onClick={() => handleTaskClick(task)}
-            disabled={isPending}
-          >
-            {isPending ? 'שומר...' : actionLabel}
-            {!isPending && <ExternalIcon />}
-          </button>
-        )}
+            <div className={styles.taskTitleWrap}>
+              <span className={styles.taskTitle} role="heading" aria-level={4}>
+                {task.title}
+              </span>
+              {locked && (
+                <span className={styles.unlockText}>
+                  {daysUntil === 1 && <span>נפתחת מחר</span>}
+
+                  {daysUntil > 1 && (
+                    <>
+                      <span>בעוד</span>
+                      <span className={styles.unlockTextUntil}>{daysUntil} ימים</span>
+                    </>
+                  )}
+                </span>
+              )}
+            </div>
+            <span className={styles.taskMeta}>
+              {statusLabel && (
+                <span className={styles.statusPill}>{statusLabel}</span>
+              )}
+              <span>{task.taskContentType}</span>
+              <span>{durationLabel}</span>
+
+
+              {isPending && <span className={styles.statusPill}>שומר...</span>}
+            </span>
+          </span>
+        </button>
       </article>
     );
   };
 
   return (
-    <section className={styles.tasksSection} dir="rtl" aria-label="המשימות שלך">
+    <section
+      className={styles.tasksSection}
+      dir="rtl"
+      aria-label="המשימות שלך"
+    >
+      <div className={styles.railWidthAnchor} data-nta-rail="work-wrap" aria-hidden="true" />
       <header className={styles.sectionHeader}>
         <div>
+          <h2 data-nta-rail-station="tasks">המשימות שלך</h2>
           <span className={styles.eyebrow}>יום {currentDay} · פתוח לביצוע</span>
-          <h2>המשימות שלך</h2>
         </div>
         <div className={styles.summary} aria-label="סיכום המשימות">
-          <span><i className={styles.lateDot} />{lateCount} באיחור</span>
           <span><i className={styles.todayDot} />{todayCount} של היום</span>
+          <span><i className={styles.lateDot} />{lateCount} באיחור</span>
         </div>
       </header>
 
@@ -269,28 +277,39 @@ const TasksSection: React.FC<ITasksSectionProps> = (props: ITasksSectionProps) =
           לא ניתן לטעון את המשימות: {props.loadError}
         </div>
       ) : (
-        <div id="tasksSection" className={styles.columnsNew}>
-          <section id="column1" className={styles.column1} aria-label="פתוח עכשיו">
-            <h3>פתוח עכשיו <small>· {openTasks.length}</small></h3>
-            <div className={styles.panel}>
-              {openTasks.length > 0 ? (
-                openTasks.map((task: ITask) => renderTask(task, false))
-              ) : (
-                <div className={styles.emptyState}>אין כרגע משימות פתוחות.</div>
-              )}
+        <div id="tasksSection" className={styles.taskGroups}>
+          <section className={styles.taskGroup} aria-label="פתוח עכשיו">
+            <div className={styles.taskGrid}>
+              {openTasks.length > 0
+                ? openTasks.map((task: ITask) => renderTask(task, false))
+                : <div className={styles.emptyState}>אין כרגע משימות פתוחות.</div>}
             </div>
           </section>
 
-          <section className={styles.column} aria-label="בקרוב במסע">
-            <h3><LockIcon />בקרוב במסע <small>גלויות אך נעולות, וייפתחו כשיגיע המועד</small></h3>
-            <div className={styles.panel}>
-              {upcomingTasks.length > 0 ? (
-                upcomingTasks.map((task: ITask) => renderTask(task, true))
-              ) : (
-                <div className={styles.emptyState}>אין משימות נוספות בקרוב.</div>
-              )}
+          <section
+            className={styles.taskGroup}
+            aria-label="בקרוב במסע"
+            data-nta-rail="soon-end"
+          >
+            <header className={styles.upcomingHeader}>
+              <h3 data-nta-rail-station="soon">בקרוב במסע</h3>
+              <p>גלויות אך נעולות, וייפתחו כשיגיע המועד</p>
+            </header>
+            <div className={styles.taskGrid}>
+              {upcomingTasks.length > 0
+                ? upcomingTasks.map((task: ITask) => renderTask(task, true))
+                : <div className={styles.emptyState}>אין משימות נוספות בקרוב.</div>}
             </div>
           </section>
+          <footer className={styles.pageFooter}>
+            <p className={styles.brandLine}>
+              נת״ע.<span> לאנשים שלא עומדים במקום.</span>
+            </p>
+
+          <div className={styles.footerSun} data-nta-rail="sun" aria-hidden="true">
+            <svg viewBox="2725 1052 170 98" aria-hidden="true"><path fill="#FAAF32" d="M2777.46 1140.37 C2777.46 1140.37 2745.76 1126.11 2746.39 1104.23 C2747.03 1082.35 2761.93 1061.74 2780.00 1059.52 C2798.07 1057.30 2812.02 1060.79 2822.80 1072.84 C2833.58 1084.89 2832.31 1097.89 2832.31 1097.89 L2801.88 1099.79 L2781.58 1118.18 L2778.10 1132.45 L2779.68 1140.06 L2777.46 1140.37"></path><path fill="#0F1E41" d="M2749.76 1100.67 C2749.76 1078.68 2767.90 1060.79 2790.20 1060.79 C2811.27 1060.79 2828.62 1076.58 2830.48 1097.06 L2808.97 1097.06 C2807.39 1096.92 2797.53 1096.65 2785.96 1110.87 C2785.35 1111.62 2784.73 1112.36 2784.12 1113.10 C2778.06 1120.38 2771.80 1127.91 2776.77 1138.26 C2776.77 1138.28 2776.78 1138.30 2776.79 1138.31 C2760.84 1132.79 2749.76 1117.77 2749.76 1100.67 M2745.36 1100.67 C2745.36 1119.19 2757.06 1135.52 2774.08 1141.99 L2731.23 1141.99 C2730.02 1141.99 2729.03 1142.97 2729.03 1144.18 C2729.03 1145.39 2730.02 1146.37 2731.23 1146.37 L2792.79 1146.37 C2794.01 1146.37 2794.98 1145.39 2794.98 1144.18 C2794.98 1142.97 2794.01 1141.99 2792.79 1141.99 L2792.77 1141.99 C2788.25 1141.99 2782.72 1140.52 2780.73 1136.37 C2777.16 1128.92 2780.98 1123.74 2787.50 1115.89 C2788.13 1115.14 2788.76 1114.39 2789.37 1113.63 C2800.01 1100.57 2808.48 1101.41 2808.57 1101.42 C2808.65 1101.43 2808.77 1101.44 2808.86 1101.44 L2888.19 1101.44 C2889.40 1101.44 2890.39 1100.46 2890.39 1099.25 C2890.39 1098.04 2889.40 1097.06 2888.19 1097.06 L2834.89 1097.06 C2833.02 1074.14 2813.69 1056.41 2790.20 1056.41 C2765.48 1056.41 2745.36 1076.26 2745.36 1100.67"></path></svg>
+          </div>
+          </footer>
         </div>
       )}
 

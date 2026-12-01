@@ -5,6 +5,8 @@ export interface IOnboardingTask {
   journeyDay: number;
   duration?: number;
   clusterName: string;
+  iconUrl?: string;
   createdAt: Date;
+  updatedAt: Date;
   url: string;
 }

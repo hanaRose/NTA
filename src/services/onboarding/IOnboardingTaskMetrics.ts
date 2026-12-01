@@ -2,6 +2,13 @@ export interface IOnboardingClusterMetrics {
   name: string;
   totalTasks: number;
   completedTasks: number;
+  milestones?: IOnboardingTaskMilestone[];
+}
+
+export interface IOnboardingTaskMilestone {
+  id: number;
+  day: number;
+  isCompleted: boolean;
 }
 
 export interface IOnboardingTaskMetrics {

@@ -13,6 +13,7 @@ export interface IStoryStation {
 export interface IOnboardingTopSectionProps {
   storyTitle: string;
   stations: IStoryStation[];
+  panoramaImageUrl?: string;
   displayName: string;
   userRole?: string;
   profilePhotoUrl?: string;
@@ -23,6 +24,8 @@ export interface IOnboardingTopSectionProps {
   isMetricsLoading: boolean;
   metricsLoadError?: string;
   tips: IOnboardingTip[];
+  readTipIds: number[];
   areTipsLoading: boolean;
   tipsLoadError?: string;
+  onTipRead: (tip: IOnboardingTip) => Promise<void>;
 }

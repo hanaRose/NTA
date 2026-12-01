@@ -14,8 +14,12 @@ const OnboardingTopSection: React.FC<IOnboardingTopSectionProps> = (props: IOnbo
   const activeIndex: number = Math.min(selectedIndex, Math.max(0, stations.length - 1));
   const activeStation: IStoryStation | undefined = stations[activeIndex];
   const activePosition: number = stations.length > 1
-    ? (activeIndex / (stations.length - 1)) * 100
+    ? 12.5 + (activeIndex / (stations.length - 1)) * 75
     : 50;
+  const panoramaPosition: number = stations.length > 1
+    ? 100 - (activeIndex / (stations.length - 1)) * 100
+    : 50;
+  const panoramaImageUrl: string = (props.panoramaImageUrl || '').trim();
   const currentDay: number = readInteger(props.currentDay, 1, 1, 100);
   const userName: string = (props.userName || '').trim() || 'עובד/ת';
 
@@ -79,9 +83,22 @@ const OnboardingTopSection: React.FC<IOnboardingTopSectionProps> = (props: IOnbo
 }
 
   return (
-    <section className={styles.storySection} dir="rtl" aria-label={props.storyTitle}>
+    <section
+      className={styles.storySection}
+      dir="rtl"
+      aria-label={props.storyTitle}
+      data-nta-rail="hero"
+    >
       <div className={styles.heroImage}>
-        {activeStation.imageUrl ? (
+        {panoramaImageUrl ? (
+          <img
+            key={panoramaImageUrl}
+            className={styles.heroPhoto}
+            src={panoramaImageUrl}
+            alt={activeStation.imageAlt || activeStation.heading}
+            style={{ objectPosition: `${panoramaPosition}% center` }}
+          />
+        ) : activeStation.imageUrl ? (
           <img
             key={`${activeIndex}-${activeStation.imageUrl}`}
             className={styles.heroPhoto}
@@ -143,7 +160,8 @@ const OnboardingTopSection: React.FC<IOnboardingTopSectionProps> = (props: IOnbo
       <div className={styles.mainContent}>
 
         <div className={styles.intro}>
-          <div className={styles.hello}><b>היי {userName},</b> <span>היום יום {currentDay} מתוך 100</span></div>
+          <div className={styles.hello}><b>היי {userName},</b> 
+          <div>היום יום {currentDay} מתוך 100</div></div>
           <p>ברוכה הבאה לנת״ע. החלום על רכבת קלה בתל אביב נולד ב-1925. ב-2023 נפתח הקו האדום, הקווים הירוק והסגול בבנייה, והמטרו בדרך. את מצטרפת בדיוק עכשיו, לדור שיבנה את ההמשך.</p>
           <p>גם המסע שלך מתחיל: 100 ימי קליטה בשישה אשכולות תוכן. בכל יום ייפתחו לך רק המשימות שמתאימות לשלב שלך, כך שתדעי תמיד איפה את ומה מחכה לך.</p>
         </div>
@@ -155,17 +173,23 @@ const OnboardingTopSection: React.FC<IOnboardingTopSectionProps> = (props: IOnbo
             <div className={styles.rail}>
               <span className={styles.railLine} />
               <span
+                className={styles.railFill}
+                style={{ width: `${activePosition}%` }}
+                aria-hidden="true"
+              />
+              <span
                 className={styles.activeMarker}
                 style={{ right: `${activePosition}%` }}
                 aria-hidden="true"
               >
-                <span>‹</span>
-                <span>›</span>
+                <svg viewBox="0 0 24 14" aria-hidden="true">
+                  <path d="M8 2.5 3.5 7 8 11.5M16 2.5 20.5 7 16 11.5" />
+                </svg>
               </span>
               <div className={styles.stationButtons}>
                 {stations.map((station: IStoryStation, index: number) => (
                   <button
-                    className={`${styles.stationButton} ${index === activeIndex ? styles.selectedStation : ''}`}
+                    className={`${styles.stationButton} ${index < activeIndex ? styles.pastStation : ''} ${index === activeIndex ? styles.selectedStation : ''}`}
                     key={`${station.year}-${index}`}
                     type="button"
                     aria-label={`${station.year}: ${station.heading}`}
@@ -192,20 +216,34 @@ const OnboardingTopSection: React.FC<IOnboardingTopSectionProps> = (props: IOnbo
             </div>
           </div>
 
-          <div className={styles.stationDetails} key={activeIndex} aria-live="polite" aria-atomic="true">
+          <div
+            className={styles.stationDetails}
+            key={activeIndex}
+            aria-live="polite"
+            aria-atomic="true"
+          >
+            <span
+              className={styles.captionPointer}
+              style={{ right: `${activePosition}%` }}
+              aria-hidden="true"
+            />
             <p className={styles.stationHeading}>{activeStation.heading}</p>
-            {/* {activeStation.description && <p className={styles.stationDescription}>{activeStation.description}</p>} */}
           </div>
+          <p className={styles.storySign}>
+            כי היסטוריה עושים עם <strong>אנשים כמוך.</strong>
+          </p>
         </div>
 
-        <aside className={styles.tips} aria-label="טיפים והתקדמות במסע">
+        <aside className={styles.tips} aria-label="טיפים והתקדמות במסע" data-nta-rail="side">
           <TipsBar
             tips={props.tips}
+            readTipIds={props.readTipIds}
             isLoading={props.areTipsLoading}
             loadError={props.tipsLoadError}
             taskMetrics={props.taskMetrics}
             isMetricsLoading={props.isMetricsLoading}
             metricsLoadError={props.metricsLoadError}
+            onTipRead={props.onTipRead}
           />
           
         </aside>
