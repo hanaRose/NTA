@@ -161,6 +161,7 @@ export default class SharePointOnboardingTaskMetricsService implements
     const journeyData: IOnboardingJourneyData = await this._getJourneyData(journeyId);
     const tasks: ITaskMetricCandidate[] = journeyData.tasks.map((task: ITaskListItem) => ({
       id: task.Id,
+      title: readRequiredText(task.Title, 'Title'),
       isPublished: task[journeyData.taskStatusField] === PUBLISHED_STATUS,
       clusterName: readLookupTitle(task[journeyData.taskClusterField], TASK_CLUSTER_FIELD_TITLE),
       journeyDay: readOptionalWholeNumber(task[journeyData.taskDayField], TASK_DAY_FIELD_NAME),

@@ -7,11 +7,11 @@ import {
 describe('calculateOnboardingTaskMetrics', () => {
   it('counts published tasks and sums duration for due tasks without a completion', () => {
     const tasks: ITaskMetricCandidate[] = [
-      { id: 1, isPublished: true, clusterName: 'תחנת מוצא', journeyDay: 1, duration: 12 },
-      { id: 2, isPublished: true, clusterName: 'תחנת מוצא', journeyDay: 7, duration: 5 },
-      { id: 3, isPublished: true, clusterName: 'תחנת מוצא', journeyDay: 8, duration: 9 },
-      { id: 4, isPublished: false, clusterName: 'מרכז בקרה', journeyDay: 2, duration: 20 },
-      { id: 5, isPublished: true, clusterName: 'תחנת מוצא', journeyDay: 3, duration: 4 }
+      { id: 1, title: 'Task 1', isPublished: true, clusterName: 'תחנת מוצא', journeyDay: 1, duration: 12 },
+      { id: 2, title: 'Task 2', isPublished: true, clusterName: 'תחנת מוצא', journeyDay: 7, duration: 5 },
+      { id: 3, title: 'Task 3', isPublished: true, clusterName: 'תחנת מוצא', journeyDay: 8, duration: 9 },
+      { id: 4, title: 'Task 4', isPublished: false, clusterName: 'מרכז בקרה', journeyDay: 2, duration: 20 },
+      { id: 5, title: 'Task 5', isPublished: true, clusterName: 'תחנת מוצא', journeyDay: 3, duration: 4 }
     ];
     const completions: ICompletedTaskReference[] = [
       { taskId: 1 },
@@ -33,10 +33,10 @@ describe('calculateOnboardingTaskMetrics', () => {
       totalTasks: 4,
       completedTasks: 1,
       milestones: [
-        { id: 1, day: 1, isCompleted: true },
-        { id: 2, day: 7, isCompleted: false },
-        { id: 3, day: 8, isCompleted: false },
-        { id: 5, day: 3, isCompleted: false }
+        { id: 1, title: 'Task 1', day: 1, isCompleted: true },
+        { id: 2, title: 'Task 2', day: 7, isCompleted: false },
+        { id: 3, title: 'Task 3', day: 8, isCompleted: false },
+        { id: 5, title: 'Task 5', day: 3, isCompleted: false }
       ]
     });
   });

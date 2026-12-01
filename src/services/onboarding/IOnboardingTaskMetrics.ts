@@ -7,6 +7,7 @@ export interface IOnboardingClusterMetrics {
 
 export interface IOnboardingTaskMilestone {
   id: number;
+  title: string;
   day: number;
   isCompleted: boolean;
 }

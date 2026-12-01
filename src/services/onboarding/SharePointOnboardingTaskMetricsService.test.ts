@@ -73,8 +73,8 @@ describe('SharePointOnboardingTaskMetricsService completion methods', () => {
       totalTasks: 2,
       completedTasks: 1,
       milestones: [
-        { id: 34, day: 3, isCompleted: true },
-        { id: 35, day: 3, isCompleted: false }
+        { id: 34, title: 'Task 34', day: 3, isCompleted: true },
+        { id: 35, title: 'Task 35', day: 3, isCompleted: false }
       ]
     });
     const requests = (spHttpClient.get as jest.Mock).mock.calls.map(

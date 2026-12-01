@@ -243,6 +243,11 @@ const OnboardingTopSection: React.FC<IOnboardingTopSectionProps> = (props: IOnbo
             taskMetrics={props.taskMetrics}
             isMetricsLoading={props.isMetricsLoading}
             metricsLoadError={props.metricsLoadError}
+            openTasks={props.openTasks}
+            overdueTasks={props.overdueTasks}
+            isOpenTasksLoading={props.isOpenTasksLoading}
+            openTasksLoadError={props.openTasksLoadError}
+            onCompleteTask={props.onCompleteTask}
             onTipRead={props.onTipRead}
           />
           

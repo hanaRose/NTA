@@ -1,7 +1,10 @@
 import * as React from 'react';
+import * as ReactDom from 'react-dom';
 import styles from './TipsBar.module.scss';
 import { IOnboardingTip } from '../../../services/tips/IOnboardingTip';
+import { IOnboardingTask } from '../../../services/onboarding/IOnboardingTask';
 import { IOnboardingTaskMetrics } from '../../../services/onboarding/IOnboardingTaskMetrics';
+import { getOnboardingTaskButtonLabel } from '../../../services/onboarding/getOnboardingTaskButtonLabel';
 import { ITipsBarProps } from './ITipsBarProps';
 
 const LightbulbIcon: React.FC = () => (
@@ -53,6 +56,124 @@ const TimerIcon: React.FC = () => (
   </svg>
 );
 
+interface ITaskDialogProps {
+  isOpen: boolean;
+  title: string;
+  subtitle: string;
+  tasks: IOnboardingTask[];
+  isLoading: boolean;
+  loadError?: string;
+  emptyMessage: string;
+  onClose: () => void;
+  onTaskAction: (task: IOnboardingTask) => void;
+  pendingTaskIds: number[];
+  actionMessage?: ITaskActionMessage;
+  icon: React.ReactNode;
+}
+
+interface ITaskActionMessage {
+  text: string;
+  url?: string;
+  isError: boolean;
+}
+
+const TaskDialog: React.FC<ITaskDialogProps> = (props: ITaskDialogProps) => {
+  if (!props.isOpen) {
+    return null;
+  }
+
+  return ReactDom.createPortal(
+    <div className={styles.backdrop} dir="rtl" onClick={props.onClose}>
+      <section
+        className={`${styles.dialog} ${styles.openTasksDialog}`}
+        role="dialog"
+        aria-modal="true"
+        aria-label={props.title}
+        onClick={(event: React.MouseEvent<HTMLElement>) => event.stopPropagation()}
+      >
+        <div className={styles.tipDialogHeader}>
+          <button
+            type="button"
+            className={styles.closeButton}
+            onClick={props.onClose}
+            aria-label="סגירה"
+          >
+            <CloseIcon />
+          </button>
+          <div className={styles.listHeaderContent}>
+            <span className={styles.dialogTipIcon} aria-hidden="true">{props.icon}</span>
+            <div className={styles.listHeaderText}>
+              <h2 className={styles.listDialogTitle}>{props.title}</h2>
+              <p className={styles.listDialogSubtitle}>{props.subtitle}</p>
+            </div>
+          </div>
+        </div>
+        <div className={styles.listDialogContent}>
+          {props.actionMessage && (
+            <div
+              className={props.actionMessage.isError ? styles.dialogError : styles.dialogMessage}
+              role={props.actionMessage.isError ? 'alert' : 'status'}
+            >
+              {props.actionMessage.text}
+              {props.actionMessage.url && (
+                <a
+                  className={styles.taskActionFallback}
+                  href={props.actionMessage.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  פתיחת המשימה
+                </a>
+              )}
+            </div>
+          )}
+          {props.isLoading ? (
+            <div className={styles.dialogMessage}>טוען את המשימות...</div>
+          ) : props.loadError ? (
+            <div className={styles.dialogError} role="alert">
+              לא ניתן לטעון את המשימות: {props.loadError}
+            </div>
+          ) : props.tasks.length === 0 ? (
+            <div className={styles.dialogMessage}>{props.emptyMessage}</div>
+          ) : (
+            <ul className={styles.openTaskList}>
+              {props.tasks.map((task: IOnboardingTask) => {
+                const taskDetails: string[] = [task.taskContentType];
+                if (task.duration !== undefined) {
+                  taskDetails.push(`${task.duration} דק׳`);
+                }
+                taskDetails.push(`יום ${task.journeyDay}`);
+                const isPending: boolean = props.pendingTaskIds.indexOf(task.id) >= 0;
+                return (
+                  <li key={task.id}>
+                    <span className={styles.openTaskIcon} aria-hidden="true">
+                      <TimerIcon />
+                    </span>
+                    <span className={styles.listText}>
+                      <strong>{task.title}</strong>
+                      <span>{taskDetails.join(' · ')}</span>
+                    </span>
+                    <button
+                      type="button"
+                      className={styles.openTaskAction}
+                      onClick={() => props.onTaskAction(task)}
+                      disabled={isPending}
+                      aria-label={`${getOnboardingTaskButtonLabel(task.taskContentType)}: ${task.title}`}
+                    >
+                      {isPending ? 'שומר...' : getOnboardingTaskButtonLabel(task.taskContentType)}
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </div>
+      </section>
+    </div>,
+    document.body
+  );
+};
+
 function formatJourneyDay(day: number): string {
   return day === 0 ? 'טרום קליטה' : `יום ${day}`;
 }
@@ -62,6 +183,11 @@ const TipsBar: React.FC<ITipsBarProps> = (props: ITipsBarProps) => {
   const [unreadTipQueue, setUnreadTipQueue] = React.useState<IOnboardingTip[]>([]);
   const [hasInitializedUnreadQueue, setHasInitializedUnreadQueue] = React.useState<boolean>(false);
   const [isListOpen, setIsListOpen] = React.useState<boolean>(false);
+  const [isOpenTasksOpen, setIsOpenTasksOpen] = React.useState<boolean>(false);
+  const [isOverdueTasksOpen, setIsOverdueTasksOpen] = React.useState<boolean>(false);
+  const [pendingTaskIds, setPendingTaskIds] = React.useState<number[]>([]);
+  const [taskActionMessage, setTaskActionMessage] = React.useState<ITaskActionMessage | undefined>();
+  const pendingTaskIdsRef = React.useRef<Set<number>>(new Set<number>());
   const [activeTip, setActiveTip] = React.useState<IOnboardingTip | undefined>();
   const [isRecordingTipRead, setIsRecordingTipRead] = React.useState<boolean>(false);
   const [tipReadError, setTipReadError] = React.useState<string | undefined>();
@@ -78,20 +204,22 @@ const TipsBar: React.FC<ITipsBarProps> = (props: ITipsBarProps) => {
       : (props.loadError ? 'שגיאה בטעינת הטיפים' : 'אין טיפים חדשים'));
 
   React.useEffect(() => {
-    if (!isListOpen && !activeTip) {
+    if (!isListOpen && !isOpenTasksOpen && !isOverdueTasksOpen && !activeTip) {
       return undefined;
     }
 
     const handleKeyDown = (event: KeyboardEvent): void => {
       if (event.key === 'Escape') {
         setIsListOpen(false);
+        setIsOpenTasksOpen(false);
+        setIsOverdueTasksOpen(false);
         setActiveTip(undefined);
       }
     };
 
     document.addEventListener('keydown', handleKeyDown);
     return () => document.removeEventListener('keydown', handleKeyDown);
-  }, [activeTip, isListOpen]);
+  }, [activeTip, isListOpen, isOpenTasksOpen, isOverdueTasksOpen]);
 
   React.useEffect(() => {
     if (props.isLoading || hasInitializedUnreadQueue) {
@@ -115,6 +243,48 @@ const TipsBar: React.FC<ITipsBarProps> = (props: ITipsBarProps) => {
     setTipReadError(undefined);
     setIsListOpen(false);
     setActiveTip(tip);
+  };
+
+  const handleTaskAction = async (task: IOnboardingTask): Promise<void> => {
+    if (pendingTaskIdsRef.current.has(task.id)) {
+      return;
+    }
+
+    pendingTaskIdsRef.current.add(task.id);
+    setPendingTaskIds((currentIds: number[]) => currentIds.concat(task.id));
+    setTaskActionMessage(undefined);
+    const reservedTab: Window | null = window.open('about:blank', '_blank');
+    if (reservedTab) {
+      reservedTab.opener = null;
+    }
+
+    try {
+      await props.onCompleteTask(task);
+      if (reservedTab && !reservedTab.closed) {
+        reservedTab.location.replace(task.url);
+      } else {
+        setTaskActionMessage({
+          text: `המשימה "${task.title}" סומנה כהסתיימה.`,
+          url: task.url,
+          isError: false
+        });
+      }
+    } catch (error) {
+      if (reservedTab && !reservedTab.closed) {
+        reservedTab.close();
+      }
+      const message: string = error instanceof Error ? error.message : String(error);
+      console.error('Could not complete the onboarding task from the task dialog.', error);
+      setTaskActionMessage({
+        text: `לא ניתן לסמן את המשימה "${task.title}" כהסתיימה: ${message}`,
+        isError: true
+      });
+    } finally {
+      pendingTaskIdsRef.current.delete(task.id);
+      setPendingTaskIds((currentIds: number[]) =>
+        currentIds.filter((taskId: number) => taskId !== task.id)
+      );
+    }
   };
 
   const markTipRead = async (): Promise<void> => {
@@ -144,7 +314,7 @@ const TipsBar: React.FC<ITipsBarProps> = (props: ITipsBarProps) => {
       console.error('Could not record the onboarding tip read.', error);
       setTipReadError(message);
     } finally {
-      isRecordingTipReadRef.current = false;
+      //isRecordingTipReadRef.current = false;
       setIsRecordingTipRead(false);
     }
   };
@@ -215,7 +385,17 @@ const TipsBar: React.FC<ITipsBarProps> = (props: ITipsBarProps) => {
             </a>
           </div>
 
-          <div className={styles.progressRow}>
+          <button
+            type="button"
+            className={`${styles.progressRow} ${styles.openTasksTrigger}`}
+            onClick={() => {
+              setTaskActionMessage(undefined);
+              setIsOpenTasksOpen(true);
+            }}
+            aria-haspopup="dialog"
+            aria-expanded={isOpenTasksOpen}
+            aria-label={`הצגת ${taskMetrics.openTaskCount} משימות פתוחות`}
+          >
             <span className={`${styles.progressRing} ${styles.openRing}`} aria-hidden="true">
               <ClipboardIcon />
             </span>
@@ -223,8 +403,18 @@ const TipsBar: React.FC<ITipsBarProps> = (props: ITipsBarProps) => {
               <strong>{taskMetrics.openTaskCount}</strong>
               <span>משימות פתוחות</span>
             </div>
-          </div>
-          <div className={styles.progressRow}>
+          </button>
+          <button
+            type="button"
+            className={`${styles.progressRow} ${styles.openTasksTrigger}`}
+            onClick={() => {
+              setTaskActionMessage(undefined);
+              setIsOverdueTasksOpen(true);
+            }}
+            aria-haspopup="dialog"
+            aria-expanded={isOverdueTasksOpen}
+            aria-label={`הצגת ${taskMetrics.overdueTaskCount} משימות באיחור`}
+          >
             <span className={`${styles.progressRing} ${styles.overdueRing}`} aria-hidden="true">
               <TimerIcon />
             </span>
@@ -232,7 +422,7 @@ const TipsBar: React.FC<ITipsBarProps> = (props: ITipsBarProps) => {
               <strong>{taskMetrics.overdueTaskCount}</strong>
               <span>משימות באיחור</span>
             </div>
-          </div>
+          </button>
         </div>
       )
       }
@@ -250,8 +440,8 @@ const TipsBar: React.FC<ITipsBarProps> = (props: ITipsBarProps) => {
       }
 
       {
-        isListOpen && (
-          <div className={styles.backdrop} onClick={() => setIsListOpen(false)}>
+        isListOpen && ReactDom.createPortal(
+          <div className={styles.backdrop} dir="rtl" onClick={() => setIsListOpen(false)}>
             <section
               className={`${styles.dialog} ${styles.listDialog}`}
               role="dialog"
@@ -318,13 +508,44 @@ const TipsBar: React.FC<ITipsBarProps> = (props: ITipsBarProps) => {
                 )}
               </div>
             </section>
-          </div>
+          </div>,
+          document.body
         )
       }
 
+      <TaskDialog
+        isOpen={isOpenTasksOpen}
+        title="משימות פתוחות"
+        subtitle="כל מה שפתוח לביצוע עכשיו."
+        tasks={props.openTasks}
+        isLoading={props.isOpenTasksLoading}
+        loadError={props.openTasksLoadError}
+        emptyMessage="אין כרגע משימות פתוחות."
+        onClose={() => setIsOpenTasksOpen(false)}
+        onTaskAction={handleTaskAction}
+        pendingTaskIds={pendingTaskIds}
+        actionMessage={taskActionMessage}
+        icon={<ClipboardIcon />}
+      />
+
+      <TaskDialog
+        isOpen={isOverdueTasksOpen}
+        title="משימות באיחור"
+        subtitle="כל המשימות שממתינות לך מאז יום קודם."
+        tasks={props.overdueTasks}
+        isLoading={props.isOpenTasksLoading}
+        loadError={props.openTasksLoadError}
+        emptyMessage="אין כרגע משימות באיחור."
+        onClose={() => setIsOverdueTasksOpen(false)}
+        onTaskAction={handleTaskAction}
+        pendingTaskIds={pendingTaskIds}
+        actionMessage={taskActionMessage}
+        icon={<TimerIcon />}
+      />
+
       {
-        activeTip && (
-          <div className={styles.backdrop} onClick={() => setActiveTip(undefined)}>
+        activeTip && ReactDom.createPortal(
+          <div className={styles.backdrop} dir="rtl" onClick={() => setActiveTip(undefined)}>
             <section
               className={styles.dialog}
               role="dialog"
@@ -400,7 +621,8 @@ const TipsBar: React.FC<ITipsBarProps> = (props: ITipsBarProps) => {
                 </div>
               </div>
             </section>
-          </div>
+          </div>,
+          document.body
         )
       }
     </div >

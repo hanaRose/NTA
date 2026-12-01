@@ -1,4 +1,5 @@
 import { IOnboardingTaskMetrics } from '../../../services/onboarding/IOnboardingTaskMetrics';
+import { IOnboardingTask } from '../../../services/onboarding/IOnboardingTask';
 import { IOnboardingTip } from '../../../services/tips/IOnboardingTip';
 
 export interface IStoryStation {
@@ -23,6 +24,11 @@ export interface IOnboardingTopSectionProps {
   taskMetrics?: IOnboardingTaskMetrics;
   isMetricsLoading: boolean;
   metricsLoadError?: string;
+  openTasks: IOnboardingTask[];
+  overdueTasks: IOnboardingTask[];
+  isOpenTasksLoading: boolean;
+  openTasksLoadError?: string;
+  onCompleteTask: (task: IOnboardingTask) => Promise<number>;
   tips: IOnboardingTip[];
   readTipIds: number[];
   areTipsLoading: boolean;

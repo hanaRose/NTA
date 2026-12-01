@@ -16,9 +16,15 @@ import { IOnboardingTopSectionProps, IStoryStation } from './components/IOnboard
 import { IOnboardingProgress } from '../../services/onboarding/IOnboardingProgress';
 import { IOnboardingProgressService } from '../../services/onboarding/IOnboardingProgressService';
 import SharePointOnboardingProgressService from '../../services/onboarding/SharePointOnboardingProgressService';
+import { IOnboardingTask } from '../../services/onboarding/IOnboardingTask';
+import { IOnboardingTasksService } from '../../services/onboarding/IOnboardingTasksService';
 import { IOnboardingTaskMetrics } from '../../services/onboarding/IOnboardingTaskMetrics';
 import { IOnboardingTaskMetricsService } from '../../services/onboarding/IOnboardingTaskMetricsService';
 import SharePointOnboardingTaskMetricsService from '../../services/onboarding/SharePointOnboardingTaskMetricsService';
+import {
+  ONBOARDING_TASK_COMPLETIONS_CHANGED,
+  notifyOnboardingTaskCompletionsChanged
+} from '../../services/onboarding/onboardingTaskEvents';
 import { IOnboardingTip } from '../../services/tips/IOnboardingTip';
 import { IOnboardingTipsService } from '../../services/tips/IOnboardingTipsService';
 import SharePointOnboardingTipsService from '../../services/tips/SharePointOnboardingTipsService';
@@ -96,9 +102,14 @@ export default class OnboardingTopSectionWebPart extends BaseClientSideWebPart<I
   private _profileDepartment: string | undefined;
   private _progressService: IOnboardingProgressService | undefined;
   private _taskMetricsService: IOnboardingTaskMetricsService | undefined;
+  private _tasksService: IOnboardingTasksService | undefined;
   private _taskMetrics: IOnboardingTaskMetrics | undefined;
   private _metricsError: string | undefined;
   private _isMetricsLoading: boolean = true;
+  private _openTasks: IOnboardingTask[] = [];
+  private _overdueTasks: IOnboardingTask[] = [];
+  private _openTasksError: string | undefined;
+  private _isOpenTasksLoading: boolean = true;
   private _progressError: string | undefined;
   private _isProgressLoading: boolean = true;
   private _tipsService: IOnboardingTipsService | undefined;
@@ -121,16 +132,26 @@ export default class OnboardingTopSectionWebPart extends BaseClientSideWebPart<I
       this.context.spHttpClient,
       this.context.pageContext.web.absoluteUrl
     );
-    this._taskMetricsService = new SharePointOnboardingTaskMetricsService(
-      this.context.spHttpClient,
-      this.context.pageContext.web.absoluteUrl
-    );
+    const taskService: SharePointOnboardingTaskMetricsService =
+      new SharePointOnboardingTaskMetricsService(
+        this.context.spHttpClient,
+        this.context.pageContext.web.absoluteUrl
+      );
+    this._taskMetricsService = taskService;
+    this._tasksService = taskService;
     this._tipsService = new SharePointOnboardingTipsService(
       this.context.spHttpClient,
       this.context.pageContext.web.absoluteUrl
     );
+    window.addEventListener(
+      ONBOARDING_TASK_COMPLETIONS_CHANGED,
+      this._onTaskCompletionsChanged
+    );
     this.loadProgress().catch((error: unknown) => {
       console.error('Unexpected error while loading onboarding progress.', error);
+    });
+    this.loadOpenTasks().catch((error: unknown) => {
+      console.error('Unexpected error while loading open onboarding tasks.', error);
     });
     this.loadTips().catch((error: unknown) => {
       console.error('Unexpected error while loading onboarding tips.', error);
@@ -194,6 +215,62 @@ export default class OnboardingTopSectionWebPart extends BaseClientSideWebPart<I
     }
   }
 
+  private async loadOpenTasks(): Promise<void> {
+    this._openTasksError = undefined;
+    try {
+      if (!this._tasksService) {
+        throw new Error('The onboarding task service is not available.');
+      }
+      const progress: IOnboardingProgress = this._progress || await this.getProgress();
+      this._progress = progress;
+      const incompleteTasks: IOnboardingTask[] =
+        await this._tasksService.getIncompleteForJourney(progress.journeyId);
+      this._openTasks = incompleteTasks
+        .filter((task: IOnboardingTask) => task.journeyDay <= progress.currentDay)
+        .sort((first: IOnboardingTask, second: IOnboardingTask) =>
+          first.journeyDay - second.journeyDay || first.title.localeCompare(second.title)
+        );
+      this._overdueTasks = this._openTasks.filter(
+        (task: IOnboardingTask) => task.journeyDay < progress.currentDay
+      );
+    } catch (error) {
+      this._openTasksError = error instanceof Error ? error.message : String(error);
+      console.error('Could not load open onboarding tasks.', error);
+    } finally {
+      this._isOpenTasksLoading = false;
+      if (!this._isTopSectionDisposed) {
+        this.render();
+      }
+    }
+  }
+
+  private _onTaskCompletionsChanged = (): void => {
+    if (this._isTopSectionDisposed) {
+      return;
+    }
+    this.loadProgress().catch((error: unknown) => {
+      console.error('Unexpected error while refreshing onboarding progress.', error);
+    });
+    this.loadOpenTasks().catch((error: unknown) => {
+      console.error('Unexpected error while refreshing open onboarding tasks.', error);
+    });
+  };
+
+  private completeTask = async (task: IOnboardingTask): Promise<number> => {
+    if (!this._tasksService) {
+      throw new Error('The onboarding task service is not available.');
+    }
+    const progress: IOnboardingProgress = this._progress || await this.getProgress();
+    const completionId: number = await this._tasksService.createCompletion(
+      progress.journeyId,
+      task.id,
+      task.title,
+      progress.currentDay
+    );
+    notifyOnboardingTaskCompletionsChanged();
+    return completionId;
+  };
+
   private getProgress(): Promise<IOnboardingProgress> {
     if (!this._progressService) {
       throw new Error('The onboarding progress service is not available.');
@@ -239,6 +316,11 @@ export default class OnboardingTopSectionWebPart extends BaseClientSideWebPart<I
         taskMetrics: this._taskMetrics,
         isMetricsLoading: this._isMetricsLoading,
         metricsLoadError: this._metricsError,
+        openTasks: this._openTasks,
+        overdueTasks: this._overdueTasks,
+        isOpenTasksLoading: this._isOpenTasksLoading,
+        openTasksLoadError: this._openTasksError,
+        onCompleteTask: this.completeTask,
         tips: this._tips,
         readTipIds: this._readTipIds,
         areTipsLoading: this._areTipsLoading,
@@ -255,6 +337,10 @@ export default class OnboardingTopSectionWebPart extends BaseClientSideWebPart<I
 
   protected onDispose(): void {
     this._isTopSectionDisposed = true;
+    window.removeEventListener(
+      ONBOARDING_TASK_COMPLETIONS_CHANGED,
+      this._onTaskCompletionsChanged
+    );
     this._root?.unmount();
     this._root = undefined;
   }

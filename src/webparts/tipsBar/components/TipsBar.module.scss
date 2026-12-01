@@ -188,6 +188,21 @@
   border-radius: 0 0 17px 17px;
 }
 
+.openTasksTrigger {
+  box-sizing: border-box;
+  width: 100%;
+  border: 0;
+  color: inherit;
+  background: transparent;
+  font: inherit;
+  text-align: inherit;
+  cursor: pointer;
+}
+
+.openTasksTrigger:hover {
+  background: rgba(35, 42, 92, .05);
+}
+
 .progressRow a{
   text-decoration: none;
 }
@@ -282,7 +297,8 @@
 
 .tipBar button:focus-visible,
 .dialog button:focus-visible,
-.tipLink:focus-visible {
+.tipLink:focus-visible,
+.openTaskAction:focus-visible {
   outline: 3px solid #1565c0;
   outline-offset: 3px;
 }
@@ -300,7 +316,7 @@
 .backdrop {
   position: fixed;
   inset: 0;
-  z-index: 10000;
+  z-index: 2147483647;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -328,6 +344,10 @@
 
 .listDialog {
   padding: 0;
+}
+
+.openTasksDialog {
+  width: 608px;
 }
 
 .closeButton {
@@ -410,6 +430,83 @@
   margin: 0;
   padding: 0;
   list-style: none;
+}
+
+.openTaskList {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.openTaskList li {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 78px;
+  padding: 10px 16px;
+  border: 1px solid #d6deea;
+  border-radius: 20px;
+  background: #fff;
+}
+
+.openTaskIcon {
+  display: inline-flex;
+  width: 50px;
+  height: 50px;
+  flex: 0 0 50px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  color: #fff;
+  background: #0e204c;
+}
+
+.openTaskIcon svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.8;
+}
+
+.openTaskAction {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: 999px;
+  color: #fff;
+  background: #0e204c;
+  border: 0;
+  font-size: 16px;
+  font-weight: 700;
+  font-family: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.openTaskAction:disabled {
+  opacity: .7;
+  cursor: wait;
+}
+
+.openTaskAction:hover {
+  background: #1b356b;
+}
+
+.taskActionFallback {
+  display: inline-block;
+  margin-inline-start: 8px;
+  color: #0e204c;
+  font-weight: 700;
 }
 
 .tipList li {
@@ -830,6 +927,25 @@
     min-height: 76px;
     padding: 10px;
     border-radius: 16px;
+  }
+
+  .openTaskList li {
+    gap: 9px;
+    min-height: 72px;
+    padding: 9px;
+    border-radius: 16px;
+  }
+
+  .openTaskIcon {
+    width: 42px;
+    height: 42px;
+    flex-basis: 42px;
+  }
+
+  .openTaskAction {
+    min-height: 34px;
+    padding: 0 10px;
+    font-size: 13px;
   }
 
   .listIcon {

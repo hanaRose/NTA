@@ -8,6 +8,7 @@ type MilestoneStatus = 'done' | 'open' | 'late' | 'locked';
 
 interface IMilestone {
   id: number;
+  title: string;
   day: number;
   isCompleted: boolean;
 }
@@ -58,6 +59,19 @@ function getStatus(milestone: IMilestone, currentDay: number): MilestoneStatus {
     return 'locked';
   }
   return 'open';
+}
+
+function getStatusLabel(status: MilestoneStatus): string {
+  switch (status) {
+    case 'done':
+      return 'הסתיימה';
+    case 'open':
+      return 'פתוחה היום';
+    case 'late':
+      return 'באיחור';
+    default:
+      return 'נעולה';
+  }
 }
 
 function getGroups(station: IStation): IMilestoneGroup[] {
@@ -162,6 +176,7 @@ function toStations(
     const milestones: IMilestone[] = (progress && progress.milestones ? progress.milestones : [])
       .map((milestone: IOnboardingTaskMilestone) => ({
         id: milestone.id,
+        title: milestone.title,
         day: milestone.day,
         isCompleted: milestone.isCompleted
       }));
@@ -224,6 +239,7 @@ const TrainIcon: React.FC = () => (
 );
 
 const JourneyMap: React.FC<IJourneyMapProps> = (props: IJourneyMapProps) => {
+  const [hoveredMilestoneId, setHoveredMilestoneId] = React.useState<string | undefined>();
   const currentDay: number = readDay(props.currentDay);
   const currentX: number = getX(currentDay);
   const stations: IStation[] = toStations(props.streaks, props.clusterProgress);
@@ -430,6 +446,82 @@ const JourneyMap: React.FC<IJourneyMapProps> = (props: IJourneyMapProps) => {
                 <TrainIcon />
                 <span>את כאן · יום {currentDay}</span>
               </div>
+
+              {stations.map((station: IStation, index: number) => {
+                const y: number = FIRST_ROW_Y + index * ROW_GAP;
+                return getGroups(station).map((group: IMilestoneGroup) => {
+                  const tooltipId: string = `milestone-tooltip-${station.id}-${group.day}`;
+                  const isHovered: boolean = hoveredMilestoneId === tooltipId;
+                  const tooltipClasses: string[] = [styles.milestoneTooltip];
+                  if (index === 0) {
+                    tooltipClasses.push(styles.milestoneTooltipBelow);
+                  }
+                  if (group.x < 170) {
+                    tooltipClasses.push(styles.milestoneTooltipNearLeft);
+                  } else if (group.x > MAP_WIDTH - 170) {
+                    tooltipClasses.push(styles.milestoneTooltipNearRight);
+                  }
+                  return (
+                    <div
+                      key={tooltipId}
+                      className={`${styles.milestoneTrigger} ${isHovered ? styles.milestoneTriggerActive : ''}`}
+                      style={{
+                        left: `${group.x / MAP_WIDTH * 100}%`,
+                        top: y
+                      }}
+                      tabIndex={0}
+                      role="group"
+                      aria-label={`${station.name}, יום ${group.day}, ${group.milestones.length} משימות`}
+                      aria-describedby={isHovered ? tooltipId : undefined}
+                      onMouseEnter={() => setHoveredMilestoneId(tooltipId)}
+                      onMouseLeave={() => setHoveredMilestoneId((currentId: string | undefined) =>
+                        currentId === tooltipId ? undefined : currentId
+                      )}
+                      onFocus={() => setHoveredMilestoneId(tooltipId)}
+                      onBlur={() => setHoveredMilestoneId((currentId: string | undefined) =>
+                        currentId === tooltipId ? undefined : currentId
+                      )}
+                    >
+                      {isHovered && (
+                        <div
+                          id={tooltipId}
+                          className={tooltipClasses.join(' ')}
+                          role="tooltip"
+                        >
+                          <div className={styles.stationTooltipHeading}>
+                            <span
+                              className={styles.stationTooltipAccent}
+                              style={{ backgroundColor: station.color }}
+                              aria-hidden="true"
+                            />
+                            <strong className={styles.stationTooltipTitle}>{station.name}</strong>
+                            
+                          </div>
+                          <ul className={styles.stationTaskList}>
+                            {group.milestones.map((milestone: IMilestone) => {
+                              const status: MilestoneStatus = getStatus(milestone, currentDay);
+                              return (
+                                <li key={milestone.id}>
+                                  <span
+                                    className={styles.stationTaskStatus}
+                                    data-status={status}
+                                    style={{ backgroundColor: station.color }}
+                                    aria-hidden="true"
+                                  />
+                                  <span className={styles.stationTaskTitle}>{milestone.title}</span>
+                                  <span className={styles.stationTaskStatusText}>
+                                    {getStatusLabel(status)}
+                                  </span>
+                                </li>
+                              );
+                            })}
+                          </ul>
+                        </div>
+                      )}
+                    </div>
+                  );
+                });
+              })}
 
               {stations.map((station: IStation, index: number) => {
                 const y: number = FIRST_ROW_Y + index * ROW_GAP;

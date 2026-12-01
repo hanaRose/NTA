@@ -334,6 +334,157 @@
   direction: rtl;
 }
 
+.milestoneTrigger {
+  position: absolute;
+  z-index: 5;
+  width: 44px;
+  height: 44px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+}
+
+.milestoneTrigger:focus-visible {
+  outline: 2px solid #0f1e41;
+  outline-offset: 2px;
+}
+
+.milestoneTriggerActive {
+  z-index: 7;
+}
+
+.milestoneTooltip {
+  position: absolute;
+  z-index: 6;
+  bottom: calc(100% + 15px);
+  left: 50%;
+  box-sizing: border-box;
+  width: 340px;
+  max-width: calc(100vw - 48px);
+  transform: translateX(-50%);
+  padding: 14px 18px;
+  border-radius: 16px;
+  color: #0f1e41;
+  background: #fff;
+  box-shadow: 0 12px 30px rgba(15, 30, 65, .2);
+  text-align: right;
+}
+
+.milestoneTooltipBelow {
+  top: calc(100% + 15px);
+  bottom: auto;
+}
+
+.milestoneTooltipNearLeft {
+  left: 0;
+  transform: none;
+}
+
+.milestoneTooltipNearRight {
+  right: 0;
+  left: auto;
+  transform: none;
+}
+
+.milestoneTooltip::after {
+  position: absolute;
+  left: calc(50% - 8px);
+  bottom: -9px;
+  width: 0;
+  height: 0;
+  border-right: 9px solid transparent;
+  border-bottom: 0;
+  border-left: 9px solid transparent;
+  border-top: 9px solid #fff;
+  content: "";
+}
+
+.milestoneTooltipNearLeft::after {
+  left: 12px;
+}
+
+.milestoneTooltipNearRight::after {
+  right: 12px;
+  left: auto;
+}
+
+.milestoneTooltipBelow::after {
+  top: -9px;
+  bottom: auto;
+  border-top: 0;
+  border-bottom: 9px solid #fff;
+}
+
+.stationTooltipHeading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.stationTooltipTitle {
+  display: block;
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.stationTooltipAccent {
+  width: 12px;
+  height: 4px;
+  flex: 0 0 12px;
+  border-radius: 999px;
+}
+
+.stationTaskList {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.stationTaskList li {
+  display: grid;
+  grid-template-columns: 14px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  min-height: 24px;
+  padding: 6px 0;
+  font-size: 14px;
+  line-height: 1.35;
+}
+
+.stationTaskList li + li {
+  border-top: 1px solid #e1e4ea;
+}
+
+.stationTaskStatus {
+  position: relative;
+  width: 12px;
+  height: 12px;
+  flex: 0 0 12px;
+  border-radius: 50%;
+}
+
+.stationTaskStatus[data-status="late"]::after {
+  position: absolute;
+  inset: -1px 0 0;
+  color: #fff;
+  content: "!";
+  font-size: 9px;
+  font-weight: 800;
+  line-height: 12px;
+  text-align: center;
+}
+
+.stationTaskTitle {
+  min-width: 0;
+}
+
+.stationTaskStatusText {
+  color: #5b6782;
+  white-space: nowrap;
+}
+
 .laneIcon {
   display: flex;
   width: 62px;

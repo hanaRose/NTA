@@ -7,6 +7,7 @@ import {
 
 export interface ITaskMetricCandidate {
   id: number;
+  title: string;
   isPublished: boolean;
   clusterName: string;
   journeyDay?: number;
@@ -60,6 +61,7 @@ export function calculateOnboardingTaskMetrics(
         if (task.journeyDay !== undefined) {
           milestones.push({
             id: task.id,
+            title: task.title,
             day: task.journeyDay,
             isCompleted: completedTaskIds.has(task.id)
           });
