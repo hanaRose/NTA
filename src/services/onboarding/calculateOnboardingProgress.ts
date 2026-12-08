@@ -15,6 +15,7 @@ export interface IOnboardingFreezePeriod {
 export interface ICalculatedOnboardingProgress {
   currentDay: number;
   isFrozen: boolean;
+  isComplete: boolean;
 }
 
 function getIsraelDateKey(date: Date): string {
@@ -78,9 +79,6 @@ export function calculateOnboardingProgress(
     return { start: periodStart, end: periodEnd };
   });
 
-  const isFrozen: boolean = intervals.some((period) =>
-    period.start <= todayDay && period.end >= todayDay
-  );
   const clippedIntervals = intervals
     .map((period) => ({
       start: Math.max(period.start, startDay),
@@ -89,28 +87,49 @@ export function calculateOnboardingProgress(
     .filter((period) => period.start <= period.end)
     .sort((first, second) => first.start - second.start);
 
-  let frozenDays: number = 0;
-  let mergedStart: number | undefined;
-  let mergedEnd: number | undefined;
+  const mergedIntervals: Array<{ start: number; end: number }> = [];
   clippedIntervals.forEach((period) => {
-    if (mergedEnd === undefined || mergedStart === undefined) {
-      mergedStart = period.start;
-      mergedEnd = period.end;
-    } else if (period.start <= mergedEnd + 1) {
-      mergedEnd = Math.max(mergedEnd, period.end);
+    const previousPeriod = mergedIntervals[mergedIntervals.length - 1];
+    if (previousPeriod && period.start <= previousPeriod.end + 1) {
+      previousPeriod.end = Math.max(previousPeriod.end, period.end);
     } else {
-      frozenDays += mergedEnd - mergedStart + 1;
-      mergedStart = period.start;
-      mergedEnd = period.end;
+      mergedIntervals.push({ start: period.start, end: period.end });
     }
   });
-  if (mergedStart !== undefined && mergedEnd !== undefined) {
-    frozenDays += mergedEnd - mergedStart + 1;
+
+  let currentDate: number = startDay;
+  let countedJourneyDays: number = 0;
+  let freezeIndex: number = 0;
+  let isFrozen: boolean = false;
+  let isComplete: boolean = false;
+  while (currentDate <= todayDay && countedJourneyDays < 100) {
+    while (
+      freezeIndex < mergedIntervals.length &&
+      mergedIntervals[freezeIndex].end < currentDate
+    ) {
+      freezeIndex++;
+    }
+
+    const freezePeriod = mergedIntervals[freezeIndex];
+    if (freezePeriod && freezePeriod.start <= currentDate) {
+      if (freezePeriod.start <= todayDay && freezePeriod.end >= todayDay) {
+        isFrozen = true;
+      }
+      currentDate = freezePeriod.end + 1;
+      continue;
+    }
+
+    countedJourneyDays++;
+    if (countedJourneyDays === 100) {
+      isComplete = currentDate < todayDay;
+      break;
+    }
+    currentDate++;
   }
 
-  const elapsedDays: number = Math.max(0, todayDay - startDay);
   return {
-    currentDay: Math.max(1, elapsedDays + 1 - frozenDays),
-    isFrozen
+    currentDay: isComplete ? 101 : Math.max(1, countedJourneyDays),
+    isFrozen: isFrozen && !isComplete,
+    isComplete
   };
 }

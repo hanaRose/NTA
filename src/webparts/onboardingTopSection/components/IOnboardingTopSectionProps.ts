@@ -21,6 +21,7 @@ export interface IOnboardingTopSectionProps {
   userDepartment?: string;
   currentDay: number;
   isFrozen: boolean;
+  isComplete: boolean;
   userName: string;
   taskMetrics?: IOnboardingTaskMetrics;
   isMetricsLoading: boolean;

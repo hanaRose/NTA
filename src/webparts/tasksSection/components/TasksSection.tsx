@@ -89,12 +89,14 @@ const TasksSection: React.FC<ITasksSectionProps> = (props: ITasksSectionProps) =
   const openTasks: ITask[] = allTasks.filter(
     (task: ITask) => task.journeyDay <= currentDay
   );
+  const overdueTasks: ITask[] = openTasks.filter(
+    (task: ITask) => classifyOnboardingTask(task, currentDay, today) === 'overdue'
+  );
+  const visibleTasks: ITask[] = props.isComplete ? overdueTasks : openTasks;
   const upcomingTasks: ITask[] = allTasks
     .filter((task: ITask) => task.journeyDay > currentDay)
     .slice(0, 3);
-  const lateCount: number = openTasks.filter(
-    (task: ITask) => classifyOnboardingTask(task, currentDay, today) === 'overdue'
-  ).length;
+  const lateCount: number = overdueTasks.length;
   const todayCount: number = openTasks.filter(
     (task: ITask) => task.journeyDay === currentDay
   ).length;
@@ -263,11 +265,13 @@ const TasksSection: React.FC<ITasksSectionProps> = (props: ITasksSectionProps) =
         <div>
           <h2 data-nta-rail-station="tasks">המשימות שלך</h2>
           <span className={styles.eyebrow}>
-            יום {currentDay} · {props.isFrozen ? 'המסע מוקפא' : 'פתוח לביצוע'}
+            {props.isComplete
+              ? 'המסע הסתיים'
+              : `יום ${currentDay} · ${props.isFrozen ? 'המסע מוקפא' : 'פתוח לביצוע'}`}
           </span>
         </div>
         <div className={styles.summary} aria-label="סיכום המשימות">
-          <span><i className={styles.todayDot} />{todayCount} של היום</span>
+          {!props.isComplete && <span><i className={styles.todayDot} />{todayCount} של היום</span>}
           <span><i className={styles.lateDot} />{lateCount} באיחור</span>
         </div>
       </header>
@@ -280,30 +284,40 @@ const TasksSection: React.FC<ITasksSectionProps> = (props: ITasksSectionProps) =
         </div>
       ) : (
         <div id="tasksSection" className={styles.taskGroups}>
-          <section className={styles.taskGroup} aria-label="פתוח עכשיו">
+          <section
+            className={styles.taskGroup}
+            aria-label={props.isComplete ? 'משימות שנותרו באיחור' : 'פתוח עכשיו'}
+          >
             <div className={styles.taskGrid}>
-              {openTasks.length > 0
-                ? openTasks.map((task: ITask) => renderTask(task, false))
-                : <div className={styles.emptyState}>אין כרגע משימות פתוחות.</div>}
+              {visibleTasks.length > 0
+                ? visibleTasks.map((task: ITask) => renderTask(task, false))
+                : <div className={styles.emptyState}>
+                    {props.isComplete ? 'סיימת את כל המשימות במסע.' : 'אין כרגע משימות פתוחות.'}
+                  </div>}
             </div>
           </section>
 
-          <section
-            className={styles.taskGroup}
-            aria-label="בקרוב במסע"
-            data-nta-rail="soon-end"
+          {!props.isComplete && (
+            <section
+              className={styles.taskGroup}
+              aria-label="בקרוב במסע"
+              data-nta-rail="soon-end"
+            >
+              <header className={styles.upcomingHeader}>
+                <h3 data-nta-rail-station="soon">בקרוב במסע</h3>
+                <p>גלויות אך נעולות, וייפתחו כשיגיע המועד</p>
+              </header>
+              <div className={styles.taskGrid}>
+                {upcomingTasks.length > 0
+                  ? upcomingTasks.map((task: ITask) => renderTask(task, true))
+                  : <div className={styles.emptyState}>אין משימות נוספות בקרוב.</div>}
+              </div>
+            </section>
+          )}
+          <footer
+            className={styles.pageFooter}
+            data-nta-rail={props.isComplete ? 'soon-end' : undefined}
           >
-            <header className={styles.upcomingHeader}>
-              <h3 data-nta-rail-station="soon">בקרוב במסע</h3>
-              <p>גלויות אך נעולות, וייפתחו כשיגיע המועד</p>
-            </header>
-            <div className={styles.taskGrid}>
-              {upcomingTasks.length > 0
-                ? upcomingTasks.map((task: ITask) => renderTask(task, true))
-                : <div className={styles.emptyState}>אין משימות נוספות בקרוב.</div>}
-            </div>
-          </section>
-          <footer className={styles.pageFooter}>
             <p className={styles.brandLine}>
               נת״ע.<span> לאנשים שלא עומדים במקום.</span>
             </p>

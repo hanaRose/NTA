@@ -95,7 +95,8 @@ export default class SharePointOnboardingProgressService implements IOnboardingP
       journeyId: result.value[0].Id,
       startDate,
       currentDay: calculatedProgress.currentDay,
-      isFrozen: calculatedProgress.isFrozen
+      isFrozen: calculatedProgress.isFrozen,
+      isComplete: calculatedProgress.isComplete
     };
   }
 

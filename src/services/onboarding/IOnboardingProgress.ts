@@ -3,4 +3,5 @@ export interface IOnboardingProgress {
   startDate: Date;
   currentDay: number;
   isFrozen: boolean;
+  isComplete: boolean;
 }

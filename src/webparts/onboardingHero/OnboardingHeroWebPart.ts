@@ -121,6 +121,7 @@ export default class OnboardingHeroWebPart extends BaseClientSideWebPart<IOnboar
         brandSubtitle: this.properties.brandSubtitle,
         currentDay: this._progress ? this._progress.currentDay : 1,
         isFrozen: this._progress ? this._progress.isFrozen : false,
+        isComplete: this._progress ? this._progress.isComplete : false,
         totalDays,
         isLoading: this._isProgressLoading,
         loadError: this._progressError,

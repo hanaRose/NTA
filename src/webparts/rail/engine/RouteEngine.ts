@@ -354,12 +354,16 @@ export class RouteEngine {
     let d = 'M' + xL + ' ' + s0;
 
     // Keep the route visible through the map while deferred task content is still mounting.
-    const hasTasksRoute = !!(a.soonEnd && a.sun && a.stations.tasks && a.stations.soon);
+    const taskStations: string[] = a.stations.soon ? ['tasks', 'soon'] : ['tasks'];
+    const hasTasksRoute = !!(a.soonEnd && a.sun && a.stations.tasks);
+    const routeEndY: number = hasTasksRoute && a.sun
+      ? a.sun.y + (a.sun.h * (SUN.endY - SUN.vbY)) / SUN.vbH
+      : a.mapBox.b;
     const secs: Array<{ ks: string[]; end: number }> = [
       { ks: ['map'], end: a.mapBox.b }
     ];
     if (hasTasksRoute && a.soonEnd) {
-      secs.push({ ks: ['tasks', 'soon'], end: a.soonEnd.b });
+      secs.push({ ks: taskStations, end: a.soonEnd.b });
     }
     secs.forEach((sc, i) => {
       if (i === 0) {
@@ -370,6 +374,9 @@ export class RouteEngine {
         runs.push(y2);
         smalls.push({ x: (xL + xR) / 2, y: y2 });
       }
+      const sectionEnd: number = i === secs.length - 1
+        ? Math.min(sc.end, routeEndY)
+        : sc.end;
       const own: Array<{ k: string; x: number; y: number }> = [];
       sc.ks.forEach((k) => {
         const h = a.stations[k];
@@ -384,16 +391,14 @@ export class RouteEngine {
       });
       for (let j = 0; j < own.length; j++) {
         const top = own[j].y + R0 + 70;
-        const bot = j + 1 < own.length ? own[j + 1].y - R0 - 40 : sc.end - 30;
+        const bot = j + 1 < own.length ? own[j + 1].y - R0 - 40 : sectionEnd - 30;
         for (let y = top; y < bot; y += 150) {
           smalls.push({ x: xR, y: y });
         }
       }
     });
 
-    let routeEndY = a.mapBox.b;
     if (hasTasksRoute && a.sun) {
-      routeEndY = a.sun.y + (a.sun.h * (SUN.endY - SUN.vbY)) / SUN.vbH;
       const ex = a.sun.x + (a.sun.w * (SUN.endX - SUN.vbX)) / SUN.vbW - 2;
       d +=
         ' V' + (routeEndY - rr) + ' Q' + xR + ' ' + routeEndY + ' ' + (xR - rr) + ' ' +

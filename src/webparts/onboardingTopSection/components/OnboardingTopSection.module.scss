@@ -45,6 +45,31 @@ body {
   font-weight: 700;
 }
 
+.completionNotice {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 8px 0 0;
+  padding: 8px 14px;
+  border: 1px solid rgba(45, 125, 195, 0.24);
+  border-radius: 14px;
+  color: #0f1e41;
+  background: rgba(45, 125, 195, 0.08);
+  font-size: 16px;
+  line-height: 1.35;
+}
+
+.completionNotice strong {
+  color: #2d7dc3;
+  font-size: 18px;
+  font-weight: 800;
+}
+
+.hello .completionNotice span {
+  font-size: 15px;
+  font-weight: 400;
+}
+
 .heroImage {
   position: relative;
   overflow: hidden;

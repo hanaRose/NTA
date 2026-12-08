@@ -331,6 +331,7 @@ export default class OnboardingTopSectionWebPart extends BaseClientSideWebPart<I
         userDepartment: this._profileDepartment || '',
         currentDay: this._progress ? this._progress.currentDay : 1,
         isFrozen: this._progress ? this._progress.isFrozen : false,
+        isComplete: this._progress ? this._progress.isComplete : false,
         userName: this.context.pageContext.user.displayName,
         taskMetrics: this._taskMetrics,
         isMetricsLoading: this._isMetricsLoading,

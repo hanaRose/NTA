@@ -7,6 +7,7 @@ export interface IOnboardTopBarProps {
   userRole: string;
   currentDay: number;
   totalDays: number;
+  isComplete?: boolean;
   completedTasks: number;
   totalTasks: number;
   clusterProgress?: IOnboardingClusterMetrics[];

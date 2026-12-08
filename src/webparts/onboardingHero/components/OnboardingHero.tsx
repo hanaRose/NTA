@@ -148,6 +148,7 @@ const OnboardingHero: React.FC<IOnboardingHeroProps> = (props: IOnboardingHeroPr
         userRole={userRole}
         currentDay={currentDay}
         totalDays={totalDays}
+        isComplete={props.isComplete}
         completedTasks={completedTasks}
         totalTasks={totalTasks}
         clusterProgress={props.clusterProgress}
@@ -184,9 +185,12 @@ const OnboardingHero: React.FC<IOnboardingHeroProps> = (props: IOnboardingHeroPr
               className={`${styles.bannerMessage} ${getBannerMessageClass(1)}`}
               aria-hidden={activeBanner !== 1}
             >
-              <strong>יום {currentDay} מתוך {totalDays}</strong>
-              <span className={styles.bannerProgress} aria-label={`${currentDay} מתוך ${totalDays} ימים`}>
-                <i style={{ width: `${(currentDay / totalDays) * 100}%` }} />
+              <strong>{props.isComplete ? 'סיימת את 100 ימי הקליטה' : `יום ${currentDay} מתוך ${totalDays}`}</strong>
+              <span
+                className={styles.bannerProgress}
+                aria-label={props.isComplete ? 'המסע הושלם' : `${currentDay} מתוך ${totalDays} ימים`}
+              >
+                <i style={{ width: `${props.isComplete ? 100 : (currentDay / totalDays) * 100}%` }} />
               </span>
             </div>
           </div>
@@ -216,15 +220,19 @@ const OnboardingHero: React.FC<IOnboardingHeroProps> = (props: IOnboardingHeroPr
               <span className={styles.avatar} aria-hidden="true">{getInitials(userName)}</span>
               <span>היי {userName},</span>
             </div>
-            <h1>היום יום {currentDay} מתוך {totalDays}</h1>
+            <h1>{props.isComplete ? 'סיימת את 100 ימי הקליטה' : `היום יום ${currentDay} מתוך ${totalDays}`}</h1>
             {props.isFrozen && (
               <p className={styles.freezeNotice} role="status">
                 מסע הקליטה מוקפא כרגע. ניתן להמשיך לבצע משימות פתוחות.
               </p>
             )}
             <div className={styles.welcome}>
-              <p>{welcomeParagraph1}</p>
-              <p>{welcomeParagraph2.replace('{totalDays}', String(totalDays))}</p>
+              <p>{props.isComplete
+                ? 'הצטרפת לדור שבונה את ההמשך של נת״ע.'
+                : welcomeParagraph1}</p>
+              <p>{props.isComplete
+                ? 'מסע הקליטה שלך הושלם. מאחלים לך הצלחה בהמשך הדרך בנת״ע.'
+                : welcomeParagraph2.replace('{totalDays}', String(totalDays))}</p>
               <p className={styles.slogan}>{slogan}</p>
             </div>
 
@@ -242,8 +250,8 @@ const OnboardingHero: React.FC<IOnboardingHeroProps> = (props: IOnboardingHeroPr
 
               <div className={styles.stats} aria-label="נתוני המסע">
                 <div className={styles.stat}>
-                  <strong>{completedPercent}%</strong>
-                  <span>מהמשימות הסתיימו</span>
+                  <strong>{props.isComplete ? completedTasks : `${completedPercent}%`}</strong>
+                  <span>{props.isComplete ? 'משימות הושלמו' : 'מהמשימות הסתיימו'}</span>
                 </div>
                 <div className={styles.stat}>
                   <strong>{openTaskCount}</strong>

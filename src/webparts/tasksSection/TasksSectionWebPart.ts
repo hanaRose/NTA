@@ -21,6 +21,7 @@ export default class TasksSectionWebPart extends BaseClientSideWebPart<Record<st
   private _tasksService: IOnboardingTasksService | undefined;
   private _currentDay: number = 1;
   private _isFrozen: boolean = false;
+  private _isComplete: boolean = false;
   private _journeyId: number | undefined;
   private _tasks: IOnboardingTask[] = [];
   private _isLoading: boolean = true;
@@ -54,6 +55,7 @@ export default class TasksSectionWebPart extends BaseClientSideWebPart<Record<st
       {
         currentDay: this._currentDay,
         isFrozen: this._isFrozen,
+        isComplete: this._isComplete,
         tasks: this._tasks,
         isLoading: this._isLoading,
         loadError: this._loadError,
@@ -89,6 +91,7 @@ export default class TasksSectionWebPart extends BaseClientSideWebPart<Record<st
       this._journeyId = progress.journeyId;
       this._currentDay = progress.currentDay;
       this._isFrozen = progress.isFrozen;
+      this._isComplete = progress.isComplete;
       this._tasks = await this._tasksService.getIncompleteForJourney(progress.journeyId);
     } catch (error) {
       this._loadError = error instanceof Error ? error.message : String(error);

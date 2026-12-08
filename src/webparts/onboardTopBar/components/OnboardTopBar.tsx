@@ -68,7 +68,9 @@ const OnboardTopBar: React.FC<IOnboardTopBarProps> = (props: IOnboardTopBarProps
             <strong>{completedTasks}</strong> מתוך {totalTasks} משימות הסתיימו
           </span>
           <span>
-            יום <strong>{currentDay} / {totalDays}</strong>
+            {props.isComplete
+              ? <strong>המסע הסתיים</strong>
+              : <>יום <strong>{currentDay} / {totalDays}</strong></>}
           </span>
         </div>
         <div
