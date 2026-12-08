@@ -44,9 +44,10 @@ interface IUserProfileProperty {
 
 interface ICurrentUserProfile {
   PictureUrl?: unknown;
-  UserProfileProperties?: {
+  UserProfileProperties?: IUserProfileProperty[] | {
     results?: IUserProfileProperty[];
   };
+  d?: ICurrentUserProfile;
 }
 
 const DEFAULT_STATIONS: IStoryStation[] = [
@@ -438,7 +439,8 @@ export default class OnboardingTopSectionWebPart extends BaseClientSideWebPart<I
         throw new Error(`Could not read the current user's SharePoint profile (${response.status} ${response.statusText}).`);
       }
 
-      const profile: ICurrentUserProfile = await response.json() as ICurrentUserProfile;
+      const profileResponse: ICurrentUserProfile = await response.json() as ICurrentUserProfile;
+      const profile: ICurrentUserProfile = profileResponse.d || profileResponse;
       const photoUrl: string = typeof profile.PictureUrl === 'string' ? profile.PictureUrl.trim() : '';
       this._profilePhotoUrl = photoUrl
         ? new URL(photoUrl, webUrl).toString()
@@ -447,7 +449,7 @@ export default class OnboardingTopSectionWebPart extends BaseClientSideWebPart<I
       const title: string = this._getProfileProperty(profile, 'Title');
       const department: string = this._getProfileProperty(profile, 'Department');
       this._profileDepartment = department || undefined;
-      this._profileRole = [title, department].filter(Boolean).join(' · ') || undefined;
+      this._profileRole = title || undefined;
 
       if (!this._isTopSectionDisposed) {
         this.render();
@@ -458,7 +460,11 @@ export default class OnboardingTopSectionWebPart extends BaseClientSideWebPart<I
   }
 
   private _getProfileProperty(profile: ICurrentUserProfile, propertyName: string): string {
-    const property: IUserProfileProperty | undefined = profile.UserProfileProperties?.results?.find(
+    const rawProperties = profile.UserProfileProperties;
+    const properties: IUserProfileProperty[] = Array.isArray(rawProperties)
+      ? rawProperties
+      : rawProperties?.results || [];
+    const property: IUserProfileProperty | undefined = properties.find(
       (item: IUserProfileProperty) => item.Key === propertyName
     );
     return typeof property?.Value === 'string' ? property.Value.trim() : '';
