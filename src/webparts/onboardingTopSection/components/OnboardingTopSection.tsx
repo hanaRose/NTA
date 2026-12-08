@@ -96,7 +96,7 @@ const OnboardingTopSection: React.FC<IOnboardingTopSectionProps> = (props: IOnbo
             className={styles.heroPhoto}
             src={panoramaImageUrl}
             alt={activeStation.imageAlt || activeStation.heading}
-            style={{ objectPosition: `${panoramaPosition}% center` }}
+            style={{ objectPosition: `${panoramaPosition}% bottom` }}
           />
         ) : activeStation.imageUrl ? (
           <img
@@ -110,51 +110,60 @@ const OnboardingTopSection: React.FC<IOnboardingTopSectionProps> = (props: IOnbo
             <span>{activeStation.year}</span>
           </div>
         )}
-        <div className={styles.profile}>
-          <span className={styles.avatar} aria-hidden="true">
-            {props.profilePhotoUrl && failedPhotoUrl !== props.profilePhotoUrl ? (
-              <img
-                className={styles.avatarPhoto}
-                src={props.profilePhotoUrl}
-                alt=""
-                onError={() => setFailedPhotoUrl(props.profilePhotoUrl)}
-              />
-            ) : getInitials(displayName)}
-          </span>
-          <span className={styles.profileText}>
-            <span className={styles.profileGreeting}>
-              <strong>מסע הקליטה</strong>
-              <span>של {displayName}</span>
-            </span>
-            {profileDetails && <span className={styles.profileDetails}>{profileDetails}</span>}
-          </span>
-        </div>
-        <img className={styles.logo} src={ntaLogo} alt="נת״ע" />
+        <div className={styles.heroHeader}>
+          <div className={styles.topbar}>
+            <div className={styles.profile}>
+              <span className={styles.avatar} aria-hidden="true">
+                {props.profilePhotoUrl && failedPhotoUrl !== props.profilePhotoUrl ? (
+                  <img
+                    className={styles.avatarPhoto}
+                    src={props.profilePhotoUrl}
+                    alt=""
+                    onError={() => setFailedPhotoUrl(props.profilePhotoUrl)}
+                  />
+                ) : getInitials(displayName)}
+                <svg className={styles.avatarBorder} viewBox="0 0 54 54" aria-hidden="true">
+                  <circle cx="27" cy="27" r="25.5" fill="none" />
+                </svg>
+              </span>
+              <div className={styles.profileText}>
+                <div className={styles.profileGreeting}>
+                  <strong>מסע הקליטה</strong>{' '}
+                  <span>של {displayName}</span>
+                </div>
+                {profileDetails && <small className={styles.profileDetails}>{profileDetails}</small>}
+              </div>
+            </div>
+            <div className={styles.brand}>
+              <img className={styles.logo} src={ntaLogo} alt="נת״ע" />
+            </div>
+          </div>
 
-        <h1 className={styles.pageTitle} aria-label="100 שנים של חזון, 100 ימים של קליטה">
-          <span className={styles.titleLine}>
-            <span className={styles.titleWords}>שנים של חזון</span>
-            <svg className={styles.titleMark} viewBox="-1 -1 311.5 102" aria-hidden="true">
-              <rect x="0" y="0" width="17" height="100" rx="4.2" className={styles.markBar} />
-              <path d="M17 50H41M141 50H165" className={styles.markStroke} strokeWidth="9" />
-              <path d="M265 50H305" className={styles.markStroke} strokeWidth="9" strokeLinecap="round" />
-              <circle cx="91" cy="50" r="41.5" className={styles.markCircle} strokeWidth="17" />
-              <circle cx="215" cy="50" r="41.5" className={styles.markCircle} strokeWidth="17" />
-              <circle cx="215" cy="50" r="13" className={styles.markDot} />
-            </svg>
-          </span>
-          <span className={styles.subtitleLine}>
-            <span className={styles.subtitleWords}><strong>ימים</strong> של קליטה</span>
-            <svg className={`${styles.titleMark} ${styles.subtitleMark}`} viewBox="-1 -1 300.5 102" aria-hidden="true">
-              <rect x="0" y="0" width="8" height="100" rx="2" className={styles.markBar} />
-              <path d="M8 50H28M128 50H148" className={styles.markStroke} strokeWidth="5" />
-              <path d="M248 50H296" className={styles.markStroke} strokeWidth="5" strokeDasharray="9 8" />
-              <circle cx="78" cy="50" r="46" className={styles.markCircle} strokeWidth="8" />
-              <circle cx="198" cy="50" r="46" className={styles.markCircle} strokeWidth="8" />
-              <circle cx="198" cy="50" r="13" className={styles.markDot} />
-            </svg>
-          </span>
-        </h1>
+          <h1 className={styles.pageTitle} aria-label="100 שנים של חזון, 100 ימים של קליטה">
+            <span className={styles.titleLine}>
+              <span className={styles.titleWords}>שנים של חזון</span>
+              <svg className={styles.titleMark} viewBox="-1 -1 311.5 102" aria-hidden="true">
+                <rect x="0" y="0" width="17" height="100" rx="4.2" className={styles.markBar} />
+                <path d="M17 50H41M141 50H165" className={styles.markStroke} strokeWidth="9" />
+                <path d="M265 50H305" className={styles.markStroke} strokeWidth="9" strokeLinecap="round" />
+                <circle cx="91" cy="50" r="41.5" className={styles.markCircle} strokeWidth="17" />
+                <circle cx="215" cy="50" r="41.5" className={styles.markCircle} strokeWidth="17" />
+                <circle cx="215" cy="50" r="13" className={styles.markDot} />
+              </svg>
+            </span>
+            <span className={styles.subtitleLine}>
+              <span className={styles.subtitleWords}><strong>ימים</strong> של קליטה</span>
+              <svg className={`${styles.titleMark} ${styles.subtitleMark}`} viewBox="-1 -1 300.5 102" aria-hidden="true">
+                <rect x="0" y="0" width="8" height="100" rx="2" className={styles.markBar} />
+                <path d="M8 50H28M128 50H148" className={styles.markStroke} strokeWidth="5" />
+                <path d="M248 50H296" className={styles.markStroke} strokeWidth="5" strokeDasharray="9 8" />
+                <circle cx="78" cy="50" r="46" className={styles.markCircle} strokeWidth="8" />
+                <circle cx="198" cy="50" r="46" className={styles.markCircle} strokeWidth="8" />
+                <circle cx="198" cy="50" r="13" className={styles.markDot} />
+              </svg>
+            </span>
+          </h1>
+        </div>
       </div>
 
       <div className={styles.mainContent}>
