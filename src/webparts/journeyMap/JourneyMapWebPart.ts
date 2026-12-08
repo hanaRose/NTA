@@ -13,6 +13,7 @@ import {
 } from '../../services/onboarding/IOnboardingTaskMetrics';
 import { IOnboardingTaskMetricsService } from '../../services/onboarding/IOnboardingTaskMetricsService';
 import SharePointOnboardingTaskMetricsService from '../../services/onboarding/SharePointOnboardingTaskMetricsService';
+import { subscribeToIsraelMidnight } from '../../services/onboarding/onboardingIsraelDay';
 import { IJourneyStreak } from '../../services/journeyStreaks/IJourneyStreak';
 import { IJourneyStreaksService } from '../../services/journeyStreaks/IJourneyStreaksService';
 import SharePointJourneyStreaksService from '../../services/journeyStreaks/SharePointJourneyStreaksService';
@@ -29,6 +30,7 @@ export default class JourneyMapWebPart extends BaseClientSideWebPart<IJourneyMap
   private _currentDay: number = 1;
   private _isLoading: boolean = true;
   private _error: string | undefined;
+  private _unsubscribeFromIsraelMidnight: (() => void) | undefined;
 
   public render(): void {
     const element: React.ReactElement<IJourneyMapProps> = React.createElement(
@@ -59,11 +61,22 @@ export default class JourneyMapWebPart extends BaseClientSideWebPart<IJourneyMap
       });
       this.render();
     });
+    this._unsubscribeFromIsraelMidnight = subscribeToIsraelMidnight(this._onIsraelMidnight);
   }
 
   protected onDispose(): void {
+    this._unsubscribeFromIsraelMidnight?.();
     ReactDom.unmountComponentAtNode(this.domElement);
   }
+
+  private _onIsraelMidnight = (): void => {
+    this._loadJourneyMapData().catch((error: unknown) => {
+      this._error = error instanceof Error ? error.message : String(error);
+      this._isLoading = false;
+      console.error('[JourneyMap] Refresh for the new Israel day failed.', error);
+      this.render();
+    });
+  };
 
   protected get dataVersion(): Version {
     return Version.parse('1.0');

@@ -21,6 +21,7 @@ import { IOnboardingTasksService } from '../../services/onboarding/IOnboardingTa
 import { IOnboardingTaskMetrics } from '../../services/onboarding/IOnboardingTaskMetrics';
 import { IOnboardingTaskMetricsService } from '../../services/onboarding/IOnboardingTaskMetricsService';
 import SharePointOnboardingTaskMetricsService from '../../services/onboarding/SharePointOnboardingTaskMetricsService';
+import { subscribeToIsraelMidnight } from '../../services/onboarding/onboardingIsraelDay';
 import {
   ONBOARDING_TASK_COMPLETIONS_CHANGED,
   notifyOnboardingTaskCompletionsChanged
@@ -118,6 +119,7 @@ export default class OnboardingTopSectionWebPart extends BaseClientSideWebPart<I
   private _tipsError: string | undefined;
   private _areTipsLoading: boolean = true;
   private _progressPromise: Promise<IOnboardingProgress> | undefined;
+  private _unsubscribeFromIsraelMidnight: (() => void) | undefined;
 
   protected async onInit(): Promise<void> {
     await super.onInit();
@@ -147,6 +149,7 @@ export default class OnboardingTopSectionWebPart extends BaseClientSideWebPart<I
       ONBOARDING_TASK_COMPLETIONS_CHANGED,
       this._onTaskCompletionsChanged
     );
+    this._unsubscribeFromIsraelMidnight = subscribeToIsraelMidnight(this._onIsraelMidnight);
     this.loadProgress().catch((error: unknown) => {
       console.error('Unexpected error while loading onboarding progress.', error);
     });
@@ -256,6 +259,20 @@ export default class OnboardingTopSectionWebPart extends BaseClientSideWebPart<I
     });
   };
 
+  private _onIsraelMidnight = (): void => {
+    if (this._isTopSectionDisposed) {
+      return;
+    }
+    this._progressPromise = undefined;
+    this._progress = undefined;
+    this.loadProgress().catch((error: unknown) => {
+      console.error('Unexpected error while refreshing onboarding progress for the new day.', error);
+    });
+    this.loadOpenTasks().catch((error: unknown) => {
+      console.error('Unexpected error while refreshing open onboarding tasks for the new day.', error);
+    });
+  };
+
   private completeTask = async (task: IOnboardingTask): Promise<number> => {
     if (!this._tasksService) {
       throw new Error('The onboarding task service is not available.');
@@ -312,6 +329,7 @@ export default class OnboardingTopSectionWebPart extends BaseClientSideWebPart<I
         profilePhotoUrl: this._profilePhotoUrl,
         userDepartment: this._profileDepartment || '',
         currentDay: this._progress ? this._progress.currentDay : 1,
+        isFrozen: this._progress ? this._progress.isFrozen : false,
         userName: this.context.pageContext.user.displayName,
         taskMetrics: this._taskMetrics,
         isMetricsLoading: this._isMetricsLoading,
@@ -341,6 +359,7 @@ export default class OnboardingTopSectionWebPart extends BaseClientSideWebPart<I
       ONBOARDING_TASK_COMPLETIONS_CHANGED,
       this._onTaskCompletionsChanged
     );
+    this._unsubscribeFromIsraelMidnight?.();
     this._root?.unmount();
     this._root = undefined;
   }

@@ -16,6 +16,7 @@ import {
 import { IOnboardingTaskMetricsService } from '../../services/onboarding/IOnboardingTaskMetricsService';
 import SharePointOnboardingProgressService from '../../services/onboarding/SharePointOnboardingProgressService';
 import SharePointOnboardingTaskMetricsService from '../../services/onboarding/SharePointOnboardingTaskMetricsService';
+import { subscribeToIsraelMidnight } from '../../services/onboarding/onboardingIsraelDay';
 import { ONBOARDING_TASK_COMPLETIONS_CHANGED } from '../../services/onboarding/onboardingTaskEvents';
 import OnboardingHero from './components/OnboardingHero';
 import { IHeroTimelineStep, IOnboardingHeroProps } from './components/IOnboardingHeroProps';
@@ -60,6 +61,7 @@ export default class OnboardingHeroWebPart extends BaseClientSideWebPart<IOnboar
   private _progressError: string | undefined;
   private _isProgressLoading: boolean = true;
   private _isHeroDisposed: boolean = false;
+  private _unsubscribeFromIsraelMidnight: (() => void) | undefined;
 
   protected async onInit(): Promise<void> {
     await super.onInit();
@@ -75,6 +77,7 @@ export default class OnboardingHeroWebPart extends BaseClientSideWebPart<IOnboar
       ONBOARDING_TASK_COMPLETIONS_CHANGED,
       this._onTaskCompletionsChanged
     );
+    this._unsubscribeFromIsraelMidnight = subscribeToIsraelMidnight(this._onIsraelMidnight);
     this.loadProgress().catch((error: unknown) => {
       console.error('Unexpected error while loading onboarding progress.', error);
     });
@@ -117,6 +120,7 @@ export default class OnboardingHeroWebPart extends BaseClientSideWebPart<IOnboar
         brandTitle: this.properties.brandTitle,
         brandSubtitle: this.properties.brandSubtitle,
         currentDay: this._progress ? this._progress.currentDay : 1,
+        isFrozen: this._progress ? this._progress.isFrozen : false,
         totalDays,
         isLoading: this._isProgressLoading,
         loadError: this._progressError,
@@ -144,6 +148,7 @@ export default class OnboardingHeroWebPart extends BaseClientSideWebPart<IOnboar
       ONBOARDING_TASK_COMPLETIONS_CHANGED,
       this._onTaskCompletionsChanged
     );
+    this._unsubscribeFromIsraelMidnight?.();
     ReactDom.unmountComponentAtNode(this.domElement);
   }
 
@@ -181,6 +186,15 @@ export default class OnboardingHeroWebPart extends BaseClientSideWebPart<IOnboar
     }
     this.loadProgress().catch((error: unknown) => {
       console.error('Unexpected error while refreshing onboarding progress.', error);
+    });
+  };
+
+  private _onIsraelMidnight = (): void => {
+    if (this._isHeroDisposed) {
+      return;
+    }
+    this.loadProgress().catch((error: unknown) => {
+      console.error('Unexpected error while refreshing onboarding progress for the new day.', error);
     });
   };
 

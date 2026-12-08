@@ -6,6 +6,7 @@ import { BaseClientSideWebPart } from '@microsoft/sp-webpart-base';
 import { IOnboardingProgressService } from '../../services/onboarding/IOnboardingProgressService';
 import { IOnboardingTask } from '../../services/onboarding/IOnboardingTask';
 import { IOnboardingTasksService } from '../../services/onboarding/IOnboardingTasksService';
+import { subscribeToIsraelMidnight } from '../../services/onboarding/onboardingIsraelDay';
 import {
   ONBOARDING_TASK_COMPLETIONS_CHANGED,
   notifyOnboardingTaskCompletionsChanged
@@ -19,11 +20,13 @@ export default class TasksSectionWebPart extends BaseClientSideWebPart<Record<st
   private _progressService: IOnboardingProgressService | undefined;
   private _tasksService: IOnboardingTasksService | undefined;
   private _currentDay: number = 1;
+  private _isFrozen: boolean = false;
   private _journeyId: number | undefined;
   private _tasks: IOnboardingTask[] = [];
   private _isLoading: boolean = true;
   private _loadError: string | undefined;
   private _isTasksSectionDisposed: boolean = false;
+  private _unsubscribeFromIsraelMidnight: (() => void) | undefined;
 
   protected async onInit(): Promise<void> {
     await super.onInit();
@@ -39,6 +42,7 @@ export default class TasksSectionWebPart extends BaseClientSideWebPart<Record<st
       ONBOARDING_TASK_COMPLETIONS_CHANGED,
       this._onTaskCompletionsChanged
     );
+    this._unsubscribeFromIsraelMidnight = subscribeToIsraelMidnight(this._onIsraelMidnight);
     this.loadTasks().catch((error: unknown) => {
       console.error('Unexpected error while loading onboarding tasks.', error);
     });
@@ -49,6 +53,7 @@ export default class TasksSectionWebPart extends BaseClientSideWebPart<Record<st
       TasksSection,
       {
         currentDay: this._currentDay,
+        isFrozen: this._isFrozen,
         tasks: this._tasks,
         isLoading: this._isLoading,
         loadError: this._loadError,
@@ -66,6 +71,7 @@ export default class TasksSectionWebPart extends BaseClientSideWebPart<Record<st
       ONBOARDING_TASK_COMPLETIONS_CHANGED,
       this._onTaskCompletionsChanged
     );
+    this._unsubscribeFromIsraelMidnight?.();
     ReactDom.unmountComponentAtNode(this.domElement);
   }
 
@@ -82,6 +88,7 @@ export default class TasksSectionWebPart extends BaseClientSideWebPart<Record<st
       const progress = await this._progressService.getForUser(this.context.pageContext.user.email);
       this._journeyId = progress.journeyId;
       this._currentDay = progress.currentDay;
+      this._isFrozen = progress.isFrozen;
       this._tasks = await this._tasksService.getIncompleteForJourney(progress.journeyId);
     } catch (error) {
       this._loadError = error instanceof Error ? error.message : String(error);
@@ -100,6 +107,15 @@ export default class TasksSectionWebPart extends BaseClientSideWebPart<Record<st
     }
     this.loadTasks().catch((error: unknown) => {
       console.error('Unexpected error while refreshing onboarding tasks.', error);
+    });
+  };
+
+  private _onIsraelMidnight = (): void => {
+    if (this._isTasksSectionDisposed) {
+      return;
+    }
+    this.loadTasks().catch((error: unknown) => {
+      console.error('Unexpected error while refreshing onboarding tasks for the new day.', error);
     });
   };
 

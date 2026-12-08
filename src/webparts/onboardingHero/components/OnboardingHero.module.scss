@@ -32,6 +32,18 @@
   border-inline-start: 4px solid #e8414f;
 }
 
+.freezeNotice {
+  display: inline-block;
+  margin: 0 0 12px;
+  padding: 6px 12px;
+  border: 1px solid rgba(250, 175, 50, .5);
+  border-radius: 999px;
+  color: #fff3d4;
+  background: rgba(15, 30, 65, .68);
+  font-size: 14px;
+  font-weight: 700;
+}
+
 /* Scope the canvas override to the section containing this web part. */
 :global {
   [data-automation-id="CanvasZone-SectionContainer"]:has([data-sp-web-part-id="09d54bdd-c938-4de5-b47a-5df5859dc453"]) {

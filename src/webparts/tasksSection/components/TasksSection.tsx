@@ -262,7 +262,9 @@ const TasksSection: React.FC<ITasksSectionProps> = (props: ITasksSectionProps) =
       <header className={styles.sectionHeader}>
         <div>
           <h2 data-nta-rail-station="tasks">המשימות שלך</h2>
-          <span className={styles.eyebrow}>יום {currentDay} · פתוח לביצוע</span>
+          <span className={styles.eyebrow}>
+            יום {currentDay} · {props.isFrozen ? 'המסע מוקפא' : 'פתוח לביצוע'}
+          </span>
         </div>
         <div className={styles.summary} aria-label="סיכום המשימות">
           <span><i className={styles.todayDot} />{todayCount} של היום</span>

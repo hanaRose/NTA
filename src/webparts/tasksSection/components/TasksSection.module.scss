@@ -173,7 +173,8 @@
   stroke-width: 1.6;
 }
 
-.taskCard[data-status="locked"] .taskImage {
+.taskCard[data-status="locked"] .taskImage img,
+.taskCard[data-status="locked"] .taskImageFallback {
   filter: saturate(.25) brightness(1.06);
   opacity: .82;
 }

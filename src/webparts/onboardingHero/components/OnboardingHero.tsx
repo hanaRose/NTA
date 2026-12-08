@@ -217,6 +217,11 @@ const OnboardingHero: React.FC<IOnboardingHeroProps> = (props: IOnboardingHeroPr
               <span>היי {userName},</span>
             </div>
             <h1>היום יום {currentDay} מתוך {totalDays}</h1>
+            {props.isFrozen && (
+              <p className={styles.freezeNotice} role="status">
+                מסע הקליטה מוקפא כרגע. ניתן להמשיך לבצע משימות פתוחות.
+              </p>
+            )}
             <div className={styles.welcome}>
               <p>{welcomeParagraph1}</p>
               <p>{welcomeParagraph2.replace('{totalDays}', String(totalDays))}</p>

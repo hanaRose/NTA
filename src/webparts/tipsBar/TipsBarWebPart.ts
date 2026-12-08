@@ -14,6 +14,7 @@ import { IOnboardingTasksService } from '../../services/onboarding/IOnboardingTa
 import { IOnboardingTaskMetrics } from '../../services/onboarding/IOnboardingTaskMetrics';
 import { IOnboardingTaskMetricsService } from '../../services/onboarding/IOnboardingTaskMetricsService';
 import SharePointOnboardingTaskMetricsService from '../../services/onboarding/SharePointOnboardingTaskMetricsService';
+import { subscribeToIsraelMidnight } from '../../services/onboarding/onboardingIsraelDay';
 import {
   ONBOARDING_TASK_COMPLETIONS_CHANGED,
   notifyOnboardingTaskCompletionsChanged
@@ -39,6 +40,7 @@ export default class TipsBarWebPart extends BaseClientSideWebPart<Record<string,
   private _openTasksLoadError: string | undefined;
   private _isTipsBarDisposed: boolean = false;
   private _progressPromise: Promise<IOnboardingProgress> | undefined;
+  private _unsubscribeFromIsraelMidnight: (() => void) | undefined;
 
   protected async onInit(): Promise<void> {
     await super.onInit();
@@ -61,6 +63,7 @@ export default class TipsBarWebPart extends BaseClientSideWebPart<Record<string,
       ONBOARDING_TASK_COMPLETIONS_CHANGED,
       this._onTaskCompletionsChanged
     );
+    this._unsubscribeFromIsraelMidnight = subscribeToIsraelMidnight(this._onIsraelMidnight);
     this.loadTips().catch((error: unknown) => {
       console.error('Unexpected error while loading onboarding tips.', error);
     });
@@ -101,6 +104,7 @@ export default class TipsBarWebPart extends BaseClientSideWebPart<Record<string,
       ONBOARDING_TASK_COMPLETIONS_CHANGED,
       this._onTaskCompletionsChanged
     );
+    this._unsubscribeFromIsraelMidnight?.();
     ReactDom.unmountComponentAtNode(this.domElement);
   }
 
@@ -188,6 +192,14 @@ export default class TipsBarWebPart extends BaseClientSideWebPart<Record<string,
     this.loadOpenTasks().catch((error: unknown) => {
       console.error('Unexpected error while refreshing open onboarding tasks.', error);
     });
+  };
+
+  private _onIsraelMidnight = (): void => {
+    if (this._isTipsBarDisposed) {
+      return;
+    }
+    this._progressPromise = undefined;
+    this._onTaskCompletionsChanged();
   };
 
   private completeTask = async (task: IOnboardingTask): Promise<number> => {

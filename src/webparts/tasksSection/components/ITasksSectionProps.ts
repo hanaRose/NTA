@@ -2,6 +2,7 @@ import { IOnboardingTask } from '../../../services/onboarding/IOnboardingTask';
 
 export interface ITasksSectionProps {
   currentDay: number;
+  isFrozen: boolean;
   tasks: IOnboardingTask[];
   isLoading: boolean;
   loadError?: string;

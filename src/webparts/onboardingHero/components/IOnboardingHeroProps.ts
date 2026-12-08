@@ -15,6 +15,7 @@ export interface IOnboardingHeroProps {
   brandTitle: string;
   brandSubtitle: string;
   currentDay: number;
+  isFrozen: boolean;
   totalDays: number;
   isLoading: boolean;
   loadError?: string;

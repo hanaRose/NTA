@@ -33,6 +33,18 @@ body {
   border-radius: 0 0 50% 50% / 0 0 130px 130px;
 }
 
+.freezeNotice {
+  display: inline-block;
+  margin: 8px 0 0;
+  padding: 6px 12px;
+  border: 1px solid rgba(154, 92, 0, .28);
+  border-radius: 999px;
+  color: #714500;
+  background: #fff3d4;
+  font-size: 14px;
+  font-weight: 700;
+}
+
 .heroImage {
   position: relative;
   overflow: hidden;

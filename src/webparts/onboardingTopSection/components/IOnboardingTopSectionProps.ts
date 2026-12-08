@@ -20,6 +20,7 @@ export interface IOnboardingTopSectionProps {
   profilePhotoUrl?: string;
   userDepartment?: string;
   currentDay: number;
+  isFrozen: boolean;
   userName: string;
   taskMetrics?: IOnboardingTaskMetrics;
   isMetricsLoading: boolean;

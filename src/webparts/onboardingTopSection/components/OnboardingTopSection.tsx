@@ -160,8 +160,14 @@ const OnboardingTopSection: React.FC<IOnboardingTopSectionProps> = (props: IOnbo
       <div className={styles.mainContent}>
 
         <div className={styles.intro}>
-          <div className={styles.hello}><b>היי {userName},</b> 
-          <div>היום יום {currentDay} מתוך 100</div></div>
+          <div className={styles.hello}><b>היי {userName},</b>
+            <div>היום יום {currentDay} מתוך 100</div>
+            {props.isFrozen && (
+              <p className={styles.freezeNotice} role="status">
+                מסע הקליטה מוקפא כרגע. ספירת הימים נעצרה, אך ניתן להמשיך לבצע משימות פתוחות.
+              </p>
+            )}
+          </div>
           <p>ברוכה הבאה לנת״ע. החלום על רכבת קלה בתל אביב נולד ב-1925. ב-2023 נפתח הקו האדום, הקווים הירוק והסגול בבנייה, והמטרו בדרך. את מצטרפת בדיוק עכשיו, לדור שיבנה את ההמשך.</p>
           <p>גם המסע שלך מתחיל: 100 ימי קליטה בשישה אשכולות תוכן. בכל יום ייפתחו לך רק המשימות שמתאימות לשלב שלך, כך שתדעי תמיד איפה את ומה מחכה לך.</p>
         </div>
