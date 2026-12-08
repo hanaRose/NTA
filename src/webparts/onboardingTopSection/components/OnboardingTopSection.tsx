@@ -8,6 +8,7 @@ const IMMERSIVE_MODE_CLASS: string = 'nta-onboarding-immersive';
 
 const OnboardingTopSection: React.FC<IOnboardingTopSectionProps> = (props: IOnboardingTopSectionProps) => {
   const [selectedIndex, setSelectedIndex] = React.useState<number>(0);
+  const [hasInteracted, setHasInteracted] = React.useState<boolean>(false);
   const [failedPhotoUrl, setFailedPhotoUrl] = React.useState<string | undefined>();
   const [isImmersive, setIsImmersive] = React.useState<boolean>(true);
   const stations: IStoryStation[] = props.stations;
@@ -23,6 +24,10 @@ const OnboardingTopSection: React.FC<IOnboardingTopSectionProps> = (props: IOnbo
   const currentDay: number = readInteger(props.currentDay, 1, 1, 100);
   const userName: string = (props.userName || '').trim() || 'עובד/ת';
 
+  const selectStation = (index: number): void => {
+    setSelectedIndex(index);
+    setHasInteracted(true);
+  };
 
   React.useEffect(() => {
     const toggleDisplayModeOnShortcut = (event: KeyboardEvent): void => {
@@ -213,6 +218,7 @@ const OnboardingTopSection: React.FC<IOnboardingTopSectionProps> = (props: IOnbo
               <span
                 className={styles.activeMarker}
                 style={{ right: `${activePosition}%` }}
+                data-idle={!hasInteracted ? 'true' : undefined}
                 aria-hidden="true"
               >
                 <svg viewBox="0 0 24 14" aria-hidden="true">
@@ -227,7 +233,7 @@ const OnboardingTopSection: React.FC<IOnboardingTopSectionProps> = (props: IOnbo
                     type="button"
                     aria-label={`${station.year}: ${station.heading}`}
                     aria-pressed={index === activeIndex}
-                    onClick={() => setSelectedIndex(index)}
+                    onClick={() => selectStation(index)}
                   >
                     <span className={styles.stationDot} />
                   </button>
@@ -241,7 +247,7 @@ const OnboardingTopSection: React.FC<IOnboardingTopSectionProps> = (props: IOnbo
                   key={`${station.year}-label-${index}`}
                   type="button"
                   aria-pressed={index === activeIndex}
-                  onClick={() => setSelectedIndex(index)}
+                  onClick={() => selectStation(index)}
                 >
                   {station.year}
                 </button>

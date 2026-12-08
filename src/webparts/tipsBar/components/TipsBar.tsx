@@ -29,10 +29,10 @@ const CloseIcon: React.FC = () => (
   </svg>
 );
 
-const CalendarIcon: React.FC = () => (
+const ExternalLinkIcon: React.FC = () => (
   <svg viewBox="0 0 24 24" aria-hidden="true">
-    <rect x="3" y="5" width="18" height="16" rx="2" />
-    <path d="M7 3v4m10-4v4M3 10h18m-13 4h2m4 0h2m-8 3h2m4 0h2" />
+    <path d="M14 4h6v6m0-6-9 9" />
+    <path d="M18 13v5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h5" />
   </svg>
 );
 
@@ -55,6 +55,44 @@ const TimerIcon: React.FC = () => (
     <path d="M12 9v4l2.5 1.5M9 2h6M12 2v3" />
   </svg>
 );
+
+const PROGRESS_RING_CIRCUMFERENCE: number = 2 * Math.PI * 24;
+
+const ProgressRingTrack: React.FC<{ arcStyle: React.CSSProperties }> = (
+  props: { arcStyle: React.CSSProperties }
+) => (
+  <svg viewBox="0 0 52 52" aria-hidden="true">
+    <circle cx="26" cy="26" r="24" />
+    <circle cx="26" cy="26" r="24" style={props.arcStyle} />
+  </svg>
+);
+
+function getCompletedRingStyle(completed: number, total: number): React.CSSProperties {
+  const progress: number = total > 0
+    ? Math.max(0, Math.min(1, completed / total))
+    : 0;
+  return {
+    strokeDasharray: PROGRESS_RING_CIRCUMFERENCE,
+    strokeDashoffset: PROGRESS_RING_CIRCUMFERENCE * (1 - progress)
+  };
+}
+
+function getSegmentRingStyle(count: number): React.CSSProperties {
+  const segmentCount: number = Math.max(0, Math.floor(count));
+  if (segmentCount === 0) {
+    return {
+      strokeDasharray: `0 ${PROGRESS_RING_CIRCUMFERENCE}`,
+      strokeDashoffset: 0
+    };
+  }
+
+  const gap: number = Math.min(8, PROGRESS_RING_CIRCUMFERENCE / (segmentCount * 3));
+  const segmentLength: number = PROGRESS_RING_CIRCUMFERENCE / segmentCount - gap;
+  return {
+    strokeDasharray: `${segmentLength} ${gap}`,
+    strokeDashoffset: -gap / 2
+  };
+}
 
 interface ITaskDialogProps {
   isOpen: boolean;
@@ -197,6 +235,8 @@ const TipsBar: React.FC<ITipsBarProps> = (props: ITipsBarProps) => {
   const taskMetrics: IOnboardingTaskMetrics | undefined = props.taskMetrics;
   const isFeaturedRead: boolean = featuredTip !== undefined &&
     readTipIds.indexOf(featuredTip.id) >= 0;
+  const isActiveTipRead: boolean = activeTip !== undefined &&
+    readTipIds.indexOf(activeTip.id) >= 0;
   const listLabel: string = props.isLoading
     ? 'טוען טיפים'
     : (featuredTip
@@ -314,7 +354,7 @@ const TipsBar: React.FC<ITipsBarProps> = (props: ITipsBarProps) => {
       console.error('Could not record the onboarding tip read.', error);
       setTipReadError(message);
     } finally {
-      //isRecordingTipReadRef.current = false;
+      isRecordingTipReadRef.current = false;
       setIsRecordingTipRead(false);
     }
   };
@@ -326,9 +366,9 @@ const TipsBar: React.FC<ITipsBarProps> = (props: ITipsBarProps) => {
           <span className={styles.tipIcon} aria-hidden="true"><LightbulbIcon /></span>
           <div className={styles.tipText}>
             <div className={styles.tipLabel}>
-              <strong>{listLabel}</strong>
+              {listLabel}
               {featuredTip && <span>· {formatJourneyDay(featuredTip.day)}</span>}
-              {isFeaturedRead && <span className={styles.readLabel}>נקרא</span>}
+              {/* {isFeaturedRead && <span className={styles.readLabel}>נקרא</span>} */}
             </div>
             <div className={styles.tipTitle}>
               {featuredTip
@@ -365,25 +405,26 @@ const TipsBar: React.FC<ITipsBarProps> = (props: ITipsBarProps) => {
       <div className={styles.separator} />
       {taskMetrics && (
         <div className={styles.progressRows} role="group" aria-label="התקדמות במשימות">
-          <div
+          <a
+            href="#journeyMap"
             className={styles.progressRow}
-            role="group"
             aria-label={`${taskMetrics.completedTasks} מתוך ${taskMetrics.totalTasks} משימות הסתיימו`}
           >
             <span className={`${styles.progressRing} ${styles.completedRing}`} aria-hidden="true">
+              <ProgressRingTrack
+                arcStyle={getCompletedRingStyle(taskMetrics.completedTasks, taskMetrics.totalTasks)}
+              />
               <CheckIcon />
             </span>
-            
-            <a href="#journeyMap">
-              <div className={styles.metricText}>
-                <div className={styles.metricCountLine}>
-                  <strong>{taskMetrics.completedTasks}</strong>
-                  <span>מתוך {taskMetrics.totalTasks}</span>
-                </div>
-                <span>משימות הסתיימו</span>
+
+            <div className={styles.metricText}>
+              <div className={styles.metricCountLine}>
+                <strong>{taskMetrics.completedTasks}</strong>
+                <span>מתוך {taskMetrics.totalTasks}</span>
               </div>
-            </a>
-          </div>
+              <span>משימות הסתיימו</span>
+            </div>
+          </a>
 
           <button
             type="button"
@@ -397,6 +438,7 @@ const TipsBar: React.FC<ITipsBarProps> = (props: ITipsBarProps) => {
             aria-label={`הצגת ${taskMetrics.openTaskCount} משימות פתוחות`}
           >
             <span className={`${styles.progressRing} ${styles.openRing}`} aria-hidden="true">
+              <ProgressRingTrack arcStyle={getSegmentRingStyle(taskMetrics.openTaskCount)} />
               <ClipboardIcon />
             </span>
             <div className={styles.metricText}>
@@ -416,6 +458,7 @@ const TipsBar: React.FC<ITipsBarProps> = (props: ITipsBarProps) => {
             aria-label={`הצגת ${taskMetrics.overdueTaskCount} משימות באיחור`}
           >
             <span className={`${styles.progressRing} ${styles.overdueRing}`} aria-hidden="true">
+              <ProgressRingTrack arcStyle={getSegmentRingStyle(taskMetrics.overdueTaskCount)} />
               <TimerIcon />
             </span>
             <div className={styles.metricText}>
@@ -483,13 +526,13 @@ const TipsBar: React.FC<ITipsBarProps> = (props: ITipsBarProps) => {
                         className={index === 0 ? styles.featuredTipItem : ''}
                       >
                         <span
-                          className={`${styles.listIcon} ${index === 0 ? styles.featuredListIcon : ''}`}
+                          className={`${styles.listIcon}`}
                           aria-hidden="true"
                         >
                           <LightbulbIcon />
                         </span>
                         <span className={styles.listText}>
-                          <strong>{tip.title}</strong>
+                          <b>{tip.title}</b>
                           <span>
                             {formatJourneyDay(tip.day)} · {tip.category} ·
                             {' '}{readTipIds.indexOf(tip.id) >= 0 ? 'נקרא' : 'עוד לא נקרא'}
@@ -497,7 +540,7 @@ const TipsBar: React.FC<ITipsBarProps> = (props: ITipsBarProps) => {
                         </span>
                         <button
                           type="button"
-                          className={`${styles.listReadButton} ${index === 0 ? styles.featuredListReadButton : ''}`}
+                          className={`${styles.listReadButton}`}
                           onClick={() => openTip(tip)}
                         >
                           לקריאה
@@ -547,7 +590,7 @@ const TipsBar: React.FC<ITipsBarProps> = (props: ITipsBarProps) => {
         activeTip && ReactDom.createPortal(
           <div className={styles.backdrop} dir="rtl" onClick={() => setActiveTip(undefined)}>
             <section
-              className={styles.dialog}
+              className={`${styles.dialog} ${activeTip.showQr ? styles.qrTipDialog : ''}`}
               role="dialog"
               aria-modal="true"
               aria-label={activeTip.title}
@@ -563,11 +606,12 @@ const TipsBar: React.FC<ITipsBarProps> = (props: ITipsBarProps) => {
                   <CloseIcon />
                 </button>
                 <div className={styles.dialogHeaderContent}>
+                  <span className={styles.dialogTipIcon} aria-hidden="true"><LightbulbIcon /></span>
+
                   <div className={styles.dialogTipMeta}>
-                    <span className={styles.dialogTipIcon} aria-hidden="true"><LightbulbIcon /></span>
                     <span>טיפ · {formatJourneyDay(activeTip.day)} · {activeTip.category}</span>
+                    <h2 className={styles.dialogTipTitle}>{activeTip.title}</h2>
                   </div>
-                  <h2 className={styles.dialogTipTitle}>{activeTip.title}</h2>
                 </div>
               </div>
               <div className={styles.tipDialogBody}>
@@ -590,7 +634,7 @@ const TipsBar: React.FC<ITipsBarProps> = (props: ITipsBarProps) => {
                       <span>הקוד פותח את הקישור ישירות בנייד.</span>
                       {activeTip.link && (
                         <a className={styles.tipLink} href={activeTip.link} target="_blank" rel="noopener noreferrer">
-                          <CalendarIcon />
+                          <ExternalLinkIcon />
                           {activeTip.linkLabel || 'לפתיחת הקישור'}
                         </a>
                       )}
@@ -598,7 +642,7 @@ const TipsBar: React.FC<ITipsBarProps> = (props: ITipsBarProps) => {
                   </div>
                 ) : activeTip.link ? (
                   <a className={styles.tipLink} href={activeTip.link} target="_blank" rel="noopener noreferrer">
-                    <CalendarIcon />
+                    <ExternalLinkIcon />
                     {activeTip.linkLabel || 'לפתיחת הקישור'}
                   </a>
                 ) : null}
@@ -608,7 +652,7 @@ const TipsBar: React.FC<ITipsBarProps> = (props: ITipsBarProps) => {
                   </p>
                 )}
                 <div className={styles.dialogFooter}>
-                  {!isFeaturedRead && (
+                  {!isActiveTipRead && (
                     <button
                       type="button"
                       className={styles.ackButton}

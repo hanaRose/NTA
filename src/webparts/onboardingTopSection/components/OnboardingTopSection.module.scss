@@ -30,7 +30,9 @@ body {
   color: #17284f;
   background: #f4f5f7;
   font-family: "Open Sans", sans-serif !important;
-  border-radius: 0 0 50% 50% / 0 0 130px 130px;
+  border-radius: 0 0 50% 50% / 0 0 70px 70px;
+  margin-right: -30px;
+  margin-left: -30px;
 }
 
 .freezeNotice {
@@ -71,14 +73,23 @@ body {
 }
 
 .heroImage {
+  // position: relative;
+  // overflow: hidden;
+  // background: linear-gradient(135deg, #c9d8e6 0%, #f5d6a4 48%, #b98d62 100%);
+  // border-radius: 0 0 50% 50% / 0 0 12% 12%;
+  // height: calc(100vw / 1.916) !important;
+  // min-height: 560px !important;
+  // max-height: 820px;
   position: relative;
-  overflow: hidden;
-  background: linear-gradient(135deg, #c9d8e6 0%, #f5d6a4 48%, #b98d62 100%);
-  border-radius: 0 0 50% 50% / 0 0 12% 12%;
-  height: calc(100vw / 1.916) !important;
-  min-height: 560px !important;
-  max-height: 820px;
+  margin: 0 calc(50% - 50vw);
+  height: min(720px, 84vh);
+  min-height: 600px;
+  // background: url(img/pano/pano.webp) 100% 100% / auto 100% no-repeat;
   clip-path: ellipse(80% 100% at 50% 0);
+  background-size: cover !important;
+  background-position: 50% 100% !important;
+  height: calc(100vw / 1.916) !important;
+  max-height: 820px;
 }
 
 :global(html.nta-onboarding-immersive #SuiteNavWrapper),
@@ -310,7 +321,7 @@ body {
 
 @media (min-width: 761px) {
   .pageTitle {
-    margin-top: -46px;
+    margin-top: -20px;
   }
 }
 
@@ -337,8 +348,8 @@ body {
   grid-area: story;
   width: 100%;
   max-width: 520px;
-  margin: 50px auto;
-  padding: 0 0 40px;
+  margin: 52px auto 0;
+  padding: 0;
   text-align: center;
   direction: rtl;
 }
@@ -370,6 +381,7 @@ body {
   right: 0;
   left: 0;
   height: 6px;
+  margin-top: -3px;
   border-radius: 3px;
   background: rgba(15, 30, 65, 0.14);
 }
@@ -379,6 +391,7 @@ body {
   top: 26px;
   right: 0;
   height: 6px;
+  margin-top: -3px;
   border-radius: 3px;
   background: linear-gradient(to left, rgba(250, 175, 50, 0.35), #faaf32);
   pointer-events: none;
@@ -401,7 +414,10 @@ body {
   box-shadow: 0 0 0 7px rgba(250, 175, 50, 0.18), 0 6px 16px rgba(15, 30, 65, 0.24);
   color: #0f1e41;
   pointer-events: none;
-  transition: right 3000ms cubic-bezier(0.2, 0.8, 0.2, 1), transform 3000ms ease;
+  transition:
+    right 3000ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    transform 300ms ease,
+    box-shadow 300ms ease;
 }
 
 .activeMarker::before {
@@ -422,6 +438,39 @@ body {
   stroke-linecap: round;
   stroke-linejoin: round;
   stroke-width: 1.6;
+}
+
+.activeMarker[data-idle="true"] svg {
+  animation: markerNudge 2.6s 1.5s infinite;
+}
+
+.rail:hover .activeMarker {
+  transform: translate(50%, -50%) scale(1.08);
+  box-shadow: 0 0 0 10px rgba(250, 175, 50, 0.22), 0 8px 20px rgba(15, 30, 65, 0.3);
+}
+
+.rail:active .activeMarker {
+  transform: translate(50%, -50%) scale(0.96);
+}
+
+@keyframes markerNudge {
+  0%,
+  55%,
+  100% {
+    transform: none;
+  }
+
+  65% {
+    transform: translateX(-4px);
+  }
+
+  75% {
+    transform: translateX(4px);
+  }
+
+  85% {
+    transform: none;
+  }
 }
 
 @keyframes markerPulse {
@@ -463,7 +512,7 @@ body {
 .stationDot {
   width: 12px;
   height: 12px;
-  margin-top: 22px;
+  margin-top: 20px;
   border-radius: 50%;
   background: #0f1e41;
   box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.45);
@@ -593,11 +642,11 @@ body {
 }
 
 .intro p {
-  margin-top: 10px;
-  font-size: 16px;
-  line-height: 1.5;
+  margin: 10px 0 0;
+  font-size: 18px;
+  line-height: 1.55;
   color: #3e4b66;
-  max-width: 35em;
+  max-width: none;
   text-wrap: pretty;
 }
 
@@ -607,24 +656,75 @@ body {
   line-height: 1.3;
 }
 
+.hello>b {
+  display: block;
+}
+
 .hello span {
+  display: block;
+  margin-top: 2px;
+  font-size: 22px;
   font-weight: 300;
+}
+
+.hello>div:not(.completionNotice) {
+  margin-top: 2px;
+  font-size: 22px;
+  font-weight: 300;
+}
+
+.hello .freezeNotice {
+  font-size: 14px;
 }
 
 .mainContent {
   box-sizing: border-box;
   position: relative;
   z-index: 2;
-  display: flex;
+  display: grid;
   width: 100%;
   max-width: 1400px;
-  grid-template-areas: "tips story intro";
-  grid-template-columns: minmax(220px, 250px) minmax(0, 1fr) minmax(260px, 320px);
+  grid-template-areas: "intro story tips";
+  grid-template-columns: 320px minmax(0, 1fr) 250px;
   align-items: start;
-  gap: 44px;
+  gap: 40px;
   margin: -40px auto 0;
   padding: 30px 40px 40px;
   direction: rtl;
+}
+
+@media (min-width: 1101px) {
+  .mainContent {
+    grid-template-columns: 420px minmax(0, 1fr) 250px;
+  }
+}
+
+@media (max-width: 1100px) {
+  .mainContent {
+    grid-template-areas:
+      "story story"
+      "intro tips";
+    grid-template-columns: minmax(0, 1fr) 250px;
+    column-gap: 36px;
+    row-gap: 20px;
+  }
+
+  .storyContent {
+    max-width: 720px;
+    margin: 0 auto;
+  }
+
+  .intro {
+    max-width: 640px;
+    justify-self: center;
+    padding-top: 30px;
+    text-align: center;
+  }
+
+  .intro p {
+    margin-right: auto;
+    margin-left: auto;
+  }
 }
 
 @media (max-width: 760px) {
@@ -641,7 +741,7 @@ body {
 
   .storyContent {
     max-width: 520px;
-    padding-bottom: 20px;
+    margin: 0 auto;
   }
 
   .storyTitle {
@@ -666,6 +766,7 @@ body {
     max-width: 520px;
     justify-self: center;
     padding: 0;
+    text-align: right;
   }
 
   .tips {
@@ -761,7 +862,6 @@ body {
 
   .storyContent {
     width: 100%;
-    padding-bottom: 36px;
   }
 
   .storyTitle {
