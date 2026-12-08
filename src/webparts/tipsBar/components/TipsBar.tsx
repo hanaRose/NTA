@@ -332,31 +332,35 @@ const TipsBar: React.FC<ITipsBarProps> = (props: ITipsBarProps) => {
       return;
     }
 
+    const tipToRead: IOnboardingTip = activeTip;
     isRecordingTipReadRef.current = true;
     setIsRecordingTipRead(true);
     setTipReadError(undefined);
-    try {
-      await props.onTipRead(activeTip);
-      setReadTipIds((currentIds: number[]) =>
-        currentIds.indexOf(activeTip.id) < 0 ? currentIds.concat(activeTip.id) : currentIds
-      );
-      if (unreadTipQueue.length > 0) {
-        const nextQueue: IOnboardingTip[] = unreadTipQueue.filter(
-          (tip: IOnboardingTip) => tip.id !== activeTip.id
+    await Promise.resolve()
+      .then(() => props.onTipRead(tipToRead))
+      .then(() => {
+        setReadTipIds((currentIds: number[]) =>
+          currentIds.indexOf(tipToRead.id) < 0 ? currentIds.concat(tipToRead.id) : currentIds
         );
-        setUnreadTipQueue(nextQueue);
-        setActiveTip(nextQueue[0]);
-      } else {
-        setActiveTip(undefined);
-      }
-    } catch (error) {
-      const message: string = error instanceof Error ? error.message : String(error);
-      console.error('Could not record the onboarding tip read.', error);
-      setTipReadError(message);
-    } finally {
-      isRecordingTipReadRef.current = false;
-      setIsRecordingTipRead(false);
-    }
+        if (unreadTipQueue.length > 0) {
+          const nextQueue: IOnboardingTip[] = unreadTipQueue.filter(
+            (tip: IOnboardingTip) => tip.id !== tipToRead.id
+          );
+          setUnreadTipQueue(nextQueue);
+          setActiveTip(nextQueue[0]);
+        } else {
+          setActiveTip(undefined);
+        }
+      })
+      .catch((error: unknown) => {
+        const message: string = error instanceof Error ? error.message : String(error);
+        console.error('Could not record the onboarding tip read.', error);
+        setTipReadError(message);
+      })
+      .then(() => {
+        isRecordingTipReadRef.current = false;
+        setIsRecordingTipRead(false);
+      });
   };
 
   return (
