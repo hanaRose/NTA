@@ -30,10 +30,10 @@ interface IMilestoneGroup {
   milestones: IMilestone[];
 }
 
-const MAP_WIDTH: number = 1050;
-const AXIS_RIGHT: number = 690;
-const AXIS_LEFT: number = 40;
-const FIRST_ROW_Y: number = 132;
+// The wide mockup has a 360-unit label column within a 1150-unit drawing area.
+const WIDE_MAP = { width: 1150, right: 790, left: 0, firstRowY: 114, axisY: 30 };
+const COMPACT_MAP = { width: 1050, right: 690, left: 40, firstRowY: 132, axisY: 48 };
+type MapLayout = typeof WIDE_MAP;
 const ROW_GAP: number = 98;
 
 function readDay(value: number): number {
@@ -43,9 +43,9 @@ function readDay(value: number): number {
     : 1;
 }
 
-function getX(day: number): number {
+function getX(day: number, layout: MapLayout): number {
   const clampedDay: number = Math.max(0, Math.min(100, day));
-  return AXIS_RIGHT - (AXIS_RIGHT - AXIS_LEFT) * clampedDay / 100;
+  return layout.right - (layout.right - layout.left) * clampedDay / 100;
 }
 
 function getStatus(milestone: IMilestone, currentDay: number): MilestoneStatus {
@@ -74,7 +74,7 @@ function getStatusLabel(status: MilestoneStatus): string {
   }
 }
 
-function getGroups(station: IStation): IMilestoneGroup[] {
+function getGroups(station: IStation, layout: MapLayout): IMilestoneGroup[] {
   const groups: IMilestoneGroup[] = [];
   const visibleMilestones: IMilestone[] = station.milestones
     .filter((milestone: IMilestone) =>
@@ -82,7 +82,7 @@ function getGroups(station: IStation): IMilestoneGroup[] {
     )
     .sort((a: IMilestone, b: IMilestone) => a.day - b.day || a.id - b.id);
   visibleMilestones.forEach((milestone: IMilestone) => {
-    const x: number = getX(milestone.day);
+    const x: number = getX(milestone.day, layout);
     const previousGroup: IMilestoneGroup | undefined = groups[groups.length - 1];
     if (previousGroup && previousGroup.day === milestone.day) {
       previousGroup.milestones.push(milestone);
@@ -115,7 +115,7 @@ function mixColors(foreground: string, background: string, weight: number): stri
 }
 
 function getTintColor(color: string): string {
-  return mixColors(color, '#ffffff', 0.15);
+  return `color-mix(in srgb, ${color} 15%, white)`;
 }
 
 function getCountColor(color: string): string {
@@ -149,6 +149,15 @@ function getPieSeparator(index: number, count: number): { x: number; y: number }
     y: 20 * Math.sin(angle * Math.PI / 180)
   };
 }
+
+const laneColors = new Map<string, string>([
+  ['תחנת מוצא', '#E2412F'],
+  ['מרכז בקרה', '#8E4FD0'],
+  ['תנאי הנסיעה', '#4FA83D'],
+  ['חוקי הדרך', '#FAAF32'],
+  ['מרכז לוגיסטי', '#F07A22'],
+  ['המסלול האישי', '#2D7DC3']
+]);
 
 function toStations(
   streaks: IJourneyStreak[],
@@ -184,7 +193,7 @@ function toStations(
       id: streak.id,
       name: streak.title,
       description: streak.subTitle,
-      color: streak.color,
+      color: laneColors.get(streak.title.trim()) || streak.color,
       iconUrl: streak.journyIcon,
       totalTasks: progress ? progress.totalTasks : 0,
       completedTasks: progress ? progress.completedTasks : 0,
@@ -195,56 +204,50 @@ function toStations(
 
 const Legend: React.FC = () => (
   <div className={styles.legend} aria-label="מקרא">
-    <span>
-      <svg viewBox="0 0 16 16" aria-hidden="true">
-        <circle cx="8" cy="8" r="5" fill="#0F1E41" />
-        {/* <path d="m5.2 8.2 1.9 1.9 3.8-4" /> */}
-      </svg>
-      הסתיימה
-    </span>
-    <span className={styles.statusToday}>
-      <svg viewBox="0 0 16 16" aria-hidden="true">
-        <circle cx="8" cy="8" r="5.5" />
-      </svg>
-      פתוחה היום
-    </span>
-    <span>
-      <svg viewBox="0 0 16 16" aria-hidden="true">
-        <circle cx="8" cy="8" r="6.5" fill="#0F1E41" />
-        <path d="M8 4.8v3.8" />
-        <circle cx="8" cy="11.1" r="1" fill="#fff" stroke="none" />
-      </svg>
-      באיחור
-    </span>
-    <span>
-      <svg viewBox="0 0 34 12" aria-hidden="true">
-        <circle cx="28.5" cy="6" r="5" />
-      </svg>
-      נעולה, תיפתח במועדה
-    </span>
-    <span>
-      <i className={styles.multiLegendDot} aria-hidden="true" />
-      כמה משימות באותה תחנה
-    </span>
+    <span><i className={styles.legendDone} aria-hidden="true" />הסתיימה</span>
+    <span><i className={styles.legendOpen} aria-hidden="true" />פתוחה היום</span>
+    <span><i className={styles.legendLate} aria-hidden="true" />באיחור</span>
+    <span><i className={styles.legendLocked} aria-hidden="true" />נעולה, תיפתח במועדה</span>
+    <span><i className={styles.multiLegendDot} aria-hidden="true" />כמה משימות באותה תחנה</span>
   </div>
 );
 
 const TrainIcon: React.FC = () => (
-  <svg className={styles.trainIcon} viewBox="-32 -31 64 35" aria-hidden="true">
-    <path d="M-20 -23H24Q30 -23 30 -17V-5Q30 -1 26 -1H-27Q-31 -1 -30.4 -4.5L-27 -17Q-25.5 -23 -20 -23Z" fill="#fff" />
-    <path d="M-21 -19h8v7h-8zM-10 -19h8v7h-8zM1 -19h8v7h-8zM12 -19h8v7h-8zM-27.5 -10.5L-25 -18.5H-23V-10.5Z" fill="#232A5C" />
-    <rect x="-29.5" y="-8.5" width="59" height="3" fill="#F2B33D" />
-    <path d="M-2 -23L-6 -30H6" fill="none" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" />
+  <svg className={styles.trainIcon} viewBox="0 0 24 24" fill="none" stroke="currentColor"
+    strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <rect x="4.5" y="4.5" width="15" height="13.5" rx="2.5" />
+    <path d="M4.5 11h15M9 2.5h6M8.5 18l-2 3.5M15.5 18l2 3.5" />
+    <circle cx="8.5" cy="14.5" r=".6" fill="currentColor" />
+    <circle cx="15.5" cy="14.5" r=".6" fill="currentColor" />
   </svg>
 );
 
 const JourneyMap: React.FC<IJourneyMapProps> = (props: IJourneyMapProps) => {
   const [hoveredMilestoneId, setHoveredMilestoneId] = React.useState<string | undefined>();
+  React.useEffect(() => {
+    if (!hoveredMilestoneId) return;
+    const dismiss = (event: KeyboardEvent): void => {
+      if (event.key === 'Escape') setHoveredMilestoneId(undefined);
+    };
+    document.addEventListener('keydown', dismiss);
+    return () => document.removeEventListener('keydown', dismiss);
+  }, [hoveredMilestoneId]);
+
+  const [widthQuery] = React.useState(() => window.matchMedia('(min-width: 1101px)'));
+  const [wide, setWide] = React.useState(widthQuery.matches);
+  React.useEffect(() => {
+    const update = (): void => setWide(widthQuery.matches);
+    widthQuery.addEventListener('change', update);
+    update();
+    return () => widthQuery.removeEventListener('change', update);
+  }, [widthQuery]);
+  const layout = wide ? WIDE_MAP : COMPACT_MAP;
   const currentDay: number = readDay(props.currentDay);
-  const currentX: number = getX(currentDay);
-  const stations: IStation[] = toStations(props.streaks, props.clusterProgress);
-  const mapHeight: number = FIRST_ROW_Y + Math.max(0, stations.length - 1) * ROW_GAP + 44;
-  const todayPosition: string = `${(MAP_WIDTH - currentX) / MAP_WIDTH * 100}%`;
+  const currentX: number = getX(currentDay, layout);
+  // The map reads the configured lanes from highest to lowest DisplayOrder.
+  const stations: IStation[] = toStations(props.streaks, props.clusterProgress).reverse();
+  const mapHeight: number = layout.firstRowY + Math.max(0, stations.length - 1) * ROW_GAP + 44;
+  const todayPosition: string = `${(layout.width - currentX) / layout.width * 100}%`;
 
   return (
     <section
@@ -253,6 +256,7 @@ const JourneyMap: React.FC<IJourneyMapProps> = (props: IJourneyMapProps) => {
       dir="rtl"
       aria-label="מפת מסע הקליטה"
       data-nta-rail="map"
+      data-nta-map-revision="5"
     >
       <header className={styles.header}>
         <div className={styles.heading}>
@@ -273,7 +277,7 @@ const JourneyMap: React.FC<IJourneyMapProps> = (props: IJourneyMapProps) => {
           <div className={styles.mapScroll}>
             <div className={styles.mapHost} style={{ width: '100%', height: mapHeight }}>
               {stations.map((station: IStation, index: number) => {
-                const y: number = FIRST_ROW_Y + index * ROW_GAP;
+                const y: number = layout.firstRowY + index * ROW_GAP;
                 return (
                   <div
                     aria-hidden="true"
@@ -287,7 +291,7 @@ const JourneyMap: React.FC<IJourneyMapProps> = (props: IJourneyMapProps) => {
                 className={styles.mapSvg}
                 width="100%"
                 height={mapHeight}
-                viewBox={`0 0 ${MAP_WIDTH} ${mapHeight}`}
+                viewBox={`0 0 ${layout.width} ${mapHeight}`}
                 preserveAspectRatio="none"
                 role="img"
                 aria-labelledby="journey-map-title journey-map-description"
@@ -296,18 +300,19 @@ const JourneyMap: React.FC<IJourneyMapProps> = (props: IJourneyMapProps) => {
                 <desc id="journey-map-description">
                   {stations.length} מסלולים לאורך מאה ימי קליטה. היום הנוכחי הוא יום {currentDay}.
                 </desc>
-                <path d={`M${AXIS_RIGHT} 48H${AXIS_LEFT}`} className={styles.axisLine} />
-                <path d={`M${AXIS_RIGHT} 48H${currentX}`} className={styles.axisProgress} />
-                <circle cx={AXIS_RIGHT} cy="48" r="6.5" className={styles.axisEnd} />
-                <circle cx={AXIS_LEFT} cy="48" r="6.5" className={styles.axisStart} />
                 <path
-                  d={`M${currentX} 62V${mapHeight}`}
+                  d={`M${currentX} ${wide ? -36 : layout.axisY + 14}V${wide ? mapHeight + 34 : mapHeight}`}
                   className={styles.currentGuide}
                 />
+                <path d={`M${layout.right} ${layout.axisY}H${layout.left}`} className={styles.axisLine} />
+                <path d={`M${layout.right} ${layout.axisY}H${currentX}`} className={styles.axisProgress} />
+                <circle cx={layout.right} cy={layout.axisY} r="6.5" className={styles.axisEnd} />
+                <circle cx={layout.left} cy={layout.axisY} r="6.5" className={styles.axisStart} />
+
 
                 {stations.map((station: IStation, index: number) => {
-                  const y: number = FIRST_ROW_Y + index * ROW_GAP;
-                  const groups: IMilestoneGroup[] = getGroups(station);
+                  const y: number = layout.firstRowY + index * ROW_GAP;
+                  const groups: IMilestoneGroup[] = getGroups(station, layout);
                   const firstX: number = groups.length ? groups[0].x : 0;
                   const lastX: number = groups.length ? groups[groups.length - 1].x : 0;
 
@@ -342,7 +347,12 @@ const JourneyMap: React.FC<IJourneyMapProps> = (props: IJourneyMapProps) => {
                           : `${group.milestones.length} משימות בתחנה`;
 
                         return (
-                          <g key={`${station.id}-${groupIndex}`} aria-label={`${station.name}, ${label}`}>
+                          <g
+                            key={`${station.id}-${groupIndex}`}
+                            aria-label={`${station.name}, ${label}`}
+                            className={hoveredMilestoneId === `milestone-tooltip-${station.id}-${group.day}`
+                              ? styles.markerActive : undefined}
+                          >
                             <title>{`${station.name} · ${label}`}</title>
                             {group.milestones.length > 1 && (
                               <g transform={`translate(${group.x} ${y})`} className={styles.multiMarker}>
@@ -387,14 +397,14 @@ const JourneyMap: React.FC<IJourneyMapProps> = (props: IJourneyMapProps) => {
                                 <circle
                                   cx={group.x}
                                   cy={y}
-                                  r="20"
+                                  r="23"
                                   className={styles.openHalo}
                                   style={{ fill: station.color }}
                                 />
                                 <circle
                                   cx={group.x}
                                   cy={y}
-                                  r="12"
+                                  r="13.5"
                                   className={styles.openNode}
                                   style={{ stroke: station.color }}
                                 />
@@ -405,14 +415,13 @@ const JourneyMap: React.FC<IJourneyMapProps> = (props: IJourneyMapProps) => {
                                 <circle
                                   cx={group.x}
                                   cy={y}
-                                  r="15"
-                                  className={styles.lateHalo}
+                                  r="18"
                                   style={{ fill: station.color }}
                                 />
                                 <circle
                                   cx={group.x}
                                   cy={y}
-                                  r="12"
+                                  r="14.5"
                                   className={styles.lateNode}
                                   style={{ fill: station.color }}
                                 />
@@ -427,9 +436,9 @@ const JourneyMap: React.FC<IJourneyMapProps> = (props: IJourneyMapProps) => {
                               <circle
                                 cx={group.x}
                                 cy={y}
-                                r="12"
+                                r="9.5"
                                 className={styles.lockedNode}
-                                style={{ stroke: station.color }}
+                                style={{ stroke: `color-mix(in srgb, ${station.color} 45%, white)` }}
                               />
                             )}
                           </g>
@@ -440,33 +449,34 @@ const JourneyMap: React.FC<IJourneyMapProps> = (props: IJourneyMapProps) => {
                 })}
               </svg>
 
-              <div className={styles.axisLabel} style={{ right: `${(MAP_WIDTH - AXIS_RIGHT) / MAP_WIDTH * 100}%` }}>טרום קליטה</div>
-              <div className={styles.axisLabel} style={{ right: `${(MAP_WIDTH - AXIS_LEFT) / MAP_WIDTH * 100}%` }}>יום 100</div>
+              <div className={styles.axisLabel} style={{ right: `${(layout.width - layout.right) / layout.width * 100}%` }}>טרום קליטה</div>
+              <div className={styles.axisLabel} style={wide ? { left: 0 } : { right: `${(layout.width - layout.left) / layout.width * 100}%` }}>יום 100</div>
               <div className={styles.todayTag} style={{ right: todayPosition }}>
                 <TrainIcon />
                 <span>את כאן · יום {currentDay}</span>
               </div>
 
               {stations.map((station: IStation, index: number) => {
-                const y: number = FIRST_ROW_Y + index * ROW_GAP;
-                return getGroups(station).map((group: IMilestoneGroup) => {
+                const y: number = layout.firstRowY + index * ROW_GAP;
+                return getGroups(station, layout).map((group: IMilestoneGroup) => {
                   const tooltipId: string = `milestone-tooltip-${station.id}-${group.day}`;
                   const isHovered: boolean = hoveredMilestoneId === tooltipId;
                   const tooltipClasses: string[] = [styles.milestoneTooltip];
-                  if (index === 0) {
+                  if (!wide && index === 0) {
                     tooltipClasses.push(styles.milestoneTooltipBelow);
                   }
                   if (group.x < 170) {
                     tooltipClasses.push(styles.milestoneTooltipNearLeft);
-                  } else if (group.x > MAP_WIDTH - 170) {
+                  } else if (group.x > layout.width - 170) {
                     tooltipClasses.push(styles.milestoneTooltipNearRight);
                   }
                   return (
                     <div
                       key={tooltipId}
+                      data-marker={group.milestones.length > 1 ? 'group' : getStatus(group.milestones[0], currentDay)}
                       className={`${styles.milestoneTrigger} ${isHovered ? styles.milestoneTriggerActive : ''}`}
                       style={{
-                        left: `${group.x / MAP_WIDTH * 100}%`,
+                        left: `${group.x / layout.width * 100}%`,
                         top: y
                       }}
                       tabIndex={0}
@@ -505,7 +515,7 @@ const JourneyMap: React.FC<IJourneyMapProps> = (props: IJourneyMapProps) => {
                                   <span
                                     className={styles.stationTaskStatus}
                                     data-status={status}
-                                    style={{ backgroundColor: station.color }}
+                                    style={{ color: station.color }}
                                     aria-hidden="true"
                                   />
                                   <span className={styles.stationTaskTitle}>{milestone.title}</span>
@@ -524,12 +534,12 @@ const JourneyMap: React.FC<IJourneyMapProps> = (props: IJourneyMapProps) => {
               })}
 
               {stations.map((station: IStation, index: number) => {
-                const y: number = FIRST_ROW_Y + index * ROW_GAP;
+                const y: number = layout.firstRowY + index * ROW_GAP;
                 return (
                   <div className={styles.lane} style={{ top: y - 44 }} key={station.id}>
                     <div
                       className={styles.laneIcon}
-                      style={{ borderColor: station.color }}
+                      style={{ borderColor: station.color, boxShadow: `0 8px 18px -10px ${station.color}` }}
                     >
                       {station.iconUrl && <img src={station.iconUrl} alt="" />}
                     </div>
