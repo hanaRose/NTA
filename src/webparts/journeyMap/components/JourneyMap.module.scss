@@ -10,34 +10,6 @@
   line-height: 1.6;
 }
 
-.mk{width:24px;height:24px;display:grid;place-items:center;flex:none;font-style:normal}
-.dot{position:relative;display:inline-block;width:10px;height:10px;border-radius:50%;flex:none;font-style:normal}
-.dot.done{background:var(--ink)}
-.dot.open{width:13px;height:13px;border:2px solid var(--ink)}
-.dot.late{background:var(--late)}
-
-
-.statusToday {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-
-  svg {
-    width: 16px;
-    height: 16px;
-    flex-shrink: 0;
-    
-
-    circle {
-      fill: #fff;
-      stroke: #142344;
-      stroke-width: 4;
-      paint-order: stroke fill;
-      filter: drop-shadow(0 0 2px #c5cbd5);
-    }
-  }
-}
-
 .header {
   margin-bottom: 0;
 }
@@ -77,71 +49,57 @@
 .legend span {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 0;
   line-height: 24px;
   white-space: nowrap;
 }
 
-.legend svg {
-  width: 24px;
-  height: 24px;
-  flex: 0 0 auto;
+.legend span > i {
+  box-sizing: border-box;
+  flex-shrink: 0;
+  border-radius: 50%;
+  margin-inline-start: calc((24px - var(--dot-size)) / 2);
+  margin-inline-end: calc(8px + (24px - var(--dot-size)) / 2);
+  width: var(--dot-size);
+  height: var(--dot-size);
 }
 
-.legend svg path {
-  fill: none;
-  stroke: #0f1e41;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  stroke-width: 1.7;
+.legendDone {
+  --dot-size: 14px;
+  background: #0f1e41;
 }
 
-.legend span:first-child path {
-  stroke: #fff;
+.legendOpen {
+  --dot-size: 22px;
+  background: white;
+  border: 6px solid #0f1e41;
+  box-shadow: 0 0 0 4px rgba(15, 30, 65, .14);
 }
 
-.legend span:nth-child(2) circle {
-  fill: #fff;
-  stroke: #0f1e41;
-  stroke-width: 4;
+.legendLate {
+  --dot-size: 20px;
+  display: grid;
+  place-items: center;
+  background: #0f1e41;
+  color: white;
+  font: inherit;
 }
 
-.legend span:nth-child(3) path {
-  stroke: #fff;
-  stroke-width: 2;
+.legendLate::after {
+  content: "!";
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1;
 }
 
-.legend span:nth-child(4) svg {
-  width: 34px;
-}
-
-.legend span:nth-child(4) path {
-  stroke: #0f1e41;
-  stroke-dasharray: 4 4;
-  stroke-opacity: .55;
-  stroke-width: 2;
-}
-
-.legend span:nth-child(4) circle {
-  fill: #fff;
-  stroke: #b9c3d3;
-  stroke-width: 2;
+.legendLocked {
+  --dot-size: 13px;
+  border: 2px solid #b9c3d3;
 }
 
 .multiLegendDot {
-  width: 22px;
-  height: 22px;
-  flex: 0 0 22px;
-  border-radius: 50%;
-  background: conic-gradient(
-    #fff 0 2deg,
-    #8e99ae 2deg 118deg,
-    #fff 118deg 122deg,
-    #0f1e41 122deg 238deg,
-    #fff 238deg 242deg,
-    #5b6782 242deg 358deg,
-    #fff 358deg
-  );
+  --dot-size: 22px;
+  background: conic-gradient(white 0 2deg, #8e99ae 2deg 178deg, white 178deg 182deg, #0f1e41 182deg 358deg, white 358deg);
   -webkit-mask: radial-gradient(circle, transparent 5px, #000 5.5px);
   mask: radial-gradient(circle, transparent 5px, #000 5.5px);
 }
@@ -229,27 +187,28 @@
 .futureTrack {
   fill: none;
   stroke-dasharray: 9 8;
-  stroke-linecap: round;
+  stroke-linecap: butt;
   stroke-opacity: .6;
   stroke-width: 5;
 }
 
 .doneNode {
-  stroke: #fff;
-  stroke-width: 1.5;
+  stroke: none;
 }
 
 .openHalo {
-  opacity: .14;
+  opacity: .22;
 }
 
 .openNode {
   fill: #fff;
-  stroke-width: 6;
+  stroke-width: 7;
 }
 
-.lateHalo {
-  opacity: .25;
+.markerActive {
+  transform-box: fill-box;
+  transform-origin: center;
+  transform: scale(1.12);
 }
 
 .lateNode {
@@ -269,8 +228,7 @@
 
 .lockedNode {
   fill: #fff;
-  stroke-opacity: .9;
-  stroke-width: 2;
+  stroke-width: 5;
 }
 
 .multiMarker {
@@ -335,6 +293,8 @@
 }
 
 .milestoneTrigger {
+  // Distance from the marker center: its visible body radius plus an 18px gap.
+  --tip-offset: 30px;
   position: absolute;
   z-index: 5;
   width: 44px;
@@ -342,6 +302,10 @@
   transform: translate(-50%, -50%);
   border-radius: 50%;
 }
+
+.milestoneTrigger[data-marker="late"] { --tip-offset: 31px; }
+.milestoneTrigger[data-marker="open"] { --tip-offset: 35px; }
+.milestoneTrigger[data-marker="group"] { --tip-offset: 38px; }
 
 .milestoneTrigger:focus-visible {
   outline: 2px solid #0f1e41;
@@ -355,22 +319,24 @@
 .milestoneTooltip {
   position: absolute;
   z-index: 6;
-  bottom: calc(100% + 15px);
+  bottom: calc(50% + var(--tip-offset));
   left: 50%;
   box-sizing: border-box;
-  width: 340px;
-  max-width: calc(100vw - 48px);
+  width: max-content;
+  min-width: min(230px, calc(100vw - 48px));
+  max-width: min(320px, calc(100vw - 48px));
   transform: translateX(-50%);
-  padding: 14px 18px;
+  padding: 14px 16px 12px;
   border-radius: 16px;
   color: #0f1e41;
   background: #fff;
-  box-shadow: 0 12px 30px rgba(15, 30, 65, .2);
+  box-shadow: 0 14px 34px -12px rgba(15, 30, 65, .45),
+    0 0 0 1px rgba(15, 30, 65, .06);
   text-align: right;
 }
 
 .milestoneTooltipBelow {
-  top: calc(100% + 15px);
+  top: calc(50% + var(--tip-offset));
   bottom: auto;
 }
 
@@ -385,58 +351,57 @@
   transform: none;
 }
 
-.milestoneTooltip::after {
+// Keep the trigger hovered while the pointer crosses the gap.
+.milestoneTooltip::before {
   position: absolute;
-  left: calc(50% - 8px);
-  bottom: -9px;
-  width: 0;
-  height: 0;
-  border-right: 9px solid transparent;
-  border-bottom: 0;
-  border-left: 9px solid transparent;
-  border-top: 9px solid #fff;
+  bottom: calc(21px - var(--tip-offset));
+  left: calc(50% - 22px);
+  width: 44px;
+  height: calc(var(--tip-offset) - 21px);
   content: "";
 }
 
-.milestoneTooltipNearLeft::after {
-  left: 12px;
+.milestoneTooltip::after {
+  position: absolute;
+  bottom: -7px;
+  left: calc(50% - 7px);
+  width: 14px;
+  height: 14px;
+  background: #fff;
+  border-radius: 0 0 3px 0;
+  transform: rotate(45deg);
+  content: "";
 }
 
-.milestoneTooltipNearRight::after {
-  right: 12px;
-  left: auto;
-}
+.milestoneTooltipNearLeft::before { left: 0; }
+.milestoneTooltipNearRight::before { left: auto; right: 0; }
+.milestoneTooltipNearLeft::after { left: 15px; }
+.milestoneTooltipNearRight::after { left: auto; right: 15px; }
 
-.milestoneTooltipBelow::after {
-  top: -9px;
-  bottom: auto;
-  border-top: 0;
-  border-bottom: 9px solid #fff;
-}
+.milestoneTooltipBelow::before { top: calc(21px - var(--tip-offset)); bottom: auto; }
+.milestoneTooltipBelow::after { top: -7px; bottom: auto; transform: rotate(225deg); }
 
 .stationTooltipHeading {
   display: flex;
   align-items: center;
   gap: 8px;
-  margin-bottom: 8px;
+  margin-bottom: 6px;
 }
 
 .stationTooltipTitle {
-  display: block;
   font-size: 16px;
   font-weight: 800;
+  line-height: 1.6;
 }
 
 .stationTooltipAccent {
-  width: 12px;
+  width: 14px;
   height: 4px;
-  flex: 0 0 12px;
-  border-radius: 999px;
+  flex: 0 0 14px;
+  border-radius: 2px;
 }
 
 .stationTaskList {
-  display: flex;
-  flex-direction: column;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -446,43 +411,70 @@
   display: grid;
   grid-template-columns: 14px minmax(0, 1fr) auto;
   align-items: center;
-  gap: 8px;
-  min-height: 24px;
-  padding: 6px 0;
-  font-size: 14px;
+  gap: 10px;
+  padding: 5px 0;
+  font-size: 16px;
   line-height: 1.35;
 }
 
 .stationTaskList li + li {
-  border-top: 1px solid #e1e4ea;
+  border-top: 1px solid rgba(15, 30, 65, .07);
 }
 
 .stationTaskStatus {
   position: relative;
+  box-sizing: border-box;
   width: 12px;
   height: 12px;
-  flex: 0 0 12px;
   border-radius: 50%;
+  background: currentColor;
+}
+
+.stationTaskStatus[data-status="locked"] {
+  border: 2px solid color-mix(in srgb, currentColor 45%, white);
+  background: transparent;
+}
+
+.stationTaskStatus[data-status="open"] {
+  border: 3px solid currentColor;
+  background: #fff;
 }
 
 .stationTaskStatus[data-status="late"]::after {
   position: absolute;
-  inset: -1px 0 0;
+  inset: 0;
+  display: grid;
+  place-items: center;
   color: #fff;
   content: "!";
-  font-size: 9px;
+  font-size: 10px;
   font-weight: 800;
-  line-height: 12px;
-  text-align: center;
+  line-height: 1;
 }
 
 .stationTaskTitle {
   min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.stationTaskStatus[data-status="late"] + .stationTaskTitle,
+.stationTaskStatus[data-status="open"] + .stationTaskTitle {
+  font-weight: 600;
+}
+
+.stationTaskStatusText,
+.stationTaskStatus[data-status="done"] + .stationTaskTitle {
+  color: #5b6782;
 }
 
 .stationTaskStatusText {
-  color: #5b6782;
   white-space: nowrap;
+}
+
+.stationTaskStatus[data-status="late"] ~ .stationTaskStatusText,
+.stationTaskStatus[data-status="open"] ~ .stationTaskStatusText {
+  color: #0f1e41;
+  font-weight: 700;
 }
 
 .laneIcon {
@@ -570,5 +562,115 @@
   .legend {
     flex-wrap: wrap;
     white-space: normal;
+  }
+}
+
+// Desktop map and heading share the same bounds in the reference layout.
+@media (min-width: 1101px) {
+  .journeyMap {
+    max-width: 1160px;
+  }
+
+  .header,
+  .legend,
+  .mapCard {
+    margin-left: -120px;
+    margin-right: -24px;
+  }
+
+  .mapHost {
+    max-width: none;
+  }
+
+  .mapCard {
+    overflow: visible;
+  }
+
+  .axisStart,
+  .axisEnd {
+    display: none;
+  }
+
+  .todayTag {
+    // The host starts 36px below the card edge.
+    top: -51px;
+    box-sizing: border-box;
+    height: 30px;
+    gap: 6px;
+  }
+
+  .trainIcon {
+    width: 16px;
+    height: 16px;
+  }
+
+  .axisLabel {
+    top: 38px;
+    transform: none;
+  }
+
+  .laneBackground {
+    left: 0;
+    right: 0;
+  }
+
+  .lane {
+    width: 31.30435%;
+    align-content: center;
+    grid-template-columns: 54px minmax(0, 1fr) auto;
+    row-gap: 0;
+  }
+
+  .laneText {
+    display: contents;
+  }
+
+  .laneIcon,
+  .laneCount {
+    grid-row: 1 / 3;
+  }
+
+  .laneIcon {
+    grid-column: 1;
+  }
+
+  .laneTitle,
+  .laneDescription {
+    grid-column: 2;
+  }
+
+  .laneTitle {
+    grid-row: 1;
+  }
+
+  .laneDescription {
+    grid-row: 2;
+  }
+}
+
+// On the onboarding page the map and tasks share a column. The canvas adds
+// margins and padding around its controls, including an empty control between
+// them. Keep each component's own 40px + 24px spacing and any control content.
+@media (min-width: 1101px) {
+  $map: '[class~="ControlZone--clean"]:has([data-nta-rail="map"])';
+  $between: '[class~="ControlZone--clean"][id="45d5c83b-09a5-4aea-a477-a26a7b88b161"]';
+  $tasks: '[class~="ControlZone--clean"]:has([data-nta-rail-station="tasks"])';
+  $tasksHeading: '[class~="ControlZone--clean"] [data-nta-rail-station="tasks"]';
+
+  #{$map}:has(+ #{$tasksHeading}),
+  #{$map}:has(+ #{$between} + #{$tasksHeading}) {
+    margin-bottom: 0;
+    padding-bottom: 0;
+  }
+
+  #{$map} + #{$between}:has(+ #{$tasksHeading}) {
+    margin-block: 0;
+    padding-block: 0;
+  }
+
+  #{$map} + #{$tasks},
+  #{$map} + #{$between} + #{$tasks} {
+    margin-top: 0;
+    padding-top: 0;
   }
 }
