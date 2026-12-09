@@ -6,6 +6,12 @@ import { classifyOnboardingTask } from '../../../services/onboarding/classifyOnb
 import { getOnboardingTaskButtonLabel } from '../../../services/onboarding/getOnboardingTaskButtonLabel';
 import { ITasksSectionProps } from './ITasksSectionProps';
 
+const taskClusterColors: { [name: string]: string } = {
+  ...ONBOARDING_CLUSTER_COLORS,
+  'מרכז בקרה': '#8E4FD0',
+  'חוקי הדרך': '#FAAF32'
+};
+
 interface ITask extends IOnboardingTask {
   color: string;
 }
@@ -62,6 +68,29 @@ const TaskImage: React.FC<{ color: string; iconUrl?: string }> = (
 };
 
 const TasksSection: React.FC<ITasksSectionProps> = (props: ITasksSectionProps) => {
+  const footerRef = React.useRef<HTMLElement | null>(null);
+
+  React.useLayoutEffect(() => {
+    const footer = footerRef.current;
+    if (!footer) return;
+
+    // The footer sits inside the centered SharePoint canvas. Anchor the sun to the page.
+    const alignSun = (): void => {
+      footer.style.setProperty('--footer-page-left', `${footer.getBoundingClientRect().left}px`);
+    };
+    alignSun();
+    window.addEventListener('resize', alignSun);
+    const observer = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(alignSun);
+    if (observer) {
+      observer.observe(footer);
+      observer.observe(document.documentElement);
+    }
+    return () => {
+      window.removeEventListener('resize', alignSun);
+      if (observer) observer.disconnect();
+    };
+  }, [props.isLoading, props.loadError]);
+
   const [pendingTaskIds, setPendingTaskIds] = React.useState<number[]>([]);
   const pendingTaskIdsRef = React.useRef<Set<number>>(new Set<number>());
   const [toast, setToast] = React.useState<ITaskActionToast | undefined>();
@@ -81,7 +110,7 @@ const TasksSection: React.FC<ITasksSectionProps> = (props: ITasksSectionProps) =
   const allTasks: ITask[] = props.tasks
     .map((task: IOnboardingTask) => ({
       ...task,
-      color: ONBOARDING_CLUSTER_COLORS[task.clusterName] || '#64748b'
+      color: taskClusterColors[task.clusterName] || '#64748b'
     }))
     .sort((first: ITask, second: ITask) =>
       first.journeyDay - second.journeyDay || first.title.localeCompare(second.title)
@@ -271,8 +300,8 @@ const TasksSection: React.FC<ITasksSectionProps> = (props: ITasksSectionProps) =
           </span>
         </div>
         <div className={styles.summary} aria-label="סיכום המשימות">
-          {!props.isComplete && <span><i className={styles.todayDot} />{todayCount} של היום</span>}
-          <span><i className={styles.lateDot} />{lateCount} באיחור</span>
+          {!props.isComplete && <span><b>{todayCount}</b>של היום</span>}
+          <span><b>{lateCount}</b>באיחור</span>
         </div>
       </header>
 
@@ -285,10 +314,10 @@ const TasksSection: React.FC<ITasksSectionProps> = (props: ITasksSectionProps) =
       ) : (
         <div id="tasksSection" className={styles.taskGroups}>
           <section
-            className={styles.taskGroup}
-            aria-label={props.isComplete ? 'משימות שנותרו באיחור' : 'פתוח עכשיו'}
-          >
-            <div className={styles.taskGrid}>
+              className={styles.taskGroup}
+              aria-label={props.isComplete ? 'משימות שנותרו באיחור' : 'פתוח עכשיו'}
+            >
+              <div className={`${styles.taskGrid} ${styles.openTasksGrid}`}>
               {visibleTasks.length > 0
                 ? visibleTasks.map((task: ITask) => renderTask(task, false))
                 : <div className={styles.emptyState}>
@@ -315,11 +344,12 @@ const TasksSection: React.FC<ITasksSectionProps> = (props: ITasksSectionProps) =
             </section>
           )}
           <footer
+            ref={footerRef}
             className={styles.pageFooter}
             data-nta-rail={props.isComplete ? 'soon-end' : undefined}
           >
             <p className={styles.brandLine}>
-              נת״ע.<span> לאנשים שלא עומדים במקום.</span>
+              נת״ע.{' '}<span>לאנשים שלא עומדים במקום.</span>
             </p>
 
           <div className={styles.footerSun} data-nta-rail="sun" aria-hidden="true">
