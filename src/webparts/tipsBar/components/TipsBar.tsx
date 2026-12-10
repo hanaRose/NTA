@@ -8,18 +8,11 @@ import { getOnboardingTaskButtonLabel } from '../../../services/onboarding/getOn
 import { ITipsBarProps } from './ITipsBarProps';
 
 const LightbulbIcon: React.FC = () => (
-  <svg viewBox="0 0 24 24" aria-hidden="true">
-    {/* <path d="M9 18h6m-5 3h4m-2-19v2M4.93 4.93l1.41 1.41M2 12h2m16 0h2m-3.93-7.07-1.41 1.41" />
-    <path d="M9.6 19.4h4.8M10.6 21.6h2.8"></path>
-    <path d="M8 16a5 5 0 1 1 8 0c-.6.6-1 1.3-1 2H9c0-.7-.4-1.4-1-2Z" />
-    <path d="M10 10.5 12 13l2-2.5" />
-     */}
-    <svg viewBox="0 0 24 24" className="ic" style={{ strokeWidth: 1.4 }}>
-      <path d="M12 13.2v-2.4M10.6 9.6l1.4 1.2 1.4-1.2"></path>
-      <path d="M9.3 17v-.9c0-1.1-.5-1.9-1.3-2.8a5.3 5.3 0 1 1 8 0c-.8.9-1.3 1.7-1.3 2.8v.9z"></path>
-      <path d="M9.6 19.4h4.8M10.6 21.6h2.8"></path>
-      <path d="M12 1.6v1.2M5.5 3.9l.9.9M18.5 3.9l-.9.9"></path>
-    </svg>
+  <svg viewBox="0 0 24 24" aria-hidden="true" style={{ strokeWidth: 1.4 }}>
+    <path d="M9.3 17v-.9c0-1.1-.5-1.9-1.3-2.8a5.3 5.3 0 1 1 8 0c-.8.9-1.3 1.7-1.3 2.8v.9z" />
+    <path d="M9.6 19.4h4.8M10.6 21.6h2.8" />
+    <path d="M12 1.6v1.2M5.5 3.9l.9.9M18.5 3.9l-.9.9" />
+    <path d="M12 13.2v-2.4M10.6 9.6l1.4 1.2 1.4-1.2" />
   </svg>
 );
 
@@ -99,6 +92,7 @@ interface ITaskDialogProps {
   title: string;
   subtitle: string;
   tasks: IOnboardingTask[];
+  overdueTasks: IOnboardingTask[];
   isLoading: boolean;
   loadError?: string;
   emptyMessage: string;
@@ -119,6 +113,8 @@ const TaskDialog: React.FC<ITaskDialogProps> = (props: ITaskDialogProps) => {
   if (!props.isOpen) {
     return null;
   }
+
+  const overdueIds = new Set<number>(props.overdueTasks.map(task => task.id));
 
   return ReactDom.createPortal(
     <div className={styles.backdrop} dir="rtl" onClick={props.onClose}>
@@ -182,10 +178,11 @@ const TaskDialog: React.FC<ITaskDialogProps> = (props: ITaskDialogProps) => {
                 }
                 taskDetails.push(`יום ${task.journeyDay}`);
                 const isPending: boolean = props.pendingTaskIds.indexOf(task.id) >= 0;
+                const isOverdue = overdueIds.has(task.id);
                 return (
                   <li key={task.id}>
-                    <span className={styles.openTaskIcon} aria-hidden="true">
-                      <TimerIcon />
+                    <span className={`${styles.openTaskIcon} ${isOverdue ? '' : styles.todayIcon}`} aria-hidden="true">
+                      {isOverdue ? <TimerIcon /> : <ClipboardIcon />}
                     </span>
                     <span className={styles.listText}>
                       <strong>{task.title}</strong>
@@ -329,6 +326,11 @@ const TipsBar: React.FC<ITipsBarProps> = (props: ITipsBarProps) => {
 
   const markTipRead = async (): Promise<void> => {
     if (!activeTip || isRecordingTipReadRef.current) {
+      return;
+    }
+
+    if (isActiveTipRead) {
+      setActiveTip(undefined);
       return;
     }
 
@@ -524,33 +526,33 @@ const TipsBar: React.FC<ITipsBarProps> = (props: ITipsBarProps) => {
                   <div className={styles.dialogMessage}>אין כרגע טיפים שפורסמו.</div>
                 ) : (
                   <ul className={styles.tipList}>
-                    {tips.map((tip: IOnboardingTip, index: number) => (
-                      <li
-                        key={tip.id}
-                        className={index === 0 ? styles.featuredTipItem : ''}
-                      >
-                        <span
-                          className={`${styles.listIcon}`}
-                          aria-hidden="true"
-                        >
-                          <LightbulbIcon />
-                        </span>
-                        <span className={styles.listText}>
-                          <b>{tip.title}</b>
-                          <span>
-                            {formatJourneyDay(tip.day)} · {tip.category} ·
-                            {' '}{readTipIds.indexOf(tip.id) >= 0 ? 'נקרא' : 'עוד לא נקרא'}
+                    {tips.map((tip: IOnboardingTip) => {
+                      const isRead = readTipIds.indexOf(tip.id) >= 0;
+                      return (
+                        <li key={tip.id}>
+                          <span
+                            className={`${styles.listIcon} ${isRead ? '' : styles.featuredListIcon}`}
+                            aria-hidden="true"
+                          >
+                            <LightbulbIcon />
                           </span>
-                        </span>
-                        <button
-                          type="button"
-                          className={`${styles.listReadButton}`}
-                          onClick={() => openTip(tip)}
-                        >
-                          לקריאה
-                        </button>
-                      </li>
-                    ))}
+                          <span className={styles.listText}>
+                            <b>{tip.title}</b>
+                            <span>
+                              {formatJourneyDay(tip.day)} · {tip.category} ·
+                              {' '}{isRead ? 'נקרא' : 'עוד לא נקרא'}
+                            </span>
+                          </span>
+                          <button
+                            type="button"
+                            className={`${styles.listReadButton} ${isRead ? '' : styles.featuredListReadButton}`}
+                            onClick={() => openTip(tip)}
+                          >
+                            לקריאה
+                          </button>
+                        </li>
+                      );
+                    })}
                   </ul>
                 )}
               </div>
@@ -564,6 +566,7 @@ const TipsBar: React.FC<ITipsBarProps> = (props: ITipsBarProps) => {
         isOpen={isOpenTasksOpen}
         title="משימות פתוחות"
         subtitle="כל מה שפתוח לביצוע עכשיו."
+        overdueTasks={props.overdueTasks}
         tasks={props.openTasks}
         isLoading={props.isOpenTasksLoading}
         loadError={props.openTasksLoadError}
@@ -578,7 +581,8 @@ const TipsBar: React.FC<ITipsBarProps> = (props: ITipsBarProps) => {
       <TaskDialog
         isOpen={isOverdueTasksOpen}
         title="משימות באיחור"
-        subtitle="כל המשימות שממתינות לך מאז יום קודם."
+        subtitle="כדאי להשלים אותן ראשונות."
+        overdueTasks={props.overdueTasks}
         tasks={props.overdueTasks}
         isLoading={props.isOpenTasksLoading}
         loadError={props.openTasksLoadError}
@@ -656,15 +660,14 @@ const TipsBar: React.FC<ITipsBarProps> = (props: ITipsBarProps) => {
                   </p>
                 )}
                 <div className={styles.dialogFooter}>
-                  {!isActiveTipRead && (
-                    <button
-                      type="button"
-                      className={styles.ackButton}
-                      onClick={markTipRead}
-                      disabled={isRecordingTipRead}
-                    >
-                      {isRecordingTipRead ? 'שומר...' : <><CheckIcon />קיבלתי</>}
-                    </button>)}
+                  <button
+                    type="button"
+                    className={styles.ackButton}
+                    onClick={markTipRead}
+                    disabled={isRecordingTipRead}
+                  >
+                    {isRecordingTipRead ? 'שומר...' : <><CheckIcon />קיבלתי</>}
+                  </button>
                   <small>הטיפ יישאר בדף הבית עד הטיפ הבא.</small>
                 </div>
               </div>
@@ -678,3 +681,4 @@ const TipsBar: React.FC<ITipsBarProps> = (props: ITipsBarProps) => {
 };
 
 export default TipsBar;
+
