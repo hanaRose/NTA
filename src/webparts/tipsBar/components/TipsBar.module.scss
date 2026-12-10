@@ -34,13 +34,14 @@
   align-items: center;
   justify-content: center;
   border-radius: 50%;
-  color: #232a5c;
-  background: #f2b33d;
+  color: #0f1e41;
+  background: #faaf32;
+  margin-top: 2px;
 }
 
 .tipIcon svg {
-  width: 26px;
-  height: 26px;
+  width: 24px;
+  height: 24px;
   fill: none;
   stroke: currentColor;
   stroke-linecap: round;
@@ -64,6 +65,7 @@
   align-items: center;
   gap: 2px 6px;
   color: #b9740a;
+  line-height: 1.2;
   font-size: 16px;
   font-weight: 600;
 }
@@ -130,14 +132,13 @@
   background: #faaf32;
   border-radius: 999px;
   transition: background .2s, color .2s, border-color .2s;
-  border-color: #faaf32;
   background-color: #faaf32;
   padding: 6px 12px !important;
   font-size: 16px;
   line-height: 1.3;
   text-align: center;
   white-space: nowrap;
-  border: 1.5px solid transparent;
+  border: 1.5px solid #faaf32;
   font-weight: 600;
 }
 
@@ -147,6 +148,7 @@
 }
 
 .readButton:disabled {
+  border-color: transparent;
   color: #5a6285;
   background: #eef2f8;
   cursor: default;
@@ -162,14 +164,13 @@
   //background: transparent;
   border-radius: 999px;
   transition: background .2s, color .2s, border-color .2s;
-  border-color: #faaf32;
   background-color: #faaf32;
   padding: 6px 12px !important;
   font-size: 16px;
   line-height: 1.3;
   text-align: center;
   white-space: nowrap;
-  border: 1.5px solid transparent;
+  border: 1.5px solid #faaf32;
   font-weight: 600;
 }
 
@@ -316,7 +317,7 @@
   width: 24px;
   height: 24px;
   fill: none;
-  stroke: #0e204c;
+  stroke: #0f1e41;
   stroke-linecap: round;
   stroke-linejoin: round;
   stroke-width: 1.8;
@@ -338,7 +339,7 @@
   color: #0f1e41;
   font-size: 26px;
   font-weight: 300;
-  line-height: 1;
+  line-height: 1.05;
 }
 
 .metricCountLine {
@@ -404,9 +405,9 @@
   align-items: center;
   justify-content: center;
   padding: 24px;
-  background: rgba(29, 42, 69, .52);
-  backdrop-filter: blur(7px);
-  -webkit-backdrop-filter: blur(7px);
+  background: rgba(15, 30, 65, .55);
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
   animation: fadein .18s ease;
 }
 
@@ -424,14 +425,16 @@
   // animation: popin .2s ease;
   // text-align: right;
   position: relative;
+  box-sizing: border-box;
+  min-width: 0;
   width: min(540px, 100%);
   max-height: calc(100vh - 48px);
   overflow: auto;
   background: #fff;
   border-radius: 24px;
   box-shadow: 0 30px 80px -20px rgba(15, 30, 65, .6);
-  transform: translateY(14px) scale(.98);
-  transition: transform .35s cubic-bezier(.2, .9, .3, 1);
+  overscroll-behavior: contain;
+  animation: popin .35s cubic-bezier(.2, .9, .3, 1);
 }
 
 .listDialog {
@@ -439,7 +442,7 @@
 }
 
 .openTasksDialog {
-  width: 608px;
+  width: min(540px, 100%);
 }
 
 .closeButton {
@@ -453,6 +456,7 @@
   // width: 50px;
   // height: 50px;
   // padding: 0;
+  font-size: 16px;
   border: 0;
   // border-radius: 50%;
   // color: #fff;
@@ -485,7 +489,7 @@
 .listHeaderContent {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 16px;
   width: 100%;
 }
 
@@ -511,7 +515,7 @@
 }
 
 .listDialogContent {
-  padding: 30px 40px 38px;
+  padding: 24px 32px 30px;
 }
 
 .dialogMessage,
@@ -531,7 +535,7 @@
 .tipList {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 10px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -540,7 +544,7 @@
 .openTaskList {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 10px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -551,33 +555,37 @@
   display: flex;
   align-items: center;
   gap: 14px;
-  min-height: 78px;
-  padding: 10px 16px;
-  border: 1px solid #d6deea;
-  border-radius: 20px;
+  padding: 12px 14px;
+  border: 1px solid #dce1ea;
+  border-radius: 16px;
   background: #fff;
 }
 
 .openTaskIcon {
   display: inline-flex;
-  width: 50px;
-  height: 50px;
-  flex: 0 0 50px;
+  width: 44px;
+  height: 44px;
+  flex: 0 0 44px;
   align-items: center;
   justify-content: center;
   border-radius: 50%;
   color: #fff;
-  background: #0e204c;
+  background: #0f1e41;
+}
+
+.todayIcon {
+  color: #0f1e41;
+  background: #faaf32;
 }
 
 .openTaskIcon svg {
-  width: 22px;
-  height: 22px;
+  width: 24px;
+  height: 24px;
   fill: none;
   stroke: currentColor;
   stroke-linecap: round;
   stroke-linejoin: round;
-  stroke-width: 1.8;
+  stroke-width: 1.5;
 }
 
 .openTaskAction {
@@ -585,11 +593,11 @@
   flex: 0 0 auto;
   align-items: center;
   justify-content: center;
-  min-height: 40px;
+  min-height: 34px;
   padding: 0 16px;
-  border-radius: 999px;
+  border-radius: 20px;
   color: #fff;
-  background: #0e204c;
+  background: #0f1e41;
   border: 0;
   font-size: 16px;
   font-weight: 700;
@@ -642,7 +650,7 @@
   align-items: center;
   justify-content: center;
   border-radius: 50%;
-  color: #657493;
+  color: #5b6782;
   background: #eef3f9;
 }
 
@@ -657,22 +665,27 @@
 }
 
 .featuredListIcon {
-  color: #ffb32c;
-  background: #0e204c;
+  color: #faaf32;
+  background: #0f1e41;
 }
 
 .listText {
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 2px;
+  gap: 0;
+  line-height: 1.35;
   min-width: 0;
 }
 
 .listText b {
-  color: #0e204c;
+  color: #0f1e41;
   font-size: 16px;
-  line-height: 1.3;
+  line-height: 1.35;
+}
+
+.listText strong {
+  color: #0f1e41;
 }
 
 .listText span {
@@ -682,12 +695,14 @@
 
 .listReadButton {
   flex: 0 0 auto;
-  border: 2px solid #d9e1eb;
-  color: #0e204c;
-  background: #fff;
+  border: 0;
+  border-radius: 20px;
+  box-shadow: inset 0 0 0 1.5px #dce1ea;
+  color: #0f1e41;
+  background: transparent;
   padding: 0 16px;
   font-size: 16px;
-  padding: 6px 16px;
+  min-height: 34px;
   font-weight: 700;
 }
 
@@ -696,9 +711,9 @@
 }
 
 .featuredListReadButton {
-  border-color: #0e204c;
+  box-shadow: none;
   color: #fff;
-  background: #0e204c;
+  background: #0f1e41;
 }
 
 .featuredListReadButton:hover {
@@ -721,6 +736,7 @@
 .dialogHeaderContent {
   width: 100%;
   display: flex;
+  align-items: center;
   gap: 16px;
 }
 
@@ -729,16 +745,17 @@
   display: flex;
   align-items: center;
   padding: 30px 32px 26px;
-  background: #3183c3;
+  background: #2d7dc3;
 }
 
 .dialogTipIcon {
   display: inline-flex;
-  flex: 0 0 50px;
+  box-sizing: border-box;
+  flex: 0 0 56px;
   align-items: center;
   justify-content: center;
-  width: 50px;
-  height: 50px;
+  width: 56px;
+  height: 56px;
   border-radius: 50%;
   border: 2px solid rgba(255, 255, 255, .7);
   color: #0e204c;
@@ -756,7 +773,7 @@
 }
 
 .tipDialogBody {
-  padding: 22px 30px 28px;
+  padding: 24px 32px 30px;
   text-align: right;
 }
 
@@ -791,14 +808,15 @@
   border-radius: 20px;
   font-size: 16px;
   font-weight: 700;
-  background: var(--night);
+  background: transparent;
+  box-sizing: border-box;
   /* color: #fff; */
   transition: background .25s;
   justify-content: center;
   margin-top: 18px;
-  border: 2px solid #3183c3;
-  border-radius: 999px;
-  color: #3183c3;
+  border: 0;
+  box-shadow: inset 0 0 0 1.5px #2d7dc3;
+  color: #2d7dc3;
   text-decoration: none;
 }
 
@@ -950,16 +968,21 @@
 .dialogFooter {
   display: flex;
   align-items: center;
-  gap: 16px;
-  margin-top: 30px;
+  gap: 12px 16px;
+  flex-wrap: wrap;
+  margin-top: 24px;
 }
 
 .ackButton {
-  gap: 6px;
-  padding: 0 22px;
+  gap: 8px;
+  min-height: 40px;
+  border: 0;
+  border-radius: 20px;
+  padding: 0 20px;
   color: #fff;
-  background: #0e204c;
-  font-size: 18px;
+  background: #0f1e41;
+  font-size: 16px;
+  font-weight: 700;
 }
 
 .ackButton:hover {
@@ -967,9 +990,29 @@
 }
 
 .dialogFooter small {
-  color: #667392;
+  color: #5b6782;
   font-size: 16px;
-  line-height: 1.45;
+  line-height: 1.6;
+}
+
+// The icon spans both rows so a short title does not inherit its height.
+@media (min-width: 761px) {
+  .featuredTip {
+    grid-template-areas: "icon text" "icon actions";
+  }
+
+  .tipHeader {
+    display: contents;
+  }
+
+  .tipIcon {
+    grid-area: icon;
+    align-self: start;
+  }
+
+  .tipText {
+    grid-area: text;
+  }
 }
 
 @media (max-width: 700px) {
@@ -1208,5 +1251,12 @@
     min-height: 36px;
     padding: 0 12px;
     font-size: 15px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dialog,
+  .backdrop {
+    animation: none;
   }
 }
