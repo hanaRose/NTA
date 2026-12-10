@@ -55,6 +55,10 @@
 }
 
 .legend span > i {
+  display: contents;
+}
+
+.legend span > i > i {
   box-sizing: border-box;
   flex-shrink: 0;
   border-radius: 50%;
@@ -551,18 +555,120 @@
 }
 
 @media (max-width: 760px) {
+  :global(html:has([data-nta-rail="hero"])) .journeyMap {
+    width: 100vw;
+    margin-inline: calc(50% - 50vw);
+  }
+
+  // Account for the vertical space SharePoint adds between the two web parts.
+  :global(html:has([data-nta-rail="hero"]):has([data-nta-rail="work-wrap"])) .journeyMap {
+    padding-block-end: 6px;
+  }
+
+  .mapCard {
+    margin-inline: 0;
+    padding: 0;
+    border-radius: 20px;
+  }
+
   .mapScroll {
+    box-sizing: border-box;
     overflow-x: auto;
+    overscroll-behavior-x: contain;
+    padding: 44px 0 16px;
+    scrollbar-width: none;
   }
 
   .mapHost {
-    min-width: 850px;
+    min-width: 720px;
+  }
+
+  .journeyMap {
+    font-family: "Open Sans", sans-serif;
+    text-align: start;
   }
 
   .legend {
-    flex-wrap: wrap;
-    white-space: normal;
+    gap: 10px 36px;
+    font-size: 17px;
   }
+
+  .legend span {
+    gap: 8px;
+  }
+
+  .legend span > i {
+    display: inline-grid;
+    place-items: center;
+    flex: 0 0 24px;
+    height: 24px;
+  }
+
+  .legend span > i > i {
+    margin-inline: 0;
+  }
+
+  .milestoneTooltip {
+    width: min(230px, calc(100vw - 48px));
+    text-align: start;
+  }
+
+  .stationTaskStatus[data-status="done"], .stationTaskStatus[data-status="late"] {
+    border-color: #0f1e41;
+  }
+
+  .laneBackground {
+    inset-inline: 0;
+    height: 128px;
+  }
+
+  .mobileLaneRow {
+    position: absolute;
+    inset-inline: 0;
+    pointer-events: none;
+  }
+
+  .lane {
+    position: sticky;
+    right: 0;
+    width: 310px;
+    height: 52px;
+    padding: 2px 16px;
+    grid-template-columns: 48px minmax(0, 1fr) auto;
+    grid-template-rows: auto auto;
+    gap: 0 12px;
+    text-align: start;
+  }
+
+  .laneIcon {
+    width: 48px;
+    height: 48px;
+    border-width: 3px;
+  }
+
+  .laneText {
+    display: contents;
+    text-align: start;
+  }
+  .laneIcon, .laneCount { grid-row: 1 / 3; }
+  .laneIcon { grid-column: 1; }
+  .laneTitle { grid-area: 1 / 2; font-size: 19px; }
+  .laneDescription { grid-area: 2 / 2; font-size: 16px; }
+  .laneCount { font-size: 19px; }
+
+  .axisLabel {
+    top: 38px;
+    transform: none;
+  }
+
+  .todayTag {
+    top: -38px;
+    box-sizing: border-box;
+    height: 30px;
+    gap: 6px;
+  }
+
+  .trainIcon { width: 16px; height: 16px; }
 }
 
 // Desktop map and heading share the same bounds in the reference layout.

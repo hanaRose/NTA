@@ -479,8 +479,9 @@
     gap: 8px;
   }
 
-  .sectionHeader h2 {
-    font-size: 26px;
+  .sectionHeader h2,
+  .upcomingHeader h3 {
+    font-size: 30px;
   }
 
   .summary {
@@ -494,25 +495,25 @@
 
   .taskIconWrap,
   .taskImage {
-    width: 112px;
-    height: 112px;
+    width: 150px;
+    height: 150px;
   }
 
   .taskImage {
-    border-width: 7px;
+    border-width: 9px;
   }
 
   .taskTitle {
-    font-size: 15px;
+    font-size: 19px;
   }
 
   .taskMeta {
-    gap: 3px 5px;
-    font-size: 11px;
+    gap: 4px;
+    font-size: 16px;
   }
 
-  .upcomingHeader h3 {
-    font-size: 24px;
+  .openTasksGrid > .taskCard {
+    border-radius: 26px;
   }
 
   .pageFooter {
@@ -523,7 +524,7 @@
   .brandLine {
     top: 12px;
     bottom: auto;
-    font-size: 23px;
+    font-size: 24px;
   }
 
   .footerSun {
@@ -531,18 +532,17 @@
     width: 180px;
   }
 
-  .lockBadge {
-    width: 34px;
-    height: 34px;
+  .taskCard[data-status="locked"] {
+    color: #5b6782;
   }
 
-  .lockBadge svg {
-    width: 15px;
-    height: 15px;
+  .upcomingHeader {
+    text-align: start;
   }
 
-  .taskIconWrap {
-    margin-bottom: 14px;
+  .latePunctuation {
+    margin-inline-start: 2px;
+    font-weight: 800;
   }
 
   .backdrop {
@@ -701,25 +701,50 @@
     font-size: 11px;
   }
 }
-/* Keep the horizontal strip independent of the responsive upcoming grid. */
+@media (max-width: 760px) {
+  .tasksSection {
+    font-family: "Open Sans", sans-serif;
+    min-width: 0;
+    padding-inline: 22px;
+  }
+
+  // The employee page uses a single full-width mobile column inside the canvas.
+  :global(html:has([data-nta-rail="hero"])) .tasksSection {
+    width: 100vw;
+    margin-inline: calc(50% - 50vw);
+  }
+
+  // Account for the vertical space SharePoint adds between the two web parts.
+  :global(html:has([data-nta-rail="hero"]):has([data-nta-rail="map-box"])) .tasksSection {
+    padding-block-start: 12px;
+  }
+
+  .railWidthAnchor {
+    left: 50%;
+  }
+}
+
 @media (max-width: 680px) {
   .openTasksGrid {
-    --visible-columns: 2;
-    --task-gap: 16px;
     grid-template-columns: none;
-    gap: var(--task-gap);
+    grid-auto-columns: 82%;
+    margin-inline-end: -22px;
+    padding-inline-end: 22px;
+    gap: 18px;
   }
-  .statusPill, .unlockText { font-size: 13px; }
-}
-@media (max-width: 460px) {
-  .openTasksGrid {
-    --visible-columns: 1;
-    grid-template-columns: none;
+
+  .taskGrid:not(.openTasksGrid) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+
+  .statusPill, .unlockText {
+    font-size: 16px;
   }
 }
 
 /* Compensate for the measured SharePoint canvas inset at medium widths. */
-@media (min-width: 681px) and (max-width: 1160px) {
+@media (min-width: 761px) and (max-width: 1160px) {
   .tasksSection {
     width: calc(100% + 24px);
     margin-inline-start: -16px;
