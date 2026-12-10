@@ -996,163 +996,213 @@
 }
 
 // The icon spans both rows so a short title does not inherit its height.
-@media (min-width: 761px) {
-  .featuredTip {
-    grid-template-areas: "icon text" "icon actions";
-  }
-
-  .tipHeader {
-    display: contents;
-  }
-
-  .tipIcon {
-    grid-area: icon;
-    align-self: start;
-  }
-
-  .tipText {
-    grid-area: text;
-  }
+.featuredTip {
+  grid-template-areas: "icon text" "icon actions";
 }
 
-@media (max-width: 700px) {
-  .tipBar {
-    padding: 0;
-  }
+.tipHeader {
+  display: contents;
+}
 
+.tipIcon {
+  grid-area: icon;
+  align-self: start;
+}
+
+.tipText {
+  grid-area: text;
+}
+
+@media (max-width: 760px) {
   .featuredTip {
-    grid-template-columns: 48px minmax(0, 1fr);
-    gap: 12px;
-  }
-
-  .tipHeader {
-    grid-template-columns: 48px minmax(0, 1fr);
-    gap: 12px;
-  }
-
-  .tipIcon {
-    width: 48px;
-    height: 48px;
-    flex-basis: 48px;
-  }
-
-  .tipLabel {
-    flex-wrap: wrap;
-    gap: 2px 6px;
-    font-size: 16px;
-  }
-
-  .tipTitle {
-    font-size: 19px;
+    gap: 14px;
+    padding-bottom: 22px;
+    margin-bottom: 22px;
   }
 
   .actions {
-    gap: 8px;
-    width: calc(100% + 60px);
-    margin-right: -60px;
+    width: fit-content;
+    max-width: calc(100% + 66px);
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    grid-template-columns: none;
   }
 
-  .readButton,
-  .allTipsButton {
+  .readButton, .allTipsButton {
     min-width: 0;
-    min-height: 32px;
-    padding: 6px 8px;
-    font-size: 14px;
+    font-size: 16px;
+    line-height: 1.2;
+    white-space: normal;
   }
 
-  .progressRow {
-    min-height: 72px;
+  .tipLabel, .metricText { line-height: 1.3; }
+
+  .tipIcon, .read .tipIcon {
+    position: relative;
+    background: transparent;
+    border-radius: 0;
+    color: #faaf32;
+  }
+
+  // The reference paints a 48px disc inside the 52px icon box.
+  .tipIcon::before {
+    content: "";
+    position: absolute;
+    inset: 2px;
+    border-radius: 50%;
+    background: currentColor;
+    pointer-events: none;
+  }
+
+  .tipIcon svg {
+    position: relative;
+    color: #0f1e41;
   }
 
   .progressRing {
-    width: 48px;
-    height: 48px;
-    flex-basis: 48px;
+    border-radius: 0;
+    color: #faaf32;
+  }
+
+  .progressRow:focus-visible .progressRing {
+    outline: 2px solid #1565c0;
+    outline-offset: 2px;
+  }
+
+  .progressRows {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .progressRow {
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    min-height: 0;
+    margin: 0 -10px;
+    padding: 0 10px;
+    border: 0;
+    // Keep the neighboring controls' hit areas separate within the 8px grid gap.
+    clip-path: inset(-4px 10px);
   }
 
   .metricText {
-    font-size: 17px;
+    text-align: center;
+    align-items: center;
   }
 
-  .metricText strong {
-    font-size: 24px;
+  .metricCountLine {
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0 4px;
+    line-height: 1.05;
   }
 
-  .metricCountLine span {
-    font-size: 17px;
-  }
+  .metricText strong { font-size: 24px; }
+}
 
+@media (max-width: 700px) {
   .tipQr {
     align-items: flex-start;
     flex-direction: column;
     gap: 10px;
   }
 
-  .actions {
-    flex-wrap: wrap;
-    width: 100%;
-    justify-content: flex-start;
+  .backdrop {
+    padding: 14px;
   }
 
-  .backdrop {
-    padding: 12px;
+  .dialog {
+    border-radius: 20px;
+    max-height: calc(100dvh - 28px);
+    color: #0f1e41;
+    text-align: start;
   }
 
   .listDialog {
     padding: 0;
-    text-align: right;
+    text-align: start;
   }
 
   .listDialogContent {
-    padding: 18px 14px 22px;
+    padding: 20px 22px 24px;
   }
 
   .listHeaderContent {
-    gap: 10px;
+    gap: 16px;
+  }
+
+  .listDialogTitle, .dialogTipTitle {
+    letter-spacing: -.01em;
   }
 
   .listDialogTitle {
-    font-size: 26px;
+    font-size: 22px;
   }
 
   .listDialogSubtitle {
-    font-size: 15px;
+    font-size: 16px;
   }
 
   .tipDialogHeader {
-    min-height: 120px;
-    padding: 22px 20px;
+    min-height: 100px;
+    color: #fff;
+    padding: 24px 22px 20px 64px;
   }
 
   .dialogTipMeta {
     gap: 8px;
-    font-size: 14px;
+    font-size: 16px;
   }
 
   .dialogTipIcon {
-    width: 54px;
-    height: 54px;
-    flex-basis: 54px;
+    position: relative;
+    border: 0;
+    border-radius: 0;
+    color: #fff;
+    width: 56px;
+    height: 56px;
+    flex-basis: 56px;
+  }
+
+  .dialogTipIcon::before {
+    content: "";
+    position: absolute;
+    inset: 2%;
+    border: 2px solid rgba(255, 255, 255, .6);
+    border-radius: 50%;
+    pointer-events: none;
   }
 
   .dialogTipIcon svg {
-    width: 24px;
-    height: 24px;
+    color: #0f1e41;
+    width: 28px;
+    height: 28px;
   }
 
   .dialogTipTitle {
-    font-size: 24px;
+    font-size: 22px;
+  }
+
+  .ackButton {
+    line-height: 1.6;
   }
 
   .closeButton {
-    top: 12px;
-    left: 12px;
+    font-family: "Open Sans", sans-serif;
+    padding: 0;
+    line-height: 1.6;
+    top: 16px;
+    left: 16px;
     width: 40px;
     height: 40px;
   }
 
   .tipDialogBody {
-    padding: 22px 20px 24px;
+    padding: 20px 22px 24px;
+    text-align: start;
   }
 
   .qrTipDialog .tipDialogHeader {
@@ -1192,8 +1242,9 @@
   }
 
   .tipLink {
-    min-height: 46px;
-    padding: 0 14px;
+    min-height: 40px;
+    line-height: 1.6;
+    padding: 0 20px;
     font-size: 16px;
   }
 
@@ -1204,53 +1255,33 @@
   }
 
   .dialogFooter small {
-    font-size: 14px;
+    font-size: 16px;
   }
 
-  .tipList li {
-    gap: 9px;
-    min-height: 76px;
-    padding: 10px;
-    border-radius: 16px;
+  .dialogFooter small { line-height: 1.6; }
+
+  .listText strong { font-size: 16px; }
+  .openTaskList li { background: transparent; }
+}
+
+// The compact reference uses the entire list row as the action target.
+// Stretch the existing button so keyboard and pending-action handling still apply.
+@media (max-width: 640px) {
+  .tipList li, .openTaskList li {
+    position: relative;
   }
 
-  .openTaskList li {
-    gap: 9px;
-    min-height: 72px;
-    padding: 9px;
-    border-radius: 16px;
+  .tipList li:focus-within, .openTaskList li:focus-within {
+    outline: 3px solid #1565c0;
+    outline-offset: 2px;
   }
 
-  .openTaskIcon {
-    width: 42px;
-    height: 42px;
-    flex-basis: 42px;
-  }
-
-  .openTaskAction {
-    min-height: 34px;
-    padding: 0 10px;
-    font-size: 13px;
-  }
-
-  .listIcon {
-    width: 44px;
-    height: 44px;
-    flex-basis: 44px;
-  }
-
-  .listText strong {
-    font-size: 15px;
-  }
-
-  .listText span {
-    font-size: 12px;
-  }
-
-  .listReadButton {
-    min-height: 36px;
-    padding: 0 12px;
-    font-size: 15px;
+  .listReadButton, .openTaskAction {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
   }
 }
 

@@ -219,7 +219,9 @@ const TasksSection: React.FC<ITasksSectionProps> = (props: ITasksSectionProps) =
     const isNewToday: boolean = !locked && status === 'newToday';
     const daysUntil: number = task.journeyDay - currentDay;
     const statusClass: string = locked ? 'locked' : (isLate ? 'late' : 'today');
-    const statusLabel: string = isLate ? 'באיחור!' : (isNewToday ? 'חדש היום' : '');
+    const statusLabel: React.ReactNode = isLate
+      ? <span>באיחור<span className={styles.latePunctuation}>!</span></span>
+      : (isNewToday ? 'חדש היום' : '');
     const durationLabel: string = task.duration === undefined
       ? ` · יום ${task.journeyDay}`
       : ` · ${task.duration} דק׳ · יום ${task.journeyDay}`;
