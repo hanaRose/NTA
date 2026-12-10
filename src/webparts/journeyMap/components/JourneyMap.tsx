@@ -241,7 +241,7 @@ const JourneyMap: React.FC<IJourneyMapProps> = (props: IJourneyMapProps) => {
     if (queries.phone.matches) return PHONE_MAP;
     return queries.desktop.matches ? WIDE_MAP : COMPACT_MAP;
   }, [queries]);
-  const [layout, setLayout] = React.useState(readLayout);
+  const [viewportLayout, setLayout] = React.useState(readLayout);
   React.useEffect(() => {
     const update = (): void => setLayout(readLayout());
     queries.desktop.addEventListener('change', update);
@@ -252,8 +252,25 @@ const JourneyMap: React.FC<IJourneyMapProps> = (props: IJourneyMapProps) => {
       queries.phone.removeEventListener('change', update);
     };
   }, [queries, readLayout]);
-  const wide = layout === WIDE_MAP;
-  const phone = layout === PHONE_MAP;
+  const wide = viewportLayout === WIDE_MAP;
+  const phone = viewportLayout === PHONE_MAP;
+  const tablet = viewportLayout === COMPACT_MAP;
+  const [mapHost, setMapHost] = React.useState<HTMLDivElement | null>(null);
+  const [hostWidth, setHostWidth] = React.useState(0);
+  React.useLayoutEffect(() => {
+    if (!tablet || !mapHost) return;
+    const measure = (): void => setHostWidth(mapHost.clientWidth);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(mapHost);
+    return () => observer.disconnect();
+  }, [tablet, mapHost]);
+
+  // Tablet labels occupy 360 CSS pixels. Use the same coordinates for the SVG
+  // and the HTML hit targets so markers stay circular when the host resizes.
+  const layout: MapLayout = tablet && hostWidth > 0
+    ? { width: hostWidth, right: hostWidth - Math.min(360, hostWidth * .64), left: 26, firstRowY: 114, axisY: 30 }
+    : viewportLayout;
   const rowGap = phone ? 138 : 98;
   const currentDay: number = readDay(props.currentDay);
   const currentX: number = getX(currentDay, layout);
@@ -288,7 +305,7 @@ const JourneyMap: React.FC<IJourneyMapProps> = (props: IJourneyMapProps) => {
           <div className={styles.message}>לא נמצאו מסלולים ברשימת NTA_OB_JourneyStreaks.</div>
         ) : (
           <div className={styles.mapScroll}>
-            <div className={styles.mapHost} style={{ width: '100%', height: mapHeight }}>
+            <div ref={setMapHost} className={styles.mapHost} style={{ height: mapHeight }}>
               {stations.map((station: IStation, index: number) => {
                 const y: number = layout.firstRowY + index * rowGap;
                 return (
@@ -314,10 +331,10 @@ const JourneyMap: React.FC<IJourneyMapProps> = (props: IJourneyMapProps) => {
                   {stations.length} מסלולים לאורך מאה ימי קליטה. היום הנוכחי הוא יום {currentDay}.
                 </desc>
                 <path
-                  d={`M${currentX} ${wide ? -36 : layout.axisY + 14}V${wide ? mapHeight + 34 : mapHeight}`}
+                  d={`M${currentX} ${phone ? layout.axisY + 14 : (wide ? -36 : -30)}V${phone ? mapHeight : mapHeight + (wide ? 34 : 26)}`}
                   className={styles.currentGuide}
                 />
-                <path d={`M${layout.right} ${layout.axisY}H${layout.left}`} className={styles.axisLine} />
+                <path d={`M${layout.right} ${layout.axisY}H${tablet ? 0 : layout.left}`} className={styles.axisLine} />
                 <path d={`M${layout.right} ${layout.axisY}H${currentX}`} className={styles.axisProgress} />
                 <circle cx={layout.right} cy={layout.axisY} r="6.5" className={styles.axisEnd} />
                 <circle cx={layout.left} cy={layout.axisY} r="6.5" className={styles.axisStart} />
@@ -434,7 +451,7 @@ const JourneyMap: React.FC<IJourneyMapProps> = (props: IJourneyMapProps) => {
                                 <circle
                                   cx={group.x}
                                   cy={y}
-                                  r={phone ? 13 : 14.5}
+                                  r={wide ? 14.5 : 13}
                                   className={styles.lateNode}
                                   style={{ fill: station.color }}
                                 />
@@ -449,7 +466,7 @@ const JourneyMap: React.FC<IJourneyMapProps> = (props: IJourneyMapProps) => {
                               <circle
                                 cx={group.x}
                                 cy={y}
-                                r={phone ? 12 : 9.5}
+                                r={wide ? 9.5 : 12}
                                 className={styles.lockedNode}
                                 style={{ stroke: `color-mix(in srgb, ${station.color} 45%, white)` }}
                               />
@@ -463,7 +480,7 @@ const JourneyMap: React.FC<IJourneyMapProps> = (props: IJourneyMapProps) => {
               </svg>
 
               <div className={styles.axisLabel} style={{ right: phone ? 15 : `${(layout.width - layout.right) / layout.width * 100}%` }}>טרום קליטה</div>
-              <div className={styles.axisLabel} style={phone ? { left: 15 } : wide ? { left: 0 } : { right: `${(layout.width - layout.left) / layout.width * 100}%` }}>יום 100</div>
+              <div className={styles.axisLabel} style={{ left: phone ? 15 : 0 }}>יום 100</div>
               <div className={styles.todayTag} style={{ right: todayPosition }}>
                 <TrainIcon />
                 <span>את כאן · יום {currentDay}</span>
@@ -475,7 +492,7 @@ const JourneyMap: React.FC<IJourneyMapProps> = (props: IJourneyMapProps) => {
                   const tooltipId: string = `milestone-tooltip-${station.id}-${group.day}`;
                   const isHovered: boolean = hoveredMilestoneId === tooltipId;
                   const tooltipClasses: string[] = [styles.milestoneTooltip];
-                  if (!wide && index === 0) {
+                  if (phone && index === 0) {
                     tooltipClasses.push(styles.milestoneTooltipBelow);
                   }
                   if (group.x < 170) {
@@ -548,7 +565,7 @@ const JourneyMap: React.FC<IJourneyMapProps> = (props: IJourneyMapProps) => {
 
               {stations.map((station: IStation, index: number) => {
                 const y: number = layout.firstRowY + index * rowGap;
-                const countColor = phone
+                const countColor = !wide
                   ? `color-mix(in srgb, ${station.color} 78%, #0f1e41)`
                   : getCountColor(station.color);
                 const label = (

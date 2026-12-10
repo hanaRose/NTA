@@ -768,6 +768,33 @@ body {
   }
 }
 
+@media (min-width: 761px) and (max-width: 1100px) {
+  .storySection {
+    margin-inline: 0;
+  }
+
+  .heroImage {
+    min-height: 560px;
+  }
+
+  .profileText {
+    text-align: start;
+  }
+
+  .mainContent {
+    grid-template-columns: minmax(0, 1fr) 130px;
+    row-gap: 0;
+  }
+
+  .storyContent {
+    margin-block-start: 52px;
+  }
+
+  .intro {
+    padding-top: 8px;
+  }
+}
+
 @media (max-width: 760px) {
   .storySection {
     margin-inline: 0;
