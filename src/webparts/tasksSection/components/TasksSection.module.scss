@@ -751,3 +751,15 @@
     margin-inline-end: -8px;
   }
 }
+
+@media (min-width: 761px) and (max-width: 1100px) {
+  :global(html:has([data-nta-rail="hero"])) .tasksSection {
+    width: 100vw;
+    margin-inline: calc(50% - 50vw);
+  }
+  .tasksSection { font-family: "Open Sans", sans-serif; }
+  .openTasksGrid > .taskCard { border-radius: 26px; }
+  .taskCard[data-status="locked"] { color: #5b6782; }
+  .upcomingHeader { text-align: start; }
+  .latePunctuation { margin-inline-start: 2px; font-weight: 800; }
+}
