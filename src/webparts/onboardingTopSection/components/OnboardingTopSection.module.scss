@@ -167,6 +167,7 @@ body {
 }
 
 .titleLine {
+  letter-spacing: -0.01em;
   font-size: 66px;
   font-weight: 800;
   line-height: 1.1;
@@ -177,7 +178,7 @@ body {
   margin-top: 14px;
   font-size: 35px;
   font-weight: 300;
-  line-height: 1.1;
+  line-height: 1.6;
 }
 
 .titleWords {
@@ -228,9 +229,7 @@ body {
 }
 
 .subtitleMark .markBar {
-  fill: none;
-  stroke: #0f1e41;
-  stroke-width: 8;
+  fill: #0f1e41;
 }
 
 .subtitleMark .markStroke {
@@ -281,7 +280,7 @@ body {
 }
 
 .avatarBorder circle {
-  stroke: rgba(15, 30, 65, 0.12);
+  stroke: rgba(15, 30, 65, 0.15);
   stroke-width: 2;
 }
 
@@ -321,7 +320,7 @@ body {
 
 @media (min-width: 761px) {
   .pageTitle {
-    margin-top: -20px;
+    margin-top: -46px;
   }
 }
 
