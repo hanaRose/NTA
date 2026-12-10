@@ -50,6 +50,8 @@ interface ICurrentUserProfile {
   d?: ICurrentUserProfile;
 }
 
+const TODAY_HEADING: string = 'הקווים הירוק והסגול בבנייה, ואת מצטרפת';
+
 const DEFAULT_STATIONS: IStoryStation[] = [
   {
     year: '1925',
@@ -67,14 +69,14 @@ const DEFAULT_STATIONS: IStoryStation[] = [
   },
   {
     year: 'היום',
-    heading: 'הקווים הירוק והסגול בבנייה',
+    heading: TODAY_HEADING,
     //description: 'את מצטרפת בדיוק עכשיו, לדור שיבנה את ההמשך.',
     imageUrl: '',
     imageAlt: ''
   },
   {
     year: 'הפרק הבא',
-    heading: 'ממשיכים ליצור את עתיד התחבורה',
+    heading: 'המטרו',
     //description: 'הסיפור שלנו ממשיך עם האנשים שבונים אותו.',
     imageUrl: '',
     imageAlt: ''
@@ -367,7 +369,30 @@ export default class OnboardingTopSectionWebPart extends BaseClientSideWebPart<I
   }
 
   protected get dataVersion(): Version {
-    return Version.parse('1.0');
+    return Version.parse('1.1');
+  }
+
+  protected onAfterDeserialize(properties: IOnboardingTopSectionWebPartProps, dataVersion: Version): IOnboardingTopSectionWebPartProps {
+    const restored = super.onAfterDeserialize(properties, dataVersion);
+    if (!restored.storyStations || (dataVersion && !dataVersion.lessThan(this.dataVersion))) {
+      return restored;
+    }
+
+    try {
+      const stations: unknown = JSON.parse(restored.storyStations);
+      if (Array.isArray(stations) && stations.every(isStoryStation)) {
+        const previousHeading = stations.find((station: IStoryStation) =>
+          station.year === 'היום' && station.heading === 'הקווים הירוק והסגול בבנייה'
+        );
+        if (previousHeading) {
+          previousHeading.heading = TODAY_HEADING;
+          return { ...restored, storyStations: JSON.stringify(stations) };
+        }
+      }
+    } catch {
+      // Keep the original setting for the existing fallback in _getStations.
+    }
+    return restored;
   }
 
   protected getPropertyPaneConfiguration(): IPropertyPaneConfiguration {

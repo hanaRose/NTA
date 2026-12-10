@@ -4,29 +4,97 @@ import type { IOnboardingTopSectionProps, IStoryStation } from './IOnboardingTop
 import TipsBar from '../../tipsBar/components/TipsBar';
 import ntaLogo from '../../../images/nta-logo-dark.svg';
 
+const MOBILE_PANORAMA_STOPS: readonly number[] = [100, 64, 44, 0];
+
 const IMMERSIVE_MODE_CLASS: string = 'nta-onboarding-immersive';
 
 const OnboardingTopSection: React.FC<IOnboardingTopSectionProps> = (props: IOnboardingTopSectionProps) => {
-  const [selectedIndex, setSelectedIndex] = React.useState<number>(0);
+  const [position, setPosition] = React.useState(0);
+  const [dragging, setDragging] = React.useState(false);
+  const gesture = React.useRef<{ id: number; startX: number; moved: boolean } | null>(null);
   const [hasInteracted, setHasInteracted] = React.useState<boolean>(false);
   const [failedPhotoUrl, setFailedPhotoUrl] = React.useState<string | undefined>();
   const [isImmersive, setIsImmersive] = React.useState<boolean>(true);
   const stations: IStoryStation[] = props.stations;
-  const activeIndex: number = Math.min(selectedIndex, Math.max(0, stations.length - 1));
+  const lastIndex = Math.max(0, stations.length - 1);
+  const boundedPosition = Math.min(position, lastIndex);
+  const activeIndex = Math.round(boundedPosition);
   const activeStation: IStoryStation | undefined = stations[activeIndex];
-  const activePosition: number = stations.length > 1
-    ? 12.5 + (activeIndex / (stations.length - 1)) * 75
-    : 50;
-  const panoramaPosition: number = stations.length > 1
-    ? 100 - (activeIndex / (stations.length - 1)) * 100
-    : 50;
+  // The stops are centered in equal-width RTL columns.
+  const activePosition = stations.length ? 100 * (boundedPosition + 0.5) / stations.length : 50;
+  let panoramaPosition = lastIndex ? 100 * (1 - boundedPosition / lastIndex) : 50;
+  if (stations.length === MOBILE_PANORAMA_STOPS.length) {
+    const from = Math.min(Math.floor(boundedPosition), lastIndex - 1);
+    const fraction = boundedPosition - from;
+    panoramaPosition = MOBILE_PANORAMA_STOPS[from] +
+      fraction * (MOBILE_PANORAMA_STOPS[from + 1] - MOBILE_PANORAMA_STOPS[from]);
+  }
+  const panoramaStyle: React.CSSProperties & { '--nta-panorama-x': string } = {
+    '--nta-panorama-x': `${panoramaPosition}%`
+  };
   const panoramaImageUrl: string = (props.panoramaImageUrl || '').trim();
   const currentDay: number = readInteger(props.currentDay, 1, 1, 100);
   const userName: string = (props.userName || '').trim() || 'עובד/ת';
 
   const selectStation = (index: number): void => {
-    setSelectedIndex(index);
+    setPosition(index);
     setHasInteracted(true);
+  };
+
+  const positionAtPointer = (event: React.PointerEvent<HTMLDivElement>): number => {
+    const bounds = event.currentTarget.getBoundingClientRect();
+    if (!bounds.width) return activeIndex;
+    const index = (bounds.right - event.clientX) * stations.length / bounds.width - 0.5;
+    return Math.max(0, Math.min(lastIndex, index));
+  };
+
+  const startPointer = (event: React.PointerEvent<HTMLDivElement>): void => {
+    if (!event.isPrimary || event.button !== 0 || !lastIndex) return;
+    if (gesture.current && event.currentTarget.hasPointerCapture(gesture.current.id)) return;
+    event.currentTarget.setPointerCapture(event.pointerId);
+    gesture.current = { id: event.pointerId, startX: event.clientX, moved: false };
+    setHasInteracted(true);
+  };
+
+  const movePointer = (event: React.PointerEvent<HTMLDivElement>): void => {
+    const current = gesture.current;
+    if (!current || current.id !== event.pointerId) return;
+    if (!current.moved && Math.abs(event.clientX - current.startX) <= 4) return;
+    current.moved = true;
+    setDragging(true);
+    setPosition(positionAtPointer(event));
+  };
+
+  const finishPointer = (event: React.PointerEvent<HTMLDivElement>): void => {
+    if (gesture.current?.id !== event.pointerId) return;
+    // A touch target can lose implicit capture when the rail takes capture.
+    if (event.type === 'lostpointercapture' && event.target !== event.currentTarget) return;
+    gesture.current = null;
+    setDragging(false);
+    if (event.type === 'pointerup') {
+      selectStation(Math.round(positionAtPointer(event)));
+    } else {
+      setPosition(current => Math.min(lastIndex, Math.round(current)));
+    }
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId);
+    }
+  };
+
+  const onMarkerKey = (event: React.KeyboardEvent<HTMLSpanElement>): void => {
+    if (gesture.current) return;
+    let next: number;
+    switch (event.key) {
+      case 'ArrowLeft':
+      case 'ArrowUp': next = Math.min(lastIndex, activeIndex + 1); break;
+      case 'ArrowRight':
+      case 'ArrowDown': next = Math.max(0, activeIndex - 1); break;
+      case 'Home': next = 0; break;
+      case 'End': next = lastIndex; break;
+      default: return;
+    }
+    event.preventDefault();
+    selectStation(next);
   };
 
   React.useEffect(() => {
@@ -93,15 +161,16 @@ const OnboardingTopSection: React.FC<IOnboardingTopSectionProps> = (props: IOnbo
       dir="rtl"
       aria-label={props.storyTitle}
       data-nta-rail="hero"
+      data-story-dragging={dragging || undefined}
     >
       <div className={styles.heroImage}>
         {panoramaImageUrl ? (
           <img
             key={panoramaImageUrl}
-            className={styles.heroPhoto}
+            className={`${styles.heroPhoto} ${styles.panoramaPhoto}`}
             src={panoramaImageUrl}
             alt={activeStation.imageAlt || activeStation.heading}
-            style={{ objectPosition: `${panoramaPosition}% bottom` }}
+            style={panoramaStyle}
           />
         ) : activeStation.imageUrl ? (
           <img
@@ -208,7 +277,14 @@ const OnboardingTopSection: React.FC<IOnboardingTopSectionProps> = (props: IOnbo
         <div className={styles.storyContent}>
           <h2 className={styles.storyTitle}>{props.storyTitle}</h2>
           <div className={styles.timeline} aria-label="תחנות הסיפור">
-            <div className={styles.rail}>
+            <div
+              className={styles.rail}
+              onPointerDown={startPointer}
+              onPointerMove={movePointer}
+              onPointerUp={finishPointer}
+              onPointerCancel={finishPointer}
+              onLostPointerCapture={finishPointer}
+            >
               <span className={styles.railLine} />
               <span
                 className={styles.railFill}
@@ -219,7 +295,14 @@ const OnboardingTopSection: React.FC<IOnboardingTopSectionProps> = (props: IOnbo
                 className={styles.activeMarker}
                 style={{ right: `${activePosition}%` }}
                 data-idle={!hasInteracted ? 'true' : undefined}
-                aria-hidden="true"
+                role="slider"
+                tabIndex={0}
+                aria-label="תחנות הסיפור"
+                aria-valuemin={0}
+                aria-valuemax={lastIndex}
+                aria-valuenow={activeIndex}
+                aria-valuetext={activeStation.year}
+                onKeyDown={onMarkerKey}
               >
                 <svg viewBox="0 0 24 14" aria-hidden="true">
                   <path d="M8 2.5 3.5 7 8 11.5M16 2.5 20.5 7 16 11.5" />
@@ -233,7 +316,7 @@ const OnboardingTopSection: React.FC<IOnboardingTopSectionProps> = (props: IOnbo
                     type="button"
                     aria-label={`${station.year}: ${station.heading}`}
                     aria-pressed={index === activeIndex}
-                    onClick={() => selectStation(index)}
+                    onClick={event => { if (event.detail === 0) selectStation(index); }}
                   >
                     <span className={styles.stationDot} />
                   </button>
