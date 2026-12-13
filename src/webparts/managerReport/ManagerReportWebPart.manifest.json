@@ -1,0 +1,17 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/spfx/client-side-web-part-manifest.schema.json",
+  "id": "bc990b69-1e78-4918-b473-4645d74100bf",
+  "alias": "ManagerReportWebPart",
+  "componentType": "WebPart",
+  "version": "*",
+  "manifestVersion": 2,
+  "supportedHosts": ["SharePointWebPart"],
+  "preconfiguredEntries": [{
+    "groupId": "1edbd9a8-0bfb-4aa2-9afd-14b8c45dd489",
+    "group": {"default": "NTA"},
+    "title": {"default": "NTA - דוח התקדמות קליטה"},
+    "description": {"default": "מעקב מנהלים אחר מסעות הקליטה"},
+    "officeFabricIconFontName": "BarChartVertical",
+    "properties": {}
+  }]
+}

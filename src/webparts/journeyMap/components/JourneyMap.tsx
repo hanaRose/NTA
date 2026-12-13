@@ -34,7 +34,7 @@ interface IMilestoneGroup {
 const WIDE_MAP = { width: 1150, right: 790, left: 0, firstRowY: 114, axisY: 30 };
 const COMPACT_MAP = { width: 1050, right: 690, left: 40, firstRowY: 132, axisY: 48 };
 type MapLayout = typeof WIDE_MAP;
-const ROW_GAP: number = 98;
+const PHONE_MAP = { width: 720, right: 690, left: 20, firstRowY: 164, axisY: 24 };
 
 function readDay(value: number): number {
   const parsedValue: number = Math.floor(Number(value));
@@ -204,11 +204,11 @@ function toStations(
 
 const Legend: React.FC = () => (
   <div className={styles.legend} aria-label="מקרא">
-    <span><i className={styles.legendDone} aria-hidden="true" />הסתיימה</span>
-    <span><i className={styles.legendOpen} aria-hidden="true" />פתוחה היום</span>
-    <span><i className={styles.legendLate} aria-hidden="true" />באיחור</span>
-    <span><i className={styles.legendLocked} aria-hidden="true" />נעולה, תיפתח במועדה</span>
-    <span><i className={styles.multiLegendDot} aria-hidden="true" />כמה משימות באותה תחנה</span>
+    <span><i aria-hidden="true"><i className={styles.legendDone} /></i>הסתיימה</span>
+    <span><i aria-hidden="true"><i className={styles.legendOpen} /></i>פתוחה היום</span>
+    <span><i aria-hidden="true"><i className={styles.legendLate} /></i>באיחור</span>
+    <span><i aria-hidden="true"><i className={styles.legendLocked} /></i>נעולה, תיפתח במועדה</span>
+    <span><i aria-hidden="true"><i className={styles.multiLegendDot} /></i>כמה משימות באותה תחנה</span>
   </div>
 );
 
@@ -233,20 +233,50 @@ const JourneyMap: React.FC<IJourneyMapProps> = (props: IJourneyMapProps) => {
     return () => document.removeEventListener('keydown', dismiss);
   }, [hoveredMilestoneId]);
 
-  const [widthQuery] = React.useState(() => window.matchMedia('(min-width: 1101px)'));
-  const [wide, setWide] = React.useState(widthQuery.matches);
+  const [queries] = React.useState(() => ({
+    desktop: window.matchMedia('(min-width: 1101px)'),
+    phone: window.matchMedia('(max-width: 760px)')
+  }));
+  const readLayout = React.useCallback((): MapLayout => {
+    if (queries.phone.matches) return PHONE_MAP;
+    return queries.desktop.matches ? WIDE_MAP : COMPACT_MAP;
+  }, [queries]);
+  const [viewportLayout, setLayout] = React.useState(readLayout);
   React.useEffect(() => {
-    const update = (): void => setWide(widthQuery.matches);
-    widthQuery.addEventListener('change', update);
+    const update = (): void => setLayout(readLayout());
+    queries.desktop.addEventListener('change', update);
+    queries.phone.addEventListener('change', update);
     update();
-    return () => widthQuery.removeEventListener('change', update);
-  }, [widthQuery]);
-  const layout = wide ? WIDE_MAP : COMPACT_MAP;
+    return () => {
+      queries.desktop.removeEventListener('change', update);
+      queries.phone.removeEventListener('change', update);
+    };
+  }, [queries, readLayout]);
+  const wide = viewportLayout === WIDE_MAP;
+  const phone = viewportLayout === PHONE_MAP;
+  const tablet = viewportLayout === COMPACT_MAP;
+  const [mapHost, setMapHost] = React.useState<HTMLDivElement | null>(null);
+  const [hostWidth, setHostWidth] = React.useState(0);
+  React.useLayoutEffect(() => {
+    if (!tablet || !mapHost) return;
+    const measure = (): void => setHostWidth(mapHost.clientWidth);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(mapHost);
+    return () => observer.disconnect();
+  }, [tablet, mapHost]);
+
+  // Tablet labels occupy 360 CSS pixels. Use the same coordinates for the SVG
+  // and the HTML hit targets so markers stay circular when the host resizes.
+  const layout: MapLayout = tablet && hostWidth > 0
+    ? { width: hostWidth, right: hostWidth - Math.min(360, hostWidth * .64), left: 26, firstRowY: 114, axisY: 30 }
+    : viewportLayout;
+  const rowGap = phone ? 138 : 98;
   const currentDay: number = readDay(props.currentDay);
   const currentX: number = getX(currentDay, layout);
   // The map reads the configured lanes from highest to lowest DisplayOrder.
   const stations: IStation[] = toStations(props.streaks, props.clusterProgress).reverse();
-  const mapHeight: number = layout.firstRowY + Math.max(0, stations.length - 1) * ROW_GAP + 44;
+  const mapHeight: number = layout.firstRowY + Math.max(0, stations.length - 1) * rowGap + (phone ? 34 : 44);
   const todayPosition: string = `${(layout.width - currentX) / layout.width * 100}%`;
 
   return (
@@ -275,15 +305,15 @@ const JourneyMap: React.FC<IJourneyMapProps> = (props: IJourneyMapProps) => {
           <div className={styles.message}>לא נמצאו מסלולים ברשימת NTA_OB_JourneyStreaks.</div>
         ) : (
           <div className={styles.mapScroll}>
-            <div className={styles.mapHost} style={{ width: '100%', height: mapHeight }}>
+            <div ref={setMapHost} className={styles.mapHost} style={{ height: mapHeight }}>
               {stations.map((station: IStation, index: number) => {
-                const y: number = layout.firstRowY + index * ROW_GAP;
+                const y: number = layout.firstRowY + index * rowGap;
                 return (
                   <div
                     aria-hidden="true"
                     className={styles.laneBackground}
                     key={`background-${station.id}`}
-                    style={{ top: y - 44, backgroundColor: getTintColor(station.color) }}
+                    style={{ top: y - (phone ? 94 : 44), backgroundColor: getTintColor(station.color) }}
                   />
                 );
               })}
@@ -301,17 +331,17 @@ const JourneyMap: React.FC<IJourneyMapProps> = (props: IJourneyMapProps) => {
                   {stations.length} מסלולים לאורך מאה ימי קליטה. היום הנוכחי הוא יום {currentDay}.
                 </desc>
                 <path
-                  d={`M${currentX} ${wide ? -36 : layout.axisY + 14}V${wide ? mapHeight + 34 : mapHeight}`}
+                  d={`M${currentX} ${phone ? layout.axisY + 14 : (wide ? -36 : -30)}V${phone ? mapHeight : mapHeight + (wide ? 34 : 26)}`}
                   className={styles.currentGuide}
                 />
-                <path d={`M${layout.right} ${layout.axisY}H${layout.left}`} className={styles.axisLine} />
+                <path d={`M${layout.right} ${layout.axisY}H${tablet ? 0 : layout.left}`} className={styles.axisLine} />
                 <path d={`M${layout.right} ${layout.axisY}H${currentX}`} className={styles.axisProgress} />
                 <circle cx={layout.right} cy={layout.axisY} r="6.5" className={styles.axisEnd} />
                 <circle cx={layout.left} cy={layout.axisY} r="6.5" className={styles.axisStart} />
 
 
                 {stations.map((station: IStation, index: number) => {
-                  const y: number = layout.firstRowY + index * ROW_GAP;
+                  const y: number = layout.firstRowY + index * rowGap;
                   const groups: IMilestoneGroup[] = getGroups(station, layout);
                   const firstX: number = groups.length ? groups[0].x : 0;
                   const lastX: number = groups.length ? groups[groups.length - 1].x : 0;
@@ -421,7 +451,7 @@ const JourneyMap: React.FC<IJourneyMapProps> = (props: IJourneyMapProps) => {
                                 <circle
                                   cx={group.x}
                                   cy={y}
-                                  r="14.5"
+                                  r={wide ? 14.5 : 13}
                                   className={styles.lateNode}
                                   style={{ fill: station.color }}
                                 />
@@ -436,7 +466,7 @@ const JourneyMap: React.FC<IJourneyMapProps> = (props: IJourneyMapProps) => {
                               <circle
                                 cx={group.x}
                                 cy={y}
-                                r="9.5"
+                                r={wide ? 9.5 : 12}
                                 className={styles.lockedNode}
                                 style={{ stroke: `color-mix(in srgb, ${station.color} 45%, white)` }}
                               />
@@ -449,20 +479,20 @@ const JourneyMap: React.FC<IJourneyMapProps> = (props: IJourneyMapProps) => {
                 })}
               </svg>
 
-              <div className={styles.axisLabel} style={{ right: `${(layout.width - layout.right) / layout.width * 100}%` }}>טרום קליטה</div>
-              <div className={styles.axisLabel} style={wide ? { left: 0 } : { right: `${(layout.width - layout.left) / layout.width * 100}%` }}>יום 100</div>
+              <div className={styles.axisLabel} style={{ right: phone ? 15 : `${(layout.width - layout.right) / layout.width * 100}%` }}>טרום קליטה</div>
+              <div className={styles.axisLabel} style={{ left: phone ? 15 : 0 }}>יום 100</div>
               <div className={styles.todayTag} style={{ right: todayPosition }}>
                 <TrainIcon />
                 <span>את כאן · יום {currentDay}</span>
               </div>
 
               {stations.map((station: IStation, index: number) => {
-                const y: number = layout.firstRowY + index * ROW_GAP;
+                const y: number = layout.firstRowY + index * rowGap;
                 return getGroups(station, layout).map((group: IMilestoneGroup) => {
                   const tooltipId: string = `milestone-tooltip-${station.id}-${group.day}`;
                   const isHovered: boolean = hoveredMilestoneId === tooltipId;
                   const tooltipClasses: string[] = [styles.milestoneTooltip];
-                  if (!wide && index === 0) {
+                  if (phone && index === 0) {
                     tooltipClasses.push(styles.milestoneTooltipBelow);
                   }
                   if (group.x < 170) {
@@ -534,9 +564,12 @@ const JourneyMap: React.FC<IJourneyMapProps> = (props: IJourneyMapProps) => {
               })}
 
               {stations.map((station: IStation, index: number) => {
-                const y: number = layout.firstRowY + index * ROW_GAP;
-                return (
-                  <div className={styles.lane} style={{ top: y - 44 }} key={station.id}>
+                const y: number = layout.firstRowY + index * rowGap;
+                const countColor = !wide
+                  ? `color-mix(in srgb, ${station.color} 78%, #0f1e41)`
+                  : getCountColor(station.color);
+                const label = (
+                  <div className={styles.lane} style={phone ? undefined : { top: y - 44 }} key={station.id}>
                     <div
                       className={styles.laneIcon}
                       style={{ borderColor: station.color, boxShadow: `0 8px 18px -10px ${station.color}` }}
@@ -547,11 +580,16 @@ const JourneyMap: React.FC<IJourneyMapProps> = (props: IJourneyMapProps) => {
                       <b className={styles.laneTitle}>{station.name}</b>
                       <span className={styles.laneDescription}>{station.description}</span>
                     </div>
-                    <em className={styles.laneCount} style={{ color: getCountColor(station.color) }}>
+                    <em className={styles.laneCount} style={{ color: countColor }}>
                       {station.completedTasks}/{station.totalTasks}
                     </em>
                   </div>
                 );
+                return phone ? (
+                  <div className={styles.mobileLaneRow} style={{ top: y - 82 }} key={station.id}>
+                    {label}
+                  </div>
+                ) : label;
               })}
             </div>
           </div>
