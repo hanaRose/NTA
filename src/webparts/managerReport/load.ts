@@ -58,7 +58,10 @@ export async function load(client:SPHttpClient, web:string):Promise<IRow[]> {
   return report(journeys,tasks.map(t=>({
     id:Number(t.Id),title:String(t.Title || ''),isPublished:t[status]==='פורסם',
     clusterName:(t[cluster] as {Title?:string}|null)?.Title || 'ללא אשכול',
-    journeyDay:t.DayInJourney == null ? undefined : Number(t.DayInJourney)
+    journeyDay:
+      t.DayInJourney === null || t.DayInJourney === undefined
+        ? undefined
+        : Number(t.DayInJourney)
   })),group(freeze,user,f=>({freezeStartDate:String(f[start]),freezeEndDate:f[end] as string|null})),
   group(done,journey,d=>({taskId:Number(d[task+'Id'])})));
 }
