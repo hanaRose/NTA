@@ -287,7 +287,7 @@ export class RouteEngine {
     const f = (b: IBox): string => Math.round(b.x) + ',' + Math.round(b.y) + ',' + Math.round(b.w) + ',' + Math.round(b.h);
     const optional = (b: IBox | undefined): string => b ? f(b) : '-';
     return [
-      W, a.gut, f(a.hero), f(a.side), f(a.workWrap), f(a.map), f(a.mapBox),
+      W, window.innerWidth, a.gut, f(a.hero), f(a.side), f(a.workWrap), f(a.map), f(a.mapBox),
       optional(a.soonEnd), optional(a.sun), optional(a.stations.map),
       optional(a.stations.tasks), optional(a.stations.soon)
     ].join('|');
@@ -324,7 +324,12 @@ export class RouteEngine {
       return;
     }
     this.warnedMissing = '';
-    if (W <= this.opts.hideBelowPx) {
+    const hideBelowPx = Math.max(
+      640,
+      this.opts.hideBelowPx || 0
+    );
+
+    if (window.innerWidth <= hideBelowPx) {
       this.L = 0;
       return;
     }
@@ -340,7 +345,7 @@ export class RouteEngine {
 
     const g = a.gut;
     const cR = a.workWrap.r - g;
-    const xL = Math.max(14, a.workWrap.x + g - 44);
+    const xL = Math.max(14, a.workWrap.x + Math.min(g, 14) - 44);
     const xR = Math.min(W - 56, cR + 70);
     const rr = 50;
     const R0 = 32;
@@ -399,10 +404,10 @@ export class RouteEngine {
     });
 
     if (hasTasksRoute && a.sun) {
-      const ex = a.sun.x + (a.sun.w * (SUN.endX - SUN.vbX)) / SUN.vbW - 2;
+      const ex = a.sun.x + (a.sun.w * (SUN.endX - SUN.vbX)) / SUN.vbW;
       d +=
         ' V' + (routeEndY - rr) + ' Q' + xR + ' ' + routeEndY + ' ' + (xR - rr) + ' ' +
-        routeEndY + ' H' + (ex + 9);
+        routeEndY + ' H' + ex;
       runs.push(routeEndY);
     } else {
       d += ' V' + routeEndY;

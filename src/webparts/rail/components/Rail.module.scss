@@ -127,3 +127,9 @@ $yellow: #FAAF32;
     transform: scale(1);
   }
 }
+
+@media (max-width: 640px) {
+  .layer {
+    display: none !important;
+  }
+}
