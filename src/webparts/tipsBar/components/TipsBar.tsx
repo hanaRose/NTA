@@ -611,7 +611,9 @@ const TipsBar: React.FC<ITipsBarProps> = (props: ITipsBarProps) => {
                   <span className={styles.dialogTipIcon} aria-hidden="true"><LightbulbIcon /></span>
 
                   <div className={styles.dialogTipMeta}>
-                    <span>טיפ · {formatJourneyDay(activeTip.day)} · {activeTip.category}</span>
+                    <span>טיפ · {formatJourneyDay(activeTip.day)}
+                       {/* · {activeTip.category} */}
+                       </span>
                     <h2 className={styles.dialogTipTitle}>{activeTip.title}</h2>
                   </div>
                 </div>
