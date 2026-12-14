@@ -263,14 +263,17 @@ const OnboardingTopSection: React.FC<IOnboardingTopSectionProps> = (props: IOnbo
           <p>
             {props.isComplete
               ? 'החלום על רכבת קלה בתל אביב נולד ב-1925.'
-              : 'ברוכה הבאה לנת״ע. החלום על רכבת קלה בתל אביב נולד ב-1925.'}
-            {' '}ב-2023 נפתח הקו האדום, הקווים הירוק והסגול בבנייה, והמטרו בדרך. {props.isComplete
-              ? 'את חלק מהדור שיבנה את ההמשך.'
-              : 'את מצטרפת בדיוק עכשיו, לדור שיבנה את ההמשך.'}
+              : props.welcomeParagraph1}
+            {props.isComplete && (
+              <>
+                {' '}ב-2023 נפתח הקו האדום, הקווים הירוק והסגול בבנייה, והמטרו בדרך.{' '}
+                {props.isMale ? 'אתה חלק מהדור שיבנה את ההמשך.' : 'את חלק מהדור שיבנה את ההמשך.'}
+              </>
+            )}
           </p>
           <p>{props.isComplete
             ? 'מסע הקליטה שלך הושלם. מאחלים לך הצלחה בהמשך הדרך בנת״ע.'
-            : 'גם המסע שלך מתחיל: 100 ימי קליטה בשישה אשכולות תוכן. בכל יום ייפתחו לך רק המשימות שמתאימות לשלב שלך, כך שתדעי תמיד איפה את ומה מחכה לך.'}</p>
+            : props.welcomeParagraph2}</p>
         </div>
 
 
@@ -349,6 +352,9 @@ const OnboardingTopSection: React.FC<IOnboardingTopSectionProps> = (props: IOnbo
               style={{ right: `${activePosition}%` }}
               aria-hidden="true"
             />
+            {activeStation.title && (
+              <p className={styles.stationTitle}>{activeStation.title}</p>
+            )}
             <p className={styles.stationHeading}>{activeStation.heading}</p>
           </div>
           <p className={styles.storySign}>

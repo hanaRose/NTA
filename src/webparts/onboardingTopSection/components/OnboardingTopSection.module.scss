@@ -642,6 +642,16 @@ body {
   transition: right 300ms ease;
 }
 
+.stationTitle {
+  position: relative;
+  z-index: 1;
+  margin: 0 0 4px;
+  color: #faaf32;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
 .stationHeading {
   position: relative;
   z-index: 1;
