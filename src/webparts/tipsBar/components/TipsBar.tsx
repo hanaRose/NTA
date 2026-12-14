@@ -93,6 +93,7 @@ interface ITaskDialogProps {
   subtitle: string;
   tasks: IOnboardingTask[];
   overdueTasks: IOnboardingTask[];
+  nextTaskDay?: number;
   isLoading: boolean;
   loadError?: string;
   emptyMessage: string;
@@ -168,7 +169,12 @@ const TaskDialog: React.FC<ITaskDialogProps> = (props: ITaskDialogProps) => {
               לא ניתן לטעון את המשימות: {props.loadError}
             </div>
           ) : props.tasks.length === 0 ? (
-            <div className={styles.dialogMessage}>{props.emptyMessage}</div>
+            <div className={styles.dialogMessage}>
+              <div>{props.emptyMessage}</div>
+              {props.nextTaskDay !== undefined && (
+                <div>המשימה הבאה תפתח ביום {props.nextTaskDay}</div>
+              )}
+            </div>
           ) : (
             <ul className={styles.openTaskList}>
               {props.tasks.map((task: IOnboardingTask) => {
@@ -567,6 +573,7 @@ const TipsBar: React.FC<ITipsBarProps> = (props: ITipsBarProps) => {
         title="משימות פתוחות"
         subtitle="כל מה שפתוח לביצוע עכשיו."
         overdueTasks={props.overdueTasks}
+        nextTaskDay={props.nextTaskDay}
         tasks={props.openTasks}
         isLoading={props.isOpenTasksLoading}
         loadError={props.openTasksLoadError}

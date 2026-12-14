@@ -223,7 +223,11 @@ export default class SharePointOnboardingTipsService implements IOnboardingTipsS
     this._webUrl = webUrl.replace(/\/$/, '');
   }
 
-  public async getPublishedTips(): Promise<IOnboardingTip[]> {
+  public async getPublishedTips(currentDay: number): Promise<IOnboardingTip[]> {
+    if (!Number.isInteger(currentDay) || currentDay < 0) {
+      throw new Error('The current onboarding journey day is invalid.');
+    }
+
     const fields: Map<string, string> = await this._getFieldNames();
     const clusterField: string = readRequiredFieldName(fields, CLUSTER_FIELD_TITLE);
     const dayField: string = readRequiredFieldName(fields, DAY_FIELD_TITLE);
@@ -246,7 +250,9 @@ export default class SharePointOnboardingTipsService implements IOnboardingTipsS
       showQrField,
       qrImageField
     ];
-    const filter: string = encodeURIComponent(`${statusField} eq '${PUBLISHED_STATUS}'`);
+    const filter: string = encodeURIComponent(
+      `${statusField} eq '${PUBLISHED_STATUS}' and ${dayField} le ${currentDay}`
+    );
     const query: string =
       `?$select=${encodeURIComponent(selectedFields.join(','))}` +
       `&$expand=${encodeURIComponent(clusterField)}` +
@@ -257,7 +263,9 @@ export default class SharePointOnboardingTipsService implements IOnboardingTipsS
     );
 
     const resolvedTips: IResolvedTip[] = items
-      .filter((item: IListItem) => item[statusField] === PUBLISHED_STATUS)
+      .filter((item: IListItem) =>
+        item[statusField] === PUBLISHED_STATUS && readDay(item[dayField]) <= currentDay
+      )
       .map((item: IListItem) => {
         const showQr: boolean = readShowQr(item[showQrField]);
         const qrImageUrl: string | undefined = showQr

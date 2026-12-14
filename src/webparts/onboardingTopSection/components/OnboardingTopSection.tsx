@@ -372,6 +372,7 @@ const OnboardingTopSection: React.FC<IOnboardingTopSectionProps> = (props: IOnbo
             isMetricsLoading={props.isMetricsLoading}
             metricsLoadError={props.metricsLoadError}
             openTasks={props.openTasks}
+            nextTaskDay={props.nextTaskDay}
             overdueTasks={props.overdueTasks}
             isOpenTasksLoading={props.isOpenTasksLoading}
             openTasksLoadError={props.openTasksLoadError}
