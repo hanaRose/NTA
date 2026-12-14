@@ -371,6 +371,10 @@
   --tip-offset: 38px;
 }
 
+.milestoneTrigger[data-actionable="true"] {
+  cursor: pointer;
+}
+
 .milestoneTrigger:focus-visible {
   outline: 2px solid #0f1e41;
   outline-offset: 2px;

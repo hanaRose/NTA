@@ -229,7 +229,12 @@ const TasksSection: React.FC<ITasksSectionProps> = (props: ITasksSectionProps) =
     const isPending: boolean = pendingTaskIds.indexOf(task.id) > -1;
 
     return (
-      <article className={styles.taskCard} data-status={statusClass} key={task.id}>
+      <article
+        id={`onboarding-task-card-${task.id}`}
+        className={styles.taskCard}
+        data-status={statusClass}
+        key={task.id}
+      >
         <button
           type="button"
           className={styles.taskCardButton}

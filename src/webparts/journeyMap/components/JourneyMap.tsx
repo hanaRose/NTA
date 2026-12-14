@@ -10,6 +10,7 @@ interface IMilestone {
   id: number;
   title: string;
   day: number;
+  deadlineDay: number;
   isCompleted: boolean;
 }
 
@@ -52,13 +53,28 @@ function getStatus(milestone: IMilestone, currentDay: number): MilestoneStatus {
   if (milestone.isCompleted) {
     return 'done';
   }
-  if (milestone.day < currentDay) {
-    return 'late';
-  }
   if (milestone.day > currentDay) {
     return 'locked';
   }
+  console.log('milestone.deadlineDay', milestone.deadlineDay, 'currentDay', currentDay);
+  if (milestone.deadlineDay < currentDay) {
+    return 'late';
+  }
   return 'open';
+}
+
+function isAvailableMilestone(milestone: IMilestone, currentDay: number): boolean {
+  const status: MilestoneStatus = getStatus(milestone, currentDay);
+  return status === 'open' || status === 'late';
+}
+
+function scrollToTaskCard(taskId: number): void {
+  const taskCard: HTMLElement | null = document.getElementById(`onboarding-task-card-${taskId}`);
+  const taskSection: HTMLElement | null = document.getElementById('tasksSection');
+  const target: HTMLElement | null = taskCard || taskSection;
+  if (target) {
+    target.scrollIntoView();
+  }
 }
 
 function getStatusLabel(status: MilestoneStatus): string {
@@ -66,7 +82,7 @@ function getStatusLabel(status: MilestoneStatus): string {
     case 'done':
       return 'הסתיימה';
     case 'open':
-      return 'פתוחה היום';
+      return 'פתוחה';
     case 'late':
       return 'באיחור';
     default:
@@ -187,6 +203,7 @@ function toStations(
         id: milestone.id,
         title: milestone.title,
         day: milestone.day,
+        deadlineDay: milestone.day, // milestone.deadlineDay,
         isCompleted: milestone.isCompleted
       }));
     return {
@@ -532,18 +549,24 @@ const JourneyMap: React.FC<IJourneyMapProps> = (props: IJourneyMapProps) => {
                   } else if (group.x > layout.width - 170) {
                     tooltipClasses.push(styles.milestoneTooltipNearRight);
                   }
+                  const availableMilestone: IMilestone | undefined = group.milestones.find(
+                    (milestone: IMilestone) => isAvailableMilestone(milestone, currentDay)
+                  );
                   return (
                     <div
                       key={tooltipId}
                       data-marker={group.milestones.length > 1 ? 'group' : getStatus(group.milestones[0], currentDay)}
+                      data-actionable={availableMilestone ? 'true' : undefined}
                       className={`${styles.milestoneTrigger} ${isHovered ? styles.milestoneTriggerActive : ''}`}
                       style={{
                         left: `${group.x / layout.width * 100}%`,
                         top: y
                       }}
                       tabIndex={0}
-                      role="group"
-                      aria-label={`${station.name}, יום ${group.day}, ${group.milestones.length} משימות`}
+                      role={availableMilestone ? 'button' : 'group'}
+                      aria-label={`${station.name}, יום ${group.day}, ${group.milestones.length} משימות${
+                        availableMilestone ? ', לחיצה תגלול למשימה הפתוחה או שבאיחור' : ''
+                      }`}
                       aria-describedby={isHovered ? tooltipId : undefined}
                       onMouseEnter={() => setHoveredMilestoneId(tooltipId)}
                       onMouseLeave={() => setHoveredMilestoneId((currentId: string | undefined) =>
@@ -553,6 +576,20 @@ const JourneyMap: React.FC<IJourneyMapProps> = (props: IJourneyMapProps) => {
                       onBlur={() => setHoveredMilestoneId((currentId: string | undefined) =>
                         currentId === tooltipId ? undefined : currentId
                       )}
+                      onClick={() => {
+                        if (availableMilestone) {
+                          scrollToTaskCard(availableMilestone.id);
+                        }
+                      }}
+                      onKeyDown={(event: React.KeyboardEvent<HTMLDivElement>) => {
+                        if (event.key !== 'Enter' && event.key !== ' ') {
+                          return;
+                        }
+                        if (availableMilestone) {
+                          event.preventDefault();
+                          scrollToTaskCard(availableMilestone.id);
+                        }
+                      }}
                     >
                       {isHovered && (
                         <div
