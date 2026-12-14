@@ -11,6 +11,7 @@ export interface ITipsBarProps {
   isMetricsLoading?: boolean;
   metricsLoadError?: string;
   openTasks: IOnboardingTask[];
+  nextTaskDay?: number;
   overdueTasks: IOnboardingTask[];
   isOpenTasksLoading: boolean;
   openTasksLoadError?: string;

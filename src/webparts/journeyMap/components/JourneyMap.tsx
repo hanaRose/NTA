@@ -224,6 +224,7 @@ const TrainIcon: React.FC = () => (
 
 const JourneyMap: React.FC<IJourneyMapProps> = (props: IJourneyMapProps) => {
   const [hoveredMilestoneId, setHoveredMilestoneId] = React.useState<string | undefined>();
+  const [isMapRevealed, setIsMapRevealed] = React.useState<boolean>(false);
   React.useEffect(() => {
     if (!hoveredMilestoneId) return;
     const dismiss = (event: KeyboardEvent): void => {
@@ -279,6 +280,26 @@ const JourneyMap: React.FC<IJourneyMapProps> = (props: IJourneyMapProps) => {
   const mapHeight: number = layout.firstRowY + Math.max(0, stations.length - 1) * rowGap + (phone ? 34 : 44);
   const todayPosition: string = `${(layout.width - currentX) / layout.width * 100}%`;
 
+  React.useEffect(() => {
+    if (isMapRevealed || props.isLoading || props.error || stations.length === 0 || !mapHost) {
+      return undefined;
+    }
+
+    if (typeof IntersectionObserver === 'undefined') {
+      setIsMapRevealed(true);
+      return undefined;
+    }
+
+    const observer = new IntersectionObserver((entries: IntersectionObserverEntry[]) => {
+      if (entries.some((entry: IntersectionObserverEntry) => entry.isIntersecting)) {
+        setIsMapRevealed(true);
+        observer.disconnect();
+      }
+    });
+    observer.observe(mapHost);
+    return () => observer.disconnect();
+  }, [isMapRevealed, mapHost, props.isLoading, props.error, stations.length]);
+
   return (
     <section
       id="journeyMap"
@@ -305,7 +326,11 @@ const JourneyMap: React.FC<IJourneyMapProps> = (props: IJourneyMapProps) => {
           <div className={styles.message}>לא נמצאו מסלולים ברשימת NTA_OB_JourneyStreaks.</div>
         ) : (
           <div className={styles.mapScroll}>
-            <div ref={setMapHost} className={styles.mapHost} style={{ height: mapHeight }}>
+            <div
+              ref={setMapHost}
+              className={`${styles.mapHost} ${isMapRevealed ? styles.mapRevealed : ''}`}
+              style={{ height: mapHeight }}
+            >
               {stations.map((station: IStation, index: number) => {
                 const y: number = layout.firstRowY + index * rowGap;
                 return (
@@ -351,15 +376,21 @@ const JourneyMap: React.FC<IJourneyMapProps> = (props: IJourneyMapProps) => {
                       {groups.length > 0 && firstX > currentX && (
                         <path
                           d={`M${firstX} ${y}H${Math.max(lastX, currentX)}`}
-                          className={styles.activeTrack}
-                          style={{ stroke: station.color }}
+                          className={`${styles.activeTrack} ${styles.trackReveal}`}
+                          style={{
+                            stroke: station.color,
+                            transitionDelay: `${0.15 + index * 0.1}s`
+                          }}
                         />
                       )}
                       {groups.length > 0 && lastX < currentX && (
                         <path
                           d={`M${Math.min(firstX, currentX)} ${y}H${lastX}`}
-                          className={styles.futureTrack}
-                          style={{ stroke: station.color }}
+                          className={`${styles.futureTrack} ${styles.trackReveal}`}
+                          style={{
+                            stroke: station.color,
+                            transitionDelay: `${0.35 + index * 0.1}s`
+                          }}
                         />
                       )}
 
@@ -380,8 +411,9 @@ const JourneyMap: React.FC<IJourneyMapProps> = (props: IJourneyMapProps) => {
                           <g
                             key={`${station.id}-${groupIndex}`}
                             aria-label={`${station.name}, ${label}`}
-                            className={hoveredMilestoneId === `milestone-tooltip-${station.id}-${group.day}`
-                              ? styles.markerActive : undefined}
+                            className={`${styles.markerReveal} ${hoveredMilestoneId === `milestone-tooltip-${station.id}-${group.day}`
+                              ? styles.markerActive : ''}`}
+                            style={{ transitionDelay: `${0.5 + index * 0.1 + groupIndex * 0.05}s` }}
                           >
                             <title>{`${station.name} · ${label}`}</title>
                             {group.milestones.length > 1 && (
@@ -483,7 +515,7 @@ const JourneyMap: React.FC<IJourneyMapProps> = (props: IJourneyMapProps) => {
               <div className={styles.axisLabel} style={{ left: phone ? 15 : 0 }}>יום 100</div>
               <div className={styles.todayTag} style={{ right: todayPosition }}>
                 <TrainIcon />
-                <span>את כאן · יום {currentDay}</span>
+                <span>{props.isMale ? 'אתה כאן' : 'את כאן'} · יום {currentDay}</span>
               </div>
 
               {stations.map((station: IStation, index: number) => {

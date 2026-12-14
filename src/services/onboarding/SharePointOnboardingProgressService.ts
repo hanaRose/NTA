@@ -1,5 +1,5 @@
 import { SPHttpClient } from '@microsoft/sp-http';
-import { IOnboardingProgress } from './IOnboardingProgress';
+import { IOnboardingProgress, OnboardingGender } from './IOnboardingProgress';
 import { IOnboardingProgressService } from './IOnboardingProgressService';
 import {
   calculateOnboardingProgress,
@@ -9,6 +9,7 @@ import {
 interface IProgressListItem {
   Id: number;
   StartDate?: string;
+  Gender?: unknown;
 }
 
 interface ISharePointCollection<T> {
@@ -31,6 +32,14 @@ const LIST_TITLE: string = 'NTA_OB_Journeys';
 const FREEZE_PERIODS_LIST_TITLE: string = 'NTA_OB_FreezePeriods';
 const SHAREPOINT_ACCEPT_HEADER: string = 'application/json;odata=nometadata';
 
+function normalizeGender(value: unknown): OnboardingGender | undefined {
+  if (typeof value !== 'string') {
+    return undefined;
+  }
+  const gender: string = value.trim().toLowerCase();
+  return gender === 'male' || gender === 'female' ? gender : undefined;
+}
+
 export default class SharePointOnboardingProgressService implements IOnboardingProgressService {
   private readonly _webUrl: string;
 
@@ -51,7 +60,7 @@ export default class SharePointOnboardingProgressService implements IOnboardingP
     const escapedEmail: string = normalizedEmail.replace(/'/g, "''");
     const filter: string = encodeURIComponent(`SPUser/EMail eq '${escapedEmail}'`);
     const url: string = `${this._webUrl}/_api/web/lists/GetByTitle('${LIST_TITLE}')/items` +
-      `?$select=Id,StartDate,SPUser/EMail&$expand=SPUser&$filter=${filter}&$top=2`;
+      `?$select=Id,StartDate,Gender,SPUser/EMail&$expand=SPUser&$filter=${filter}&$top=2`;
     const response = await this._spHttpClient.get(
       url,
       SPHttpClient.configurations.v1,
@@ -96,7 +105,8 @@ export default class SharePointOnboardingProgressService implements IOnboardingP
       startDate,
       currentDay: calculatedProgress.currentDay,
       isFrozen: calculatedProgress.isFrozen,
-      isComplete: calculatedProgress.isComplete
+      isComplete: calculatedProgress.isComplete,
+      gender: normalizeGender(result.value[0].Gender)
     };
   }
 

@@ -161,28 +161,18 @@ describe('SharePointOnboardingTipsService', () => {
       'https://contoso.sharepoint.com/sites/onboarding'
     );
 
-    const tips = await service.getPublishedTips();
+    const tips = await service.getPublishedTips(3);
 
-    expect(tips).toHaveLength(3);
-    expect(tips[0]).toEqual({
-      id: 2,
-      title: 'Newest tip',
-      text: 'Tip body',
-      day: 4,
-      category: 'People',
-      link: 'https://contoso.sharepoint.com/sites/onboarding/SitePages/tip.aspx',
-      linkLabel: 'לפתיחת המידע',
-      showQr: true,
-      qrImageUrl: 'https://contoso.sharepoint.com/sites/onboarding/SiteAssets/tip-qr.png'
-    });
-    expect(tips[1].title).toBe('Older tip');
-    expect(tips[2].qrImageUrl).toBe(
+    expect(tips).toHaveLength(2);
+    expect(tips[0].title).toBe('Older tip');
+    expect(tips[1].qrImageUrl).toBe(
       'https://contoso.sharepoint.com/sites/onboarding/SiteAssets/tip-thumbnail.png'
     );
+    expect(tips.every((tip) => tip.day <= 3)).toBe(true);
 
     const itemsUrl = (spHttpClient.get as jest.Mock).mock.calls[1][0] as string;
     expect(decodeURIComponent(itemsUrl)).toContain(
-      "$filter=PublicationStatus eq 'פורסם'"
+      "$filter=PublicationStatus eq 'פורסם' and JourneyDay le 3"
     );
     expect(decodeURIComponent(itemsUrl)).toContain('$orderby=Created desc');
   });

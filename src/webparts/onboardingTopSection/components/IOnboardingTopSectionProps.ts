@@ -4,6 +4,7 @@ import { IOnboardingTip } from '../../../services/tips/IOnboardingTip';
 
 export interface IStoryStation {
   year: string;
+  title?: string;
   heading: string;
   //description: string;
   imageUrl: string;
@@ -22,11 +23,15 @@ export interface IOnboardingTopSectionProps {
   currentDay: number;
   isFrozen: boolean;
   isComplete: boolean;
+  isMale: boolean;
+  welcomeParagraph1: string;
+  welcomeParagraph2: string;
   userName: string;
   taskMetrics?: IOnboardingTaskMetrics;
   isMetricsLoading: boolean;
   metricsLoadError?: string;
   openTasks: IOnboardingTask[];
+  nextTaskDay?: number;
   overdueTasks: IOnboardingTask[];
   isOpenTasksLoading: boolean;
   openTasksLoadError?: string;
