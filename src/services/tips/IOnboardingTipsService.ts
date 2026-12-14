@@ -1,7 +1,7 @@
 import { IOnboardingTip } from './IOnboardingTip';
 
 export interface IOnboardingTipsService {
-  getPublishedTips(): Promise<IOnboardingTip[]>;
+  getPublishedTips(currentDay: number): Promise<IOnboardingTip[]>;
   getReadTipIds(journeyId: number): Promise<number[]>;
   recordTipRead(
     journeyId: number,

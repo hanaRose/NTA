@@ -24,6 +24,7 @@ export default class TasksSectionWebPart extends BaseClientSideWebPart<Record<st
   private _isComplete: boolean = false;
   private _journeyId: number | undefined;
   private _tasks: IOnboardingTask[] = [];
+  private _nextTaskDay: number | undefined;
   private _isLoading: boolean = true;
   private _loadError: string | undefined;
   private _isTasksSectionDisposed: boolean = false;
@@ -57,6 +58,7 @@ export default class TasksSectionWebPart extends BaseClientSideWebPart<Record<st
         isFrozen: this._isFrozen,
         isComplete: this._isComplete,
         tasks: this._tasks,
+        nextTaskDay: this._nextTaskDay,
         isLoading: this._isLoading,
         loadError: this._loadError,
         onCompleteTask: this._completeTask,
@@ -83,6 +85,7 @@ export default class TasksSectionWebPart extends BaseClientSideWebPart<Record<st
 
   private async loadTasks(): Promise<void> {
     this._loadError = undefined;
+    this._nextTaskDay = undefined;
     try {
       if (!this._progressService || !this._tasksService) {
         throw new Error('The onboarding task services are not available.');
@@ -93,6 +96,10 @@ export default class TasksSectionWebPart extends BaseClientSideWebPart<Record<st
       this._isFrozen = progress.isFrozen;
       this._isComplete = progress.isComplete;
       this._tasks = await this._tasksService.getIncompleteForJourney(progress.journeyId);
+      const futureTaskDays: number[] = this._tasks
+        .filter((task: IOnboardingTask) => task.journeyDay > progress.currentDay)
+        .map((task: IOnboardingTask) => task.journeyDay);
+      this._nextTaskDay = futureTaskDays.length > 0 ? Math.min(...futureTaskDays) : undefined;
     } catch (error) {
       this._loadError = error instanceof Error ? error.message : String(error);
       console.error('Could not load onboarding tasks.', error);

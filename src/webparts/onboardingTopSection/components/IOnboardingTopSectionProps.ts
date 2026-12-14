@@ -31,6 +31,7 @@ export interface IOnboardingTopSectionProps {
   isMetricsLoading: boolean;
   metricsLoadError?: string;
   openTasks: IOnboardingTask[];
+  nextTaskDay?: number;
   overdueTasks: IOnboardingTask[];
   isOpenTasksLoading: boolean;
   openTasksLoadError?: string;

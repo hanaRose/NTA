@@ -28,6 +28,7 @@ export default class JourneyMapWebPart extends BaseClientSideWebPart<IJourneyMap
   private _streaks: IJourneyStreak[] = [];
   private _clusterProgress: IOnboardingClusterMetrics[] = [];
   private _currentDay: number = 1;
+  private _isMale: boolean = false;
   private _isLoading: boolean = true;
   private _error: string | undefined;
   private _unsubscribeFromIsraelMidnight: (() => void) | undefined;
@@ -37,6 +38,7 @@ export default class JourneyMapWebPart extends BaseClientSideWebPart<IJourneyMap
       JourneyMap,
       {
         currentDay: this._currentDay,
+        isMale: this._isMale,
         streaks: this._streaks,
         clusterProgress: this._clusterProgress,
         isLoading: this._isLoading,
@@ -112,6 +114,7 @@ export default class JourneyMapWebPart extends BaseClientSideWebPart<IJourneyMap
       }))
     });
     this._currentDay = Math.max(1, Math.min(100, Math.floor(progress.currentDay)));
+    this._isMale = progress.gender === 'male';
     const metrics: IOnboardingTaskMetrics = await taskMetricsService.getForJourney(
       progress.journeyId,
       this._currentDay
