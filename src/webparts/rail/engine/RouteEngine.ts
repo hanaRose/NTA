@@ -579,7 +579,8 @@ export class RouteEngine {
 
     // The route is drawn up to the train's tail; the three cars follow the path at GAP spacing.
     const GAP = 24;
-    const aL = Math.min(this.L, Math.max(this.startLen + 2 * GAP + 14, this.shown));
+    //const aL = Math.min(this.L, Math.max(this.startLen + 2 * GAP + 14, this.shown));
+    const aL = Math.min(this.L, Math.max(this.startLen + 2 * GAP + 32, this.shown));
     const a0 = Math.min(this.L - 70, aL);
     this.draw.style.strokeDashoffset = String(this.L - aL);
     let more = false;
