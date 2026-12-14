@@ -19,5 +19,5 @@ const TASK_BUTTON_LABELS: Readonly<Record<string, string>> = {
 
 export function getOnboardingTaskButtonLabel(taskContentType: string): string {
   const normalizedType: string = taskContentType.trim().replace(/\s+/g, ' ');
-  return TASK_BUTTON_LABELS[normalizedType] || 'לפתיחת המשימה';
+  return TASK_BUTTON_LABELS[normalizedType] || 'לפתיחה';
 }
