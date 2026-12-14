@@ -532,7 +532,8 @@ const TipsBar: React.FC<ITipsBarProps> = (props: ITipsBarProps) => {
                           <span className={styles.listText}>
                             <b>{tip.title}</b>
                             <span>
-                              {formatJourneyDay(tip.day)} · {tip.category} ·
+                              {formatJourneyDay(tip.day)} · 
+                              {/* {tip.category} · */}
                               {' '}{isRead ? 'נקרא' : 'עוד לא נקרא'}
                             </span>
                           </span>

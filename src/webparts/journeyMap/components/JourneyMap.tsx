@@ -610,7 +610,13 @@ const JourneyMap: React.FC<IJourneyMapProps> = (props: IJourneyMapProps) => {
                             {group.milestones.map((milestone: IMilestone) => {
                               const status: MilestoneStatus = getStatus(milestone, currentDay);
                               return (
-                                <li key={milestone.id}>
+                                <li
+                                  key={milestone.id}
+                                  data-status={status}
+                                  style={{
+                                    '--task-hover-color': getTintColor(station.color)
+                                  } as React.CSSProperties & { '--task-hover-color': string }}
+                                >
                                   <span
                                     className={styles.stationTaskStatus}
                                     data-status={status}
