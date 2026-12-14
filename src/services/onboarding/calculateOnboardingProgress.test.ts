@@ -20,7 +20,7 @@ describe('calculateOnboardingProgress', () => {
   it('does not advance the day during an active freeze', () => {
     const progress = calculateOnboardingProgress(
       '2026-12-01T00:00:00Z',
-      [{ freezeStartDate: '2026-12-03T00:00:00Z', freezeEndDate: '2026-12-05T00:00:00Z' }],
+      [{ freezeStartDate: '2026-12-03T00:00:00Z', freezeEndDate: '2026-12-06T00:00:00Z' }],
       new Date('2026-12-05T12:00:00Z')
     );
 
@@ -37,7 +37,20 @@ describe('calculateOnboardingProgress', () => {
       new Date('2026-12-06T12:00:00Z')
     );
 
-    expect(progress).toEqual({ currentDay: 2, isFrozen: false, isComplete: false });
+    expect(progress).toEqual({ currentDay: 3, isFrozen: false, isComplete: false });
+  });
+
+  it('counts the freeze end date as the first day back', () => {
+    const progress = calculateOnboardingProgress(
+      '2026-10-01T00:00:00Z',
+      [
+        { freezeStartDate: '2026-11-22T00:00:00Z', freezeEndDate: '2026-11-24T00:00:00Z' },
+        { freezeStartDate: '2026-12-03T00:00:00Z', freezeEndDate: '2026-12-04T00:00:00Z' }
+      ],
+      new Date('2026-12-14T12:00:00Z')
+    );
+
+    expect(progress).toEqual({ currentDay: 72, isFrozen: false, isComplete: false });
   });
 
   it('treats a freeze with no end date as active', () => {
@@ -70,12 +83,12 @@ describe('calculateOnboardingProgress', () => {
     const extendedLastDay = calculateOnboardingProgress(
       '2026-12-01T00:00:00Z',
       [{ freezeStartDate: '2026-12-01T00:00:00Z', freezeEndDate: '2026-12-05T00:00:00Z' }],
-      new Date('2027-03-15T12:00:00Z')
+      new Date('2027-03-14T12:00:00Z')
     );
     const extendedDayAfter = calculateOnboardingProgress(
       '2026-12-01T00:00:00Z',
       [{ freezeStartDate: '2026-12-01T00:00:00Z', freezeEndDate: '2026-12-05T00:00:00Z' }],
-      new Date('2027-03-16T12:00:00Z')
+      new Date('2027-03-15T12:00:00Z')
     );
     const laterFreeze = calculateOnboardingProgress(
       '2026-12-01T00:00:00Z',

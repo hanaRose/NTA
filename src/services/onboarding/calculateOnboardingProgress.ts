@@ -70,12 +70,15 @@ export function calculateOnboardingProgress(
       ? getDateKey(period.freezeEndDate, 'FreezeEndDate')
       : undefined;
     const periodStart: number = toDayNumber(startKey);
-    const periodEnd: number = endKey === undefined
-      ? Number.MAX_SAFE_INTEGER
+    const periodEndExclusive: number | undefined = endKey === undefined
+      ? undefined
       : toDayNumber(endKey);
-    if (endKey !== undefined && periodEnd < periodStart) {
+    if (periodEndExclusive !== undefined && periodEndExclusive < periodStart) {
       throw new Error('A freeze period ends before it starts.');
     }
+    const periodEnd: number = periodEndExclusive === undefined
+      ? Number.MAX_SAFE_INTEGER
+      : periodEndExclusive - 1;
     return { start: periodStart, end: periodEnd };
   });
 
