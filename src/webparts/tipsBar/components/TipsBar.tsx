@@ -532,7 +532,8 @@ const TipsBar: React.FC<ITipsBarProps> = (props: ITipsBarProps) => {
                           <span className={styles.listText}>
                             <b>{tip.title}</b>
                             <span>
-                              {formatJourneyDay(tip.day)} · {tip.category} ·
+                              {formatJourneyDay(tip.day)} · 
+                              {/* {tip.category} · */}
                               {' '}{isRead ? 'נקרא' : 'עוד לא נקרא'}
                             </span>
                           </span>
@@ -611,7 +612,9 @@ const TipsBar: React.FC<ITipsBarProps> = (props: ITipsBarProps) => {
                   <span className={styles.dialogTipIcon} aria-hidden="true"><LightbulbIcon /></span>
 
                   <div className={styles.dialogTipMeta}>
-                    <span>טיפ · {formatJourneyDay(activeTip.day)} · {activeTip.category}</span>
+                    <span>טיפ · {formatJourneyDay(activeTip.day)} · 
+                      {/* {activeTip.category} */}
+                      </span>
                     <h2 className={styles.dialogTipTitle}>{activeTip.title}</h2>
                   </div>
                 </div>

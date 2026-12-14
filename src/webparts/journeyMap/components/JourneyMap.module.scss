@@ -501,9 +501,18 @@
   grid-template-columns: 14px minmax(0, 1fr) auto;
   align-items: center;
   gap: 10px;
-  padding: 5px 0;
+  padding: 5px 10px;
+  border-radius: 6px;
   font-size: 16px;
   line-height: 1.35;
+  transition: background-color .15s ease;
+}
+
+.stationTaskList li[data-status="open"]:hover,
+.stationTaskList li[data-status="late"]:hover,
+.stationTaskList li[data-status="open"]:focus-within,
+.stationTaskList li[data-status="late"]:focus-within {
+  background-color: var(--task-hover-color);
 }
 
 .stationTaskList li+li {
