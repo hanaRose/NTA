@@ -229,7 +229,10 @@ export class RouteEngine {
     const missing: string[] = [];
     const els: Element[] = [];
     const found: { [key: string]: Element } = {};
-    const requiredAnchors: string[] = ['hero', 'side', 'work-wrap', 'map', 'map-box'];
+    //const requiredAnchors: string[] = ['hero', 'side', 'work-wrap', 'map', 'map-box'];
+    const requiredAnchors: string[] = [
+      'hero', 'side', 'map', 'map-box'
+    ];
     ANCHOR_NAMES.forEach((n) => {
       const e = this.el(n);
       if (e) {
@@ -257,8 +260,16 @@ export class RouteEngine {
         stations[k] = this.host.box(found['st:' + k]);
       }
     });
-    const workWrap = this.host.box(found['work-wrap']);
-    const gutVar = parseFloat(window.getComputedStyle(found['work-wrap']).getPropertyValue('--gut'));
+    //const workWrap = this.host.box(found['work-wrap']);
+    //const gutVar = parseFloat(window.getComputedStyle(found['work-wrap']).getPropertyValue('--gut'));
+    const workWrapEl = found['work-wrap'] || found['map'];
+
+    const workWrap = this.host.box(workWrapEl);
+
+    const gutVar = parseFloat(
+      window.getComputedStyle(workWrapEl)
+        .getPropertyValue('--gut')
+    );
     return {
       anchors: {
         hero: this.host.box(found['hero']),
@@ -287,6 +298,7 @@ export class RouteEngine {
     const f = (b: IBox): string => Math.round(b.x) + ',' + Math.round(b.y) + ',' + Math.round(b.w) + ',' + Math.round(b.h);
     const optional = (b: IBox | undefined): string => b ? f(b) : '-';
     return [
+      this.el('work-wrap') ? 'full' : 'partial',
       W, window.innerWidth, a.gut, f(a.hero), f(a.side), f(a.workWrap), f(a.map), f(a.mapBox),
       optional(a.soonEnd), optional(a.sun), optional(a.stations.map),
       optional(a.stations.tasks), optional(a.stations.soon)
