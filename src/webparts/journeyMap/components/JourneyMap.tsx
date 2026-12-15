@@ -109,6 +109,17 @@ function getGroups(station: IStation, layout: MapLayout): IMilestoneGroup[] {
   return groups;
 }
 
+function isStationComplete(station: IStation): boolean {
+  return station.totalTasks > 0 && station.completedTasks >= station.totalTasks;
+}
+
+function getFinishStationX(lastX: number): number {
+  const stationOffset: number = 95;
+  return lastX >= stationOffset * 2
+    ? lastX - stationOffset
+    : lastX + stationOffset;
+}
+
 function mixColors(foreground: string, background: string, weight: number): string {
   const normalize = (color: string): number[] => {
     const hex: string = color.slice(1);
@@ -386,6 +397,10 @@ const JourneyMap: React.FC<IJourneyMapProps> = (props: IJourneyMapProps) => {
                   const groups: IMilestoneGroup[] = getGroups(station, layout);
                   const firstX: number = groups.length ? groups[0].x : 0;
                   const lastX: number = groups.length ? groups[groups.length - 1].x : 0;
+                  const hasFinishStation: boolean = isStationComplete(station) && groups.length > 0;
+                  const finishStationX: number = hasFinishStation
+                    ? getFinishStationX(lastX)
+                    : lastX;
 
                   return (
                     <g key={station.id}>
@@ -406,6 +421,16 @@ const JourneyMap: React.FC<IJourneyMapProps> = (props: IJourneyMapProps) => {
                           style={{
                             stroke: station.color,
                             transitionDelay: `${0.35 + index * 0.1}s`
+                          }}
+                        />
+                      )}
+                      {hasFinishStation && (
+                        <path
+                          d={`M${lastX} ${y}H${finishStationX}`}
+                          className={`${styles.activeTrack} ${styles.trackReveal}`}
+                          style={{
+                            stroke: station.color,
+                            transitionDelay: `${0.65 + index * 0.1}s`
                           }}
                         />
                       )}
@@ -529,6 +554,28 @@ const JourneyMap: React.FC<IJourneyMapProps> = (props: IJourneyMapProps) => {
 
               <div className={styles.axisLabel} style={{ right: phone ? 15 : `${(layout.width - layout.right) / layout.width * 100}%` }}>טרום קליטה</div>
               <div className={styles.axisLabel} style={{ left: phone ? 15 : 0 }}>יום 100</div>
+              {stations.map((station: IStation, index: number) => {
+                const groups: IMilestoneGroup[] = getGroups(station, layout);
+                if (!isStationComplete(station) || groups.length === 0) {
+                  return null;
+                }
+                const y: number = layout.firstRowY + index * rowGap;
+                // const finishStationX: number = getFinishStationX(groups[groups.length - 1].x);
+                // return (
+                //   <div
+                //     key={`finish-${station.id}`}
+                //     className={styles.finishStation}
+                //     style={{ left: `${finishStationX / layout.width * 100}%`, top: y }}
+                //     role="img"
+                //     aria-label={`${station.name}: תחנת סיום, כל המשימות הושלמו`}
+                //   >
+                //     <span className={styles.finishStationIcon} aria-hidden="true">
+                //       <span />
+                //     </span>
+                //     <span>תחנת סיום</span>
+                //   </div>
+                // );
+              })}
               <div className={styles.todayTag} style={{ right: todayPosition }}>
                 <TrainIcon />
                 <span>{props.isMale ? 'אתה כאן' : 'את כאן'} · יום {currentDay}</span>

@@ -13,6 +13,9 @@ import {
 } from '../../services/onboarding/IOnboardingTaskMetrics';
 import { IOnboardingTaskMetricsService } from '../../services/onboarding/IOnboardingTaskMetricsService';
 import SharePointOnboardingTaskMetricsService from '../../services/onboarding/SharePointOnboardingTaskMetricsService';
+import {
+  ONBOARDING_TASK_COMPLETIONS_CHANGED
+} from '../../services/onboarding/onboardingTaskEvents';
 import { subscribeToIsraelMidnight } from '../../services/onboarding/onboardingIsraelDay';
 import { IJourneyStreak } from '../../services/journeyStreaks/IJourneyStreak';
 import { IJourneyStreaksService } from '../../services/journeyStreaks/IJourneyStreaksService';
@@ -31,6 +34,7 @@ export default class JourneyMapWebPart extends BaseClientSideWebPart<IJourneyMap
   private _isMale: boolean = false;
   private _isLoading: boolean = true;
   private _error: string | undefined;
+  private _isJourneyMapDisposed: boolean = false;
   private _unsubscribeFromIsraelMidnight: (() => void) | undefined;
 
   public render(): void {
@@ -54,7 +58,14 @@ export default class JourneyMapWebPart extends BaseClientSideWebPart<IJourneyMap
     SPComponentLoader.loadCss(
       'https://fonts.googleapis.com/css2?family=Open+Sans:wght@300;400;600;700;800&display=swap'
     );
+    window.addEventListener(
+      ONBOARDING_TASK_COMPLETIONS_CHANGED,
+      this._onTaskCompletionsChanged
+    );
     this._loadJourneyMapData().catch((error: unknown) => {
+      if (this._isJourneyMapDisposed) {
+        return;
+      }
       this._error = error instanceof Error ? error.message : String(error);
       this._isLoading = false;
       console.error('[JourneyMap] Data load failed.', {
@@ -67,12 +78,38 @@ export default class JourneyMapWebPart extends BaseClientSideWebPart<IJourneyMap
   }
 
   protected onDispose(): void {
+    this._isJourneyMapDisposed = true;
+    window.removeEventListener(
+      ONBOARDING_TASK_COMPLETIONS_CHANGED,
+      this._onTaskCompletionsChanged
+    );
     this._unsubscribeFromIsraelMidnight?.();
     ReactDom.unmountComponentAtNode(this.domElement);
   }
 
-  private _onIsraelMidnight = (): void => {
+  private _onTaskCompletionsChanged = (): void => {
+    if (this._isJourneyMapDisposed) {
+      return;
+    }
     this._loadJourneyMapData().catch((error: unknown) => {
+      if (this._isJourneyMapDisposed) {
+        return;
+      }
+      this._error = error instanceof Error ? error.message : String(error);
+      this._isLoading = false;
+      console.error('[JourneyMap] Refresh after task completion failed.', error);
+      this.render();
+    });
+  };
+
+  private _onIsraelMidnight = (): void => {
+    if (this._isJourneyMapDisposed) {
+      return;
+    }
+    this._loadJourneyMapData().catch((error: unknown) => {
+      if (this._isJourneyMapDisposed) {
+        return;
+      }
       this._error = error instanceof Error ? error.message : String(error);
       this._isLoading = false;
       console.error('[JourneyMap] Refresh for the new Israel day failed.', error);
@@ -131,7 +168,10 @@ export default class JourneyMapWebPart extends BaseClientSideWebPart<IJourneyMap
 
     this._streaks = streaks;
     this._clusterProgress = metrics.clusterProgress;
+    this._error = undefined;
     this._isLoading = false;
-    this.render();
+    if (!this._isJourneyMapDisposed) {
+      this.render();
+    }
   }
 }

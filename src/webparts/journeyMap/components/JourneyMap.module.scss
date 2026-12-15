@@ -359,6 +359,47 @@
   border-radius: 50%;
 }
 
+.finishStation {
+  position: absolute;
+  z-index: 4;
+  display: inline-flex;
+  min-width: 150px;
+  height: 42px;
+  box-sizing: border-box;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 10px;
+  transform: translate(-50%, -50%);
+  border: 2px solid #0f1e41;
+  border-radius: 9px;
+  color: #0f1e41;
+  background: #fff;
+  box-shadow: 0 3px 0 #f07a22;
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.finishStationIcon {
+  display: grid;
+  width: 17px;
+  height: 17px;
+  flex: 0 0 17px;
+  place-items: center;
+  box-sizing: border-box;
+  border: 2px solid #0f1e41;
+  border-radius: 50%;
+}
+
+.finishStationIcon span {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #f07a22;
+}
+
 .milestoneTrigger[data-marker="late"] {
   --tip-offset: 31px;
 }
