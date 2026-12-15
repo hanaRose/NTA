@@ -9,6 +9,7 @@ import {
 interface IProgressListItem {
   Id: number;
   StartDate?: string;
+  EndDate?: string;
   Gender?: unknown;
 }
 
@@ -60,7 +61,7 @@ export default class SharePointOnboardingProgressService implements IOnboardingP
     const escapedEmail: string = normalizedEmail.replace(/'/g, "''");
     const filter: string = encodeURIComponent(`SPUser/EMail eq '${escapedEmail}'`);
     const url: string = `${this._webUrl}/_api/web/lists/GetByTitle('${LIST_TITLE}')/items` +
-      `?$select=Id,StartDate,Gender,SPUser/EMail&$expand=SPUser&$filter=${filter}&$top=2`;
+      `?$select=Id,StartDate,EndDate,Gender,SPUser/EMail&$expand=SPUser&$filter=${filter}&$top=2`;
     const response = await this._spHttpClient.get(
       url,
       SPHttpClient.configurations.v1,
@@ -92,10 +93,14 @@ export default class SharePointOnboardingProgressService implements IOnboardingP
       throw new Error(`The ${LIST_TITLE} StartDate value is invalid.`);
     }
 
+    const endDateValue: string | undefined = result.value[0].EndDate;
+    
+
     const freezePeriods: IOnboardingFreezePeriod[] = await this._getFreezePeriods(
       result.value[0].Id
     );
     const calculatedProgress = calculateOnboardingProgress(
+      endDateValue,
       startDateValue,
       freezePeriods
     );

@@ -52,6 +52,7 @@ function toDayNumber(dateKey: string): number {
 }
 
 export function calculateOnboardingProgress(
+  endDateValue: string | undefined,
   startDateValue: string,
   freezePeriods: IOnboardingFreezePeriod[],
   now: Date = new Date()
@@ -129,6 +130,8 @@ export function calculateOnboardingProgress(
     }
     currentDate++;
   }
+
+  isComplete = endDateValue !== null && endDateValue !== undefined ? true : false;
 
   return {
     currentDay: isComplete ? 101 : Math.max(1, countedJourneyDays),
