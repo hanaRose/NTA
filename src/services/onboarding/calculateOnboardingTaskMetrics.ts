@@ -11,6 +11,7 @@ export interface ITaskMetricCandidate {
   isPublished: boolean;
   clusterName: string;
   journeyDay?: number;
+  amountOfDaysOpen?: number;
   duration?: number;
 }
 
@@ -41,7 +42,9 @@ export function calculateOnboardingTaskMetrics(
       !completedTaskIds.has(task.id)
   );
   const overdueTaskCount: number = openTasks.filter(
-    (task: ITaskMetricCandidate) => task.journeyDay !== undefined && task.journeyDay < currentDay
+    (task: ITaskMetricCandidate) =>
+      task.journeyDay !== undefined &&
+      task.journeyDay + (task.amountOfDaysOpen || 0) < currentDay
   ).length;
   const extraClusterNames: string[] = [];
   publishedTasks.forEach((task: ITaskMetricCandidate) => {
@@ -63,6 +66,7 @@ export function calculateOnboardingTaskMetrics(
             id: task.id,
             title: task.title,
             day: task.journeyDay,
+            amountOfDaysOpen: task.amountOfDaysOpen || 0,
             isCompleted: completedTaskIds.has(task.id)
           });
         }

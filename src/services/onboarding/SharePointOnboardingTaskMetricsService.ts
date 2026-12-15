@@ -33,6 +33,11 @@ interface ITaskCompletionListItem {
   [fieldName: string]: unknown;
 }
 
+interface ITaskVersion {
+  Created?: unknown;
+  [fieldName: string]: unknown;
+}
+
 interface ICreatedTaskCompletion {
   Id?: unknown;
   ID?: unknown;
@@ -40,6 +45,7 @@ interface ICreatedTaskCompletion {
 
 interface IOnboardingJourneyData {
   taskDayField: string;
+  taskAmountOfDaysOpenField: string;
   taskStatusField: string;
   taskDurationField: string;
   taskClusterField: string;
@@ -53,6 +59,7 @@ const TASKS_LIST_TITLE: string = 'NTA_OB_Tasks';
 const COMPLETIONS_LIST_TITLE: string = 'NTA_OB_TaskCompletions';
 const PUBLISHED_STATUS: string = 'פורסם';
 const TASK_DAY_FIELD_NAME: string = 'DayInJourney';
+const TASK_AMOUNT_OF_DAYS_OPEN: string = 'ימים למשימה';
 const TASK_STATUS_FIELD_TITLE: string = 'מצב פרסום';
 const TASK_DURATION_FIELD_TITLE: string = 'משך';
 const TASK_CLUSTER_FIELD_TITLE: string = 'אשכול';
@@ -165,6 +172,10 @@ export default class SharePointOnboardingTaskMetricsService implements
       isPublished: task[journeyData.taskStatusField] === PUBLISHED_STATUS,
       clusterName: readLookupTitle(task[journeyData.taskClusterField], TASK_CLUSTER_FIELD_TITLE),
       journeyDay: readOptionalWholeNumber(task[journeyData.taskDayField], TASK_DAY_FIELD_NAME),
+      amountOfDaysOpen: readOptionalWholeNumber(
+        task[journeyData.taskAmountOfDaysOpenField],
+        TASK_AMOUNT_OF_DAYS_OPEN
+      ) ?? 0,
       duration: readOptionalNumber(task[journeyData.taskDurationField], TASK_DURATION_FIELD_TITLE)
     }));
     const completedTaskIds: Set<number> = this._readCompletedTaskIds(
@@ -189,42 +200,124 @@ export default class SharePointOnboardingTaskMetricsService implements
       journeyData.taskLookupIdField
     );
 
-    return journeyData.tasks
+    const incompleteTasks: ITaskListItem[] = journeyData.tasks
       .filter((task: ITaskListItem) =>
         task[journeyData.taskStatusField] === PUBLISHED_STATUS &&
         !completedTaskIds.has(task.Id)
-      )
-      .map((task: ITaskListItem) => {
-        const duration: number | undefined = readOptionalNumber(
-          task[journeyData.taskDurationField],
-          TASK_DURATION_FIELD_TITLE
-        );
-        if (duration !== undefined && duration < 0) {
-          throw new Error('The משך field cannot contain a negative value.');
-        }
+      );
+    const scheduleChangeResults: Array<{ taskId: number; changedToday: boolean }> =
+      await Promise.all(incompleteTasks.map(async (task: ITaskListItem) => ({
+        taskId: task.Id,
+        changedToday: await this._didScheduleChangeToday(task, journeyData)
+      })));
+    const scheduleChangedTodayIds: Set<number> = new Set<number>(
+      scheduleChangeResults
+        .filter((result: { taskId: number; changedToday: boolean }) => result.changedToday)
+        .map((result: { taskId: number; changedToday: boolean }) => result.taskId)
+    );
 
-        return {
-          id: task.Id,
-          title: readRequiredText(task.Title, 'Title'),
-          taskContentType: readRequiredText(
-            task[taskContentTypeField],
-            TASK_CONTENT_TYPE_FIELD_TITLE
-          ),
-          url: readOnboardingTaskContentUrl(
-            task[TASK_CONTENT_URL_FIELD_NAME],
-            this._webUrl
-          ),
-          journeyDay: readRequiredNumber(task[journeyData.taskDayField], TASK_DAY_FIELD_NAME),
-          duration,
-          clusterName: readLookupTitle(
-            task[journeyData.taskClusterField],
-            TASK_CLUSTER_FIELD_TITLE
-          ),
-          iconUrl: readOptionalTaskIconUrl(task[TASK_ICON_URL_FIELD_NAME], this._webUrl),
-          createdAt: readCreatedDate(task.Created),
-          updatedAt: readCreatedDate(task['Modified'])
-        };
-      });
+    return incompleteTasks.map((task: ITaskListItem) => {
+      const duration: number | undefined = readOptionalNumber(
+        task[journeyData.taskDurationField],
+        TASK_DURATION_FIELD_TITLE
+      );
+      if (duration !== undefined && duration < 0) {
+        throw new Error('The משך field cannot contain a negative value.');
+      }
+
+      return {
+        id: task.Id,
+        title: readRequiredText(task.Title, 'Title'),
+        taskContentType: readRequiredText(
+          task[taskContentTypeField],
+          TASK_CONTENT_TYPE_FIELD_TITLE
+        ),
+        url: readOnboardingTaskContentUrl(
+          task[TASK_CONTENT_URL_FIELD_NAME],
+          this._webUrl
+        ),
+        journeyDay: readRequiredNumber(task[journeyData.taskDayField], TASK_DAY_FIELD_NAME),
+        duration,
+        amountOfDaysOpen: readOptionalWholeNumber(
+          task[journeyData.taskAmountOfDaysOpenField],
+          TASK_AMOUNT_OF_DAYS_OPEN
+        ) ?? 0,
+        clusterName: readLookupTitle(
+          task[journeyData.taskClusterField],
+          TASK_CLUSTER_FIELD_TITLE
+        ),
+        iconUrl: readOptionalTaskIconUrl(task[TASK_ICON_URL_FIELD_NAME], this._webUrl),
+        createdAt: readCreatedDate(task.Created),
+        updatedAt: readCreatedDate(task['Modified']),
+        scheduleChangedToday: scheduleChangedTodayIds.has(task.Id)
+      };
+    });
+  }
+
+  private async _didScheduleChangeToday(
+    task: ITaskListItem,
+    journeyData: IOnboardingJourneyData
+  ): Promise<boolean> {
+    const today: Date = new Date();
+    const createdAt: Date = readCreatedDate(task.Created);
+    if (this._isSameLocalDay(createdAt, today)) {
+      return true;
+    }
+
+    const modifiedAt: Date = readCreatedDate(task['Modified']);
+    if (!this._isSameLocalDay(modifiedAt, today)) {
+      return false;
+    }
+
+    const selectedFields: string = encodeURIComponent([
+      'Created',
+      journeyData.taskDayField,
+      journeyData.taskAmountOfDaysOpenField
+    ].join(','));
+    const versionsUrl: string = `${this._listItemsUrl(TASKS_LIST_TITLE)}(${task.Id})/versions` +
+      `?$select=${selectedFields}&$top=5000`;
+    const versions: ITaskVersion[] = await this._getAllItems<ITaskVersion>(
+      versionsUrl,
+      `${TASKS_LIST_TITLE} item ${task.Id} version history`
+    );
+    const orderedVersions: ITaskVersion[] = versions
+      .slice()
+      .sort((first: ITaskVersion, second: ITaskVersion) =>
+        readCreatedDate(first.Created).getTime() - readCreatedDate(second.Created).getTime()
+      );
+
+    for (let index: number = 1; index < orderedVersions.length; index++) {
+      const currentVersion: ITaskVersion = orderedVersions[index];
+      const previousVersion: ITaskVersion = orderedVersions[index - 1];
+      if (!this._isSameLocalDay(readCreatedDate(currentVersion.Created), today)) {
+        continue;
+      }
+
+      const dayChanged: boolean = readRequiredNumber(
+        currentVersion[journeyData.taskDayField],
+        TASK_DAY_FIELD_NAME
+      ) !== readRequiredNumber(
+        previousVersion[journeyData.taskDayField],
+        TASK_DAY_FIELD_NAME
+      );
+      const amountChanged: boolean = (readOptionalWholeNumber(
+        currentVersion[journeyData.taskAmountOfDaysOpenField],
+        TASK_AMOUNT_OF_DAYS_OPEN
+      ) || 0) !== (readOptionalWholeNumber(
+        previousVersion[journeyData.taskAmountOfDaysOpenField],
+        TASK_AMOUNT_OF_DAYS_OPEN
+      ) || 0);
+      if (dayChanged || amountChanged) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  private _isSameLocalDay(firstDate: Date, secondDate: Date): boolean {
+    return firstDate.getFullYear() === secondDate.getFullYear() &&
+      firstDate.getMonth() === secondDate.getMonth() &&
+      firstDate.getDate() === secondDate.getDate();
   }
 
   public async createCompletion(
@@ -327,21 +420,24 @@ export default class SharePointOnboardingTaskMetricsService implements
     const taskFieldTitles: string[] = [
       TASK_STATUS_FIELD_TITLE,
       TASK_DURATION_FIELD_TITLE,
-      TASK_CLUSTER_FIELD_TITLE
+      TASK_CLUSTER_FIELD_TITLE,
+      TASK_AMOUNT_OF_DAYS_OPEN
     ];
     if (includeContentType) {
       taskFieldTitles.push(TASK_CONTENT_TYPE_FIELD_TITLE);
+
     }
 
     const [taskFields, completionFields] = await Promise.all([
       this._getFieldNames(TASKS_LIST_TITLE, taskFieldTitles),
       this._getFieldNames(COMPLETIONS_LIST_TITLE, [
         COMPLETION_JOURNEY_FIELD_TITLE,
-        COMPLETION_TASK_FIELD_TITLE
+        COMPLETION_TASK_FIELD_TITLE,
       ])
     ]);
 
     const taskDayField: string = TASK_DAY_FIELD_NAME;
+    const taskAmountOfDaysOpenField: string = this._getRequiredFieldName(taskFields, TASK_AMOUNT_OF_DAYS_OPEN);
     const taskStatusField: string = this._getRequiredFieldName(taskFields, TASK_STATUS_FIELD_TITLE);
     const taskDurationField: string = this._getRequiredFieldName(taskFields, TASK_DURATION_FIELD_TITLE);
     const taskClusterField: string = this._getRequiredFieldName(taskFields, TASK_CLUSTER_FIELD_TITLE);
@@ -360,6 +456,7 @@ export default class SharePointOnboardingTaskMetricsService implements
       'Modified',
       taskDayField,
       taskStatusField,
+      taskAmountOfDaysOpenField,
       taskDurationField,
       `${taskClusterField}/Title`
     ];
@@ -367,11 +464,15 @@ export default class SharePointOnboardingTaskMetricsService implements
       selectedTaskFields.push(taskContentTypeField);
       selectedTaskFields.push(TASK_CONTENT_URL_FIELD_NAME);
       selectedTaskFields.push(TASK_ICON_URL_FIELD_NAME);
+      selectedTaskFields.push(taskAmountOfDaysOpenField);
     }
     const taskSelect: string = encodeURIComponent(selectedTaskFields.join(','));
     const tasksUrl: string = `${this._listItemsUrl(TASKS_LIST_TITLE)}?` +
       `$select=${taskSelect}&$expand=${encodeURIComponent(taskClusterField)}&$top=5000`;
-    const completionSelect: string = encodeURIComponent(
+   
+      console.log('tasksUrl', tasksUrl);
+   
+      const completionSelect: string = encodeURIComponent(
       ['Id', journeyLookupIdField, taskLookupIdField].join(',')
     );
     const completionFilter: string = encodeURIComponent(`${journeyLookupIdField} eq ${journeyId}`);
@@ -385,6 +486,7 @@ export default class SharePointOnboardingTaskMetricsService implements
 
     return {
       taskDayField,
+      taskAmountOfDaysOpenField,
       taskStatusField,
       taskDurationField,
       taskClusterField,
@@ -413,6 +515,7 @@ export default class SharePointOnboardingTaskMetricsService implements
   }
 
   private async _getFieldNames(listTitle: string, fieldTitles: string[]): Promise<Map<string, string>> {
+    console.log('listTitle', listTitle, 'fieldTitles', fieldTitles);
     const url: string = `${this._listUrl(listTitle)}/fields?$select=Title,EntityPropertyName&$top=5000`;
     const fields: IListField[] = await this._getAllItems<IListField>(url, `${listTitle} fields`);
     const fieldNames: Map<string, string> = new Map<string, string>();

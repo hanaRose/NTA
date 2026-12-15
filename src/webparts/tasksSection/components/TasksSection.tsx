@@ -106,7 +106,6 @@ const TasksSection: React.FC<ITasksSectionProps> = (props: ITasksSectionProps) =
   const currentDay: number = Number.isFinite(props.currentDay) && props.currentDay > 0
     ? Math.floor(props.currentDay)
     : 1;
-  const today: Date = new Date();
   const allTasks: ITask[] = props.tasks
     .map((task: IOnboardingTask) => ({
       ...task,
@@ -115,19 +114,26 @@ const TasksSection: React.FC<ITasksSectionProps> = (props: ITasksSectionProps) =
     .sort((first: ITask, second: ITask) =>
       first.journeyDay - second.journeyDay || first.title.localeCompare(second.title)
     );
+  
+    console.log('allTasks', allTasks);
   const openTasks: ITask[] = allTasks.filter(
     (task: ITask) => task.journeyDay <= currentDay
   );
+  console.log('openTasks', openTasks);
   const overdueTasks: ITask[] = openTasks.filter(
-    (task: ITask) => classifyOnboardingTask(task, currentDay, today) === 'overdue'
+    (task: ITask) => classifyOnboardingTask(task, currentDay) === 'overdue'
   );
+  console.log('overdueTasks', overdueTasks);
   const visibleTasks: ITask[] = props.isComplete ? overdueTasks : openTasks;
   const upcomingTasks: ITask[] = allTasks
     .filter((task: ITask) => task.journeyDay > currentDay)
     .slice(0, 3);
   const lateCount: number = overdueTasks.length;
   const todayCount: number = openTasks.filter(
-    (task: ITask) => task.journeyDay === currentDay
+    (task: ITask) => {
+      console.log("task.journeyDay", task.journeyDay,"currentDay",currentDay, "task.journeyDay > currentDay", task.journeyDay > currentDay, "task.journeyDay + task.amountOfDaysOpen <= currentDay", (task.journeyDay + task.amountOfDaysOpen) <= currentDay);
+      return task.journeyDay === currentDay || (task.journeyDay < currentDay && (task.journeyDay + task.amountOfDaysOpen) >= currentDay);
+    }
   ).length;
 
   const getSystemLocation = (url: string): string => {
@@ -214,7 +220,7 @@ const TasksSection: React.FC<ITasksSectionProps> = (props: ITasksSectionProps) =
   };
 
   const renderTask = (task: ITask, locked: boolean): React.ReactElement => {
-    const status: string = classifyOnboardingTask(task, currentDay, today);
+    const status: string = classifyOnboardingTask(task, currentDay);
     const isLate: boolean = !locked && status === 'overdue';
     const isNewToday: boolean = !locked && status === 'newToday';
     const daysUntil: number = task.journeyDay - currentDay;
@@ -303,7 +309,7 @@ const TasksSection: React.FC<ITasksSectionProps> = (props: ITasksSectionProps) =
           <span className={styles.eyebrow}>
             {props.isComplete
               ? 'המסע הסתיים'
-              : `יום ${currentDay} · ${props.isFrozen ? 'המסע מוקפא' : 'פתוח לביצוע'}`}
+              : `${props.currentDay < 101 ? `יום ${currentDay} · ` : ''}${props.isFrozen ? 'המסע מוקפא' : 'פתוח לביצוע'}`}
           </span>
         </div>
         <div className={styles.summary} aria-label="סיכום המשימות">
@@ -333,7 +339,7 @@ const TasksSection: React.FC<ITasksSectionProps> = (props: ITasksSectionProps) =
                     <div>המשימה הבאה תפתח ביום {props.nextTaskDay}</div>
                   )}
                 </div>}
-             
+
             </div>
           </section>
 

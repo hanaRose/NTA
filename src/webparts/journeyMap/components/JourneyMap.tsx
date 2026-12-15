@@ -10,7 +10,7 @@ interface IMilestone {
   id: number;
   title: string;
   day: number;
-  deadlineDay: number;
+  amountOfDaysOpen: number;
   isCompleted: boolean;
 }
 
@@ -56,8 +56,7 @@ function getStatus(milestone: IMilestone, currentDay: number): MilestoneStatus {
   if (milestone.day > currentDay) {
     return 'locked';
   }
-  console.log('milestone.deadlineDay', milestone.deadlineDay, 'currentDay', currentDay);
-  if (milestone.deadlineDay < currentDay) {
+  if (milestone.day + milestone.amountOfDaysOpen < currentDay) {
     return 'late';
   }
   return 'open';
@@ -203,7 +202,7 @@ function toStations(
         id: milestone.id,
         title: milestone.title,
         day: milestone.day,
-        deadlineDay: milestone.day, // milestone.deadlineDay,
+        amountOfDaysOpen: milestone.amountOfDaysOpen,
         isCompleted: milestone.isCompleted
       }));
     return {

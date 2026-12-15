@@ -94,7 +94,7 @@ export default class SharePointOnboardingProgressService implements IOnboardingP
     }
 
     const endDateValue: string | undefined = result.value[0].EndDate;
-    
+
 
     const freezePeriods: IOnboardingFreezePeriod[] = await this._getFreezePeriods(
       result.value[0].Id
@@ -105,6 +105,7 @@ export default class SharePointOnboardingProgressService implements IOnboardingP
       freezePeriods
     );
 
+    console.log("calculatedProgress", calculatedProgress);
     return {
       journeyId: result.value[0].Id,
       startDate,

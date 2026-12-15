@@ -106,7 +106,7 @@ export function calculateOnboardingProgress(
   let freezeIndex: number = 0;
   let isFrozen: boolean = false;
   let isComplete: boolean = false;
-  while (currentDate <= todayDay && countedJourneyDays < 100) {
+  while (currentDate <= todayDay && countedJourneyDays < 101) {
     while (
       freezeIndex < mergedIntervals.length &&
       mergedIntervals[freezeIndex].end < currentDate
@@ -124,7 +124,7 @@ export function calculateOnboardingProgress(
     }
 
     countedJourneyDays++;
-    if (countedJourneyDays === 100) {
+    if (countedJourneyDays === 101) {
       isComplete = currentDate < todayDay;
       break;
     }
@@ -133,6 +133,7 @@ export function calculateOnboardingProgress(
 
   isComplete = endDateValue !== null && endDateValue !== undefined ? true : false;
 
+  console.log('isComplete', isComplete,'countedJourneyDays',countedJourneyDays, Math.max(1, countedJourneyDays));
   return {
     currentDay: isComplete ? 101 : Math.max(1, countedJourneyDays),
     isFrozen: isFrozen && !isComplete,
