@@ -261,19 +261,25 @@ const OnboardingTopSection: React.FC<IOnboardingTopSectionProps> = (props: IOnbo
             )}
           </div>
           <p>
-            {props.isComplete
+            {/* {props.isComplete
               ? 'החלום על רכבת קלה בתל אביב נולד ב-1925.'
-              : props.welcomeParagraph1}
+              :  */}
+              {props.welcomeParagraph1}
+              {/* }
             {props.isComplete && (
               <>
                 {' '}ב-2023 נפתח הקו האדום, הקווים הירוק והסגול בבנייה, והמטרו בדרך.{' '}
                 {props.isMale ? 'אתה חלק מהדור שיבנה את ההמשך.' : 'את חלק מהדור שיבנה את ההמשך.'}
               </>
-            )}
+            )} */}
           </p>
-          <p>{props.isComplete
+          <p>
+            {/* {props.isComplete
             ? 'מסע הקליטה שלך הושלם. מאחלים לך הצלחה בהמשך הדרך בנת״ע.'
-            : props.welcomeParagraph2}</p>
+            : */}
+             {props.welcomeParagraph2}
+             {/* } */}
+             </p>
         </div>
 
 
