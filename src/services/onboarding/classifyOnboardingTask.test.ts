@@ -1,8 +1,6 @@
 import { IOnboardingTask } from './IOnboardingTask';
 import { classifyOnboardingTask } from './classifyOnboardingTask';
 
-const today: Date = new Date(2026, 10, 24, 12);
-
 function createTask(journeyDay: number, createdAt: Date): IOnboardingTask {
   return {
     id: 1,
@@ -10,39 +8,60 @@ function createTask(journeyDay: number, createdAt: Date): IOnboardingTask {
     taskContentType: 'סרטון',
     url: 'https://contoso.com/task',
     journeyDay,
+    amountOfDaysOpen: 1,
     clusterName: 'תחנת מוצא',
     createdAt,
-    updatedAt: createdAt
+    updatedAt: createdAt,
+    scheduleChangedToday: false
   };
 }
 
 describe('classifyOnboardingTask', () => {
-  it('marks an earlier due task created today as new today', () => {
-    expect(classifyOnboardingTask(
-      createTask(4, new Date(2026, 10, 24, 8)),
-      5,
-      today
-    )).toBe('newToday');
+  it('marks an earlier task created today as new today while its deadline remains open', () => {
+    expect(classifyOnboardingTask({
+      ...createTask(4, new Date(2026, 10, 24, 8)),
+      scheduleChangedToday: true
+    }, 5)).toBe('newToday');
   });
 
-  it('marks an earlier due task created on a previous date as overdue', () => {
+  it('does not mark a task new today when only unrelated fields were modified', () => {
+    expect(classifyOnboardingTask({
+      ...createTask(4, new Date(2026, 10, 20, 8)),
+      updatedAt: new Date(2026, 10, 24, 8),
+      scheduleChangedToday: false
+    }, 5)).toBe('open');
+  });
+
+  it('keeps a task open through its deadline day', () => {
     expect(classifyOnboardingTask(
       createTask(4, new Date(2026, 10, 23, 23, 59)),
-      5,
-      today
-    )).toBe('overdue');
+      5
+    )).toBe('open');
+  });
+
+  it('marks a task overdue only after its opening offset has elapsed', () => {
+    const task = createTask(4, new Date(2026, 10, 23, 23, 59));
+
+    expect(classifyOnboardingTask(task, 6)).toBe('overdue');
+    expect(classifyOnboardingTask({ ...task, amountOfDaysOpen: 2 }, 6)).toBe('open');
+    expect(classifyOnboardingTask({ ...task, amountOfDaysOpen: 2 }, 7)).toBe('overdue');
+  });
+
+  it('treats a zero-day opening duration as due on the opening day and late the next day', () => {
+    const task = { ...createTask(1, new Date(2026, 10, 23, 8)), amountOfDaysOpen: 0 };
+
+    expect(classifyOnboardingTask(task, 1)).toBe('dueToday');
+    expect(classifyOnboardingTask(task, 2)).toBe('overdue');
   });
 
   it('leaves a task due today untagged and keeps future tasks upcoming', () => {
     expect(classifyOnboardingTask(
       createTask(5, new Date(2026, 10, 24, 8)),
-      5,
-      today
+      5
     )).toBe('dueToday');
     expect(classifyOnboardingTask(
       createTask(6, new Date(2026, 10, 24, 8)),
-      5,
-      today
+      5
     )).toBe('upcoming');
   });
 });

@@ -314,6 +314,7 @@ export default class OnboardingTopSectionWebPart extends BaseClientSideWebPart<I
       const request: Promise<IOnboardingProgress> = this._progressService.getForUser(
         this.context.pageContext.user.email
       );
+      console.log("request", request);
       this._progressPromise = request.catch((error: unknown) => {
         this._progressPromise = undefined;
         throw error;

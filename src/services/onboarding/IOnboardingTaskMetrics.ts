@@ -9,6 +9,7 @@ export interface IOnboardingTaskMilestone {
   id: number;
   title: string;
   day: number;
+  amountOfDaysOpen: number;
   isCompleted: boolean;
 }
 

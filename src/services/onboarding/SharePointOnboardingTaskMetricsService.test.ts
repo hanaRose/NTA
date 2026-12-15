@@ -73,8 +73,8 @@ describe('SharePointOnboardingTaskMetricsService completion methods', () => {
       totalTasks: 2,
       completedTasks: 1,
       milestones: [
-        { id: 34, title: 'Task 34', day: 3, isCompleted: true },
-        { id: 35, title: 'Task 35', day: 3, isCompleted: false }
+        { id: 34, title: 'Task 34', day: 3, amountOfDaysOpen: 0, isCompleted: true },
+        { id: 35, title: 'Task 35', day: 3, amountOfDaysOpen: 0, isCompleted: false }
       ]
     });
     const requests = (spHttpClient.get as jest.Mock).mock.calls.map(
@@ -150,6 +150,90 @@ describe('SharePointOnboardingTaskMetricsService completion methods', () => {
       (call: [string]) => call[0]
     );
     expect(requests.some((url: string) => url.indexOf('IconUrl') > -1)).toBe(true);
+  });
+
+  it.each([
+    [2, true],
+    [1, false]
+  ])('marks a task new today only when its schedule field changed (%s)', async (
+    currentAmount: number,
+    expectedChangedToday: boolean
+  ) => {
+    const now: Date = new Date();
+    const previousVersionDate: Date = new Date(now.getTime());
+    previousVersionDate.setDate(previousVersionDate.getDate() - 1);
+    const response = (value: unknown[]): {
+      ok: boolean;
+      status: number;
+      statusText: string;
+      json: jest.Mock;
+    } => ({
+      ok: true,
+      status: 200,
+      statusText: 'OK',
+      json: jest.fn().mockResolvedValue({ value })
+    });
+    const spHttpClient = {
+      get: jest.fn().mockImplementation((url: string) => {
+        if (url.indexOf('/fields?') > -1 && url.indexOf('NTA_OB_Tasks') > -1) {
+          return Promise.resolve(response([
+            { Title: 'מצב פרסום', EntityPropertyName: 'PublicationStatus' },
+            { Title: 'משך', EntityPropertyName: 'Duration' },
+            { Title: 'אשכול', EntityPropertyName: 'Cluster' },
+            { Title: 'ימים למשימה', EntityPropertyName: 'DaysOpen' },
+            { Title: 'סיווג התוכן', EntityPropertyName: 'ContentType' }
+          ]));
+        }
+        if (url.indexOf('/fields?') > -1) {
+          return Promise.resolve(response([
+            { Title: 'Journey', EntityPropertyName: 'Journey' },
+            { Title: 'Task', EntityPropertyName: 'Task' }
+          ]));
+        }
+        if (url.indexOf('/items(44)/versions?') > -1) {
+          return Promise.resolve(response([
+            {
+              Created: previousVersionDate.toISOString(),
+              DayInJourney: 3,
+              DaysOpen: 1
+            },
+            {
+              Created: now.toISOString(),
+              DayInJourney: 3,
+              DaysOpen: currentAmount
+            }
+          ]));
+        }
+        if (url.indexOf('GetByTitle(\'NTA_OB_Tasks\')/items?') > -1) {
+          return Promise.resolve(response([{
+            Id: 44,
+            Title: 'הדרכת בטיחות',
+            Created: '2026-01-01T08:00:00Z',
+            Modified: now.toISOString(),
+            DayInJourney: 3,
+            DaysOpen: currentAmount,
+            PublicationStatus: 'פורסם',
+            Duration: 5,
+            Cluster: { Title: 'חוקי הדרך' },
+            ContentType: 'מסמך אינטראקטיבי',
+            ContentUrl: '/tasks/safety',
+            IconUrl: null
+          }]));
+        }
+        if (url.indexOf('GetByTitle(\'NTA_OB_TaskCompletions\')/items?') > -1) {
+          return Promise.resolve(response([]));
+        }
+        throw new Error(`Unexpected SharePoint request: ${url}`);
+      })
+    } as unknown as SPHttpClient;
+    const service = new SharePointOnboardingTaskMetricsService(
+      spHttpClient,
+      'https://contoso.sharepoint.com/sites/onboarding'
+    );
+
+    const tasks = await service.getIncompleteForJourney(12);
+
+    expect(tasks[0].scheduleChangedToday).toBe(expectedChangedToday);
   });
 
   it('creates a completion with journey/task lookup IDs and supports undo', async () => {

@@ -235,6 +235,7 @@ const TipsBar: React.FC<ITipsBarProps> = (props: ITipsBarProps) => {
   const tips: IOnboardingTip[] = props.tips;
   const featuredTip: IOnboardingTip | undefined = tips.length > 0 ? tips[0] : undefined;
   const taskMetrics: IOnboardingTaskMetrics | undefined = props.taskMetrics;
+  console.log("taskMetrics", taskMetrics);
   const isFeaturedRead: boolean = featuredTip !== undefined &&
     readTipIds.indexOf(featuredTip.id) >= 0;
   const isActiveTipRead: boolean = activeTip !== undefined &&
