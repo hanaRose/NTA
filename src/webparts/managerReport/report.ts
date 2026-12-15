@@ -5,7 +5,7 @@ import { IOnboardingTaskMetrics } from '../../services/onboarding/IOnboardingTas
 export interface IJourney {
   Id: number;
   StartDate: string;
-  EndDate: string;
+  EndDate?: string | null;
   SPUser?: { Title: string; Department?: string; JobTitle?: string; EMail?: string };
 }
 export interface IRow extends IOnboardingTaskMetrics {
@@ -29,7 +29,7 @@ export function report(journeys: IJourney[], tasks: ITaskMetricCandidate[],
     if (!j.StartDate) continue;
     const date = calendar.format(new Date(j.StartDate));
     if (date > today) continue;
-    const p = calculateOnboardingProgress(j.StartDate, j.EndDate, freezes.get(j.Id) || [], now);
+    const p = calculateOnboardingProgress(j.EndDate || undefined, j.StartDate, freezes.get(j.Id) || [], now);
     if (p.isComplete) continue;
     const m = calculateOnboardingTaskMetrics(tasks, done.get(j.Id) || [], p.currentDay);
     rows.push({...m, id:j.Id, email:j.SPUser?.EMail, name:j.SPUser?.Title || j.SPUser?.EMail || 'מסע ' + j.Id,

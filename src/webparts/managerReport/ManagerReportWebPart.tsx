@@ -1,4 +1,5 @@
 import * as React from 'react';
+import { DisplayMode } from '@microsoft/sp-core-library';
 import * as ReactDom from 'react-dom';
 import { BaseClientSideWebPart } from '@microsoft/sp-webpart-base';
 import { ONBOARDING_CLUSTER_COLORS } from '../../services/onboarding/IOnboardingTaskMetrics';
@@ -128,8 +129,31 @@ function Dashboard({fetchRows}:{fetchRows:()=>Promise<IRow[]>}):React.ReactEleme
 }
 
 export default class ManagerReportWebPart extends BaseClientSideWebPart<Record<string,never>> {
+  private _syncReportLayout(mode: DisplayMode): void {
+    const page = window.location.pathname;
+    const params = new URLSearchParams(window.location.search);
+    const fullPage = mode === DisplayMode.Read &&
+      /\/SitePages\/ManagerDashboard\.aspx$/i.test(page) &&
+      params.get('ntaChrome') !== '1' &&
+      (params.get('Mode') || params.get('mode') || '').toLowerCase() !== 'edit';
+    if (fullPage) {
+      this.domElement.setAttribute('data-nta-report-view', 'full');
+    } else {
+      this.domElement.removeAttribute('data-nta-report-view');
+    }
+  }
+
+  protected onDisplayModeChanged(mode: DisplayMode): void {
+    super.onDisplayModeChanged(mode);
+    this._syncReportLayout(mode);
+  }
+
   public render():void {
+    this._syncReportLayout(this.displayMode);
     ReactDom.render(<Dashboard fetchRows={()=>load(this.context.spHttpClient,this.context.pageContext.web.absoluteUrl)}/>,this.domElement);
   }
-  protected onDispose():void { ReactDom.unmountComponentAtNode(this.domElement); }
+  protected onDispose():void {
+    this.domElement.removeAttribute('data-nta-report-view');
+    ReactDom.unmountComponentAtNode(this.domElement);
+  }
 }

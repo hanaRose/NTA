@@ -46,7 +46,7 @@ export async function load(client:SPHttpClient, web:string):Promise<IRow[]> {
   const [journeys,tasks,done,freeze] = await Promise.all([
     read<IJourney>(
       'Journeys',
-      'items?$select=Id,StartDate,IsActive,SPUser/Id,SPUser/Title,' +
+      'items?$select=Id,StartDate,EndDate,IsActive,SPUser/Id,SPUser/Title,' +
       'SPUser/EMail,SPUser/Department,SPUser/JobTitle' +
       '&$expand=SPUser' +
       '&$filter=IsActive eq 1 and SPUser/Id ne null'
