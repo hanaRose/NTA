@@ -54,30 +54,43 @@
   white-space: nowrap;
 }
 
-.legend span > i {
+.legend span>i {
   display: contents;
 }
 
-.legend span > i > i {
-  box-sizing: border-box;
-  flex-shrink: 0;
+.legend span>i>i {
+  // //   box-sizing: border-box;
+  // //   flex-shrink: 0;
+  //    border-radius: 50%;
+  // //   margin-inline-start: calc((24px - var(--dot-size)) / 2);
+  // //   margin-inline-end: calc(8px + (24px - var(--dot-size)) / 2);
+  //    width: var(--dot-size);
+  //    height: var(--dot-size);
+  position: relative;
+  /* display: inline-block; */
+  width: 20px;
+  height: 20px;
   border-radius: 50%;
-  margin-inline-start: calc((24px - var(--dot-size)) / 2);
-  margin-inline-end: calc(8px + (24px - var(--dot-size)) / 2);
-  width: var(--dot-size);
-  height: var(--dot-size);
+  flex: none;
+  font-style: normal;
+  //margin-inline: 0;
+  margin-left: 9px;
 }
 
 .legendDone {
   --dot-size: 14px;
   background: #0f1e41;
+  width: 14px !important;
+  height: 14px !important;
 }
 
 .legendOpen {
   --dot-size: 22px;
   background: white;
-  border: 6px solid #0f1e41;
+  border: 5px solid #0f1e41;
   box-shadow: 0 0 0 4px rgba(15, 30, 65, .14);
+  height: 10px !important;
+  width: 11px !important;
 }
 
 .legendLate {
@@ -99,6 +112,8 @@
 .legendLocked {
   --dot-size: 13px;
   border: 2px solid #b9c3d3;
+  height: 10px !important;
+  width: 10px !important;
 }
 
 .multiLegendDot {
@@ -215,6 +230,36 @@
   transform: scale(1.12);
 }
 
+.trackReveal {
+  transform-box: fill-box;
+  transform-origin: right center;
+  transform: scaleX(0);
+  opacity: 0;
+  transition: transform 650ms cubic-bezier(.22, 1, .36, 1), opacity 250ms ease;
+}
+
+.markerReveal {
+  transform-box: fill-box;
+  transform-origin: center;
+  transform: scale(.7);
+  opacity: 0;
+  transition: transform 420ms cubic-bezier(.22, 1, .36, 1), opacity 300ms ease;
+}
+
+.mapRevealed .trackReveal {
+  transform: scaleX(1);
+  opacity: 1;
+}
+
+.mapRevealed .markerReveal {
+  transform: scale(1);
+  opacity: 1;
+}
+
+.mapRevealed .markerReveal.markerActive {
+  transform: scale(1.12);
+}
+
 .lateNode {
   stroke: #fff;
   stroke-width: 3;
@@ -243,6 +288,13 @@
   stroke: #fff;
   stroke-linecap: butt;
   stroke-width: 2.6;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .trackReveal,
+  .markerReveal {
+    transition: none;
+  }
 }
 
 .axisLabel {
@@ -307,9 +359,62 @@
   border-radius: 50%;
 }
 
-.milestoneTrigger[data-marker="late"] { --tip-offset: 31px; }
-.milestoneTrigger[data-marker="open"] { --tip-offset: 35px; }
-.milestoneTrigger[data-marker="group"] { --tip-offset: 38px; }
+.finishStation {
+  position: absolute;
+  z-index: 4;
+  display: inline-flex;
+  min-width: 150px;
+  height: 42px;
+  box-sizing: border-box;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 10px;
+  transform: translate(-50%, -50%);
+  border: 2px solid #0f1e41;
+  border-radius: 9px;
+  color: #0f1e41;
+  background: #fff;
+  box-shadow: 0 3px 0 #f07a22;
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.finishStationIcon {
+  display: grid;
+  width: 17px;
+  height: 17px;
+  flex: 0 0 17px;
+  place-items: center;
+  box-sizing: border-box;
+  border: 2px solid #0f1e41;
+  border-radius: 50%;
+}
+
+.finishStationIcon span {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #f07a22;
+}
+
+.milestoneTrigger[data-marker="late"] {
+  --tip-offset: 31px;
+}
+
+.milestoneTrigger[data-marker="open"] {
+  --tip-offset: 35px;
+}
+
+.milestoneTrigger[data-marker="group"] {
+  --tip-offset: 38px;
+}
+
+.milestoneTrigger[data-actionable="true"] {
+  cursor: pointer;
+}
 
 .milestoneTrigger:focus-visible {
   outline: 2px solid #0f1e41;
@@ -377,13 +482,34 @@
   content: "";
 }
 
-.milestoneTooltipNearLeft::before { left: 0; }
-.milestoneTooltipNearRight::before { left: auto; right: 0; }
-.milestoneTooltipNearLeft::after { left: 15px; }
-.milestoneTooltipNearRight::after { left: auto; right: 15px; }
+.milestoneTooltipNearLeft::before {
+  left: 0;
+}
 
-.milestoneTooltipBelow::before { top: calc(21px - var(--tip-offset)); bottom: auto; }
-.milestoneTooltipBelow::after { top: -7px; bottom: auto; transform: rotate(225deg); }
+.milestoneTooltipNearRight::before {
+  left: auto;
+  right: 0;
+}
+
+.milestoneTooltipNearLeft::after {
+  left: 15px;
+}
+
+.milestoneTooltipNearRight::after {
+  left: auto;
+  right: 15px;
+}
+
+.milestoneTooltipBelow::before {
+  top: calc(21px - var(--tip-offset));
+  bottom: auto;
+}
+
+.milestoneTooltipBelow::after {
+  top: -7px;
+  bottom: auto;
+  transform: rotate(225deg);
+}
 
 .stationTooltipHeading {
   display: flex;
@@ -416,12 +542,21 @@
   grid-template-columns: 14px minmax(0, 1fr) auto;
   align-items: center;
   gap: 10px;
-  padding: 5px 0;
+  padding: 5px 10px;
+  border-radius: 6px;
   font-size: 16px;
   line-height: 1.35;
+  transition: background-color .15s ease;
 }
 
-.stationTaskList li + li {
+.stationTaskList li[data-status="open"]:hover,
+.stationTaskList li[data-status="late"]:hover,
+.stationTaskList li[data-status="open"]:focus-within,
+.stationTaskList li[data-status="late"]:focus-within {
+  background-color: var(--task-hover-color);
+}
+
+.stationTaskList li+li {
   border-top: 1px solid rgba(15, 30, 65, .07);
 }
 
@@ -461,13 +596,13 @@
   overflow-wrap: anywhere;
 }
 
-.stationTaskStatus[data-status="late"] + .stationTaskTitle,
-.stationTaskStatus[data-status="open"] + .stationTaskTitle {
+.stationTaskStatus[data-status="late"]+.stationTaskTitle,
+.stationTaskStatus[data-status="open"]+.stationTaskTitle {
   font-weight: 600;
 }
 
 .stationTaskStatusText,
-.stationTaskStatus[data-status="done"] + .stationTaskTitle {
+.stationTaskStatus[data-status="done"]+.stationTaskTitle {
   color: #5b6782;
 }
 
@@ -475,8 +610,8 @@
   white-space: nowrap;
 }
 
-.stationTaskStatus[data-status="late"] ~ .stationTaskStatusText,
-.stationTaskStatus[data-status="open"] ~ .stationTaskStatusText {
+.stationTaskStatus[data-status="late"]~.stationTaskStatusText,
+.stationTaskStatus[data-status="open"]~.stationTaskStatusText {
   color: #0f1e41;
   font-weight: 700;
 }
@@ -567,12 +702,12 @@
       padding-block-end: 40px;
     }
 
-    & + #{$middle} {
+    &+#{$middle} {
       margin-block: 0;
       padding-block: 0;
     }
 
-    & + #{$middle} + #{$control} {
+    &+#{$middle}+#{$control} {
       margin-block-start: 0;
       padding-block-start: 0;
     }
@@ -622,15 +757,22 @@
     gap: 8px;
   }
 
-  .legend span > i {
+  .legend span>i {
     display: inline-grid;
     place-items: center;
     flex: 0 0 24px;
     height: 24px;
   }
 
-  .legend span > i > i {
-    margin-inline: 0;
+  .legend span>i>i {
+    position: relative;
+    /* display: inline-block; */
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    flex: none;
+    font-style: normal;
+    //margin-inline: 0;
   }
 
   .milestoneTooltip {
@@ -638,7 +780,8 @@
     text-align: start;
   }
 
-  .stationTaskStatus[data-status="done"], .stationTaskStatus[data-status="late"] {
+  .stationTaskStatus[data-status="done"],
+  .stationTaskStatus[data-status="late"] {
     border-color: #0f1e41;
   }
 
@@ -675,11 +818,29 @@
     display: contents;
     text-align: start;
   }
-  .laneIcon, .laneCount { grid-row: 1 / 3; }
-  .laneIcon { grid-column: 1; }
-  .laneTitle { grid-area: 1 / 2; font-size: 19px; }
-  .laneDescription { grid-area: 2 / 2; font-size: 16px; }
-  .laneCount { font-size: 19px; }
+
+  .laneIcon,
+  .laneCount {
+    grid-row: 1 / 3;
+  }
+
+  .laneIcon {
+    grid-column: 1;
+  }
+
+  .laneTitle {
+    grid-area: 1 / 2;
+    font-size: 19px;
+  }
+
+  .laneDescription {
+    grid-area: 2 / 2;
+    font-size: 16px;
+  }
+
+  .laneCount {
+    font-size: 19px;
+  }
 
   .axisLabel {
     top: 38px;
@@ -693,7 +854,10 @@
     gap: 6px;
   }
 
-  .trainIcon { width: 16px; height: 16px; }
+  .trainIcon {
+    width: 16px;
+    height: 16px;
+  }
 }
 
 // Desktop map and heading share the same bounds in the reference layout.
@@ -794,13 +958,13 @@
     padding-bottom: 0;
   }
 
-  #{$map} + #{$between}:has(+ #{$tasksHeading}) {
+  #{$map}+#{$between}:has(+ #{$tasksHeading}) {
     margin-block: 0;
     padding-block: 0;
   }
 
-  #{$map} + #{$tasks},
-  #{$map} + #{$between} + #{$tasks} {
+  #{$map}+#{$tasks},
+  #{$map}+#{$between}+#{$tasks} {
     margin-top: 0;
     padding-top: 0;
   }
@@ -824,14 +988,20 @@
     font-size: 17px;
   }
 
-  .legend span { gap: 8px; }
-  .legend span > i {
+  .legend span {
+    gap: 8px;
+  }
+
+  .legend span>i {
     display: inline-grid;
     place-items: center;
     flex: 0 0 24px;
     height: 24px;
   }
-  .legend span > i > i { margin-inline: 0; }
+
+  .legend span>i>i {
+    margin-inline: 0;
+  }
 
   .mapCard {
     margin-inline: 0;
@@ -839,31 +1009,71 @@
     overflow: visible;
   }
 
-  .mapHost { width: calc(100% - 48px); }
-  .laneBackground { inset-inline: 0; }
+  .mapHost {
+    width: calc(100% - 48px);
+  }
+
+  .laneBackground {
+    inset-inline: 0;
+  }
+
   .lane {
     width: min(360px, 64%);
     grid-template-columns: 54px minmax(0, 1fr) auto;
     row-gap: 0;
     align-content: center;
   }
-  .laneText { display: contents; text-align: start; }
-  .laneIcon, .laneCount { grid-row: 1 / 3; }
-  .laneIcon { grid-column: 1; }
-  .laneTitle { grid-area: 1 / 2; }
-  .laneDescription { grid-area: 2 / 2; }
 
-  .axisStart, .axisEnd { display: none; }
-  .axisLabel { top: 38px; transform: none; }
+  .laneText {
+    display: contents;
+    text-align: start;
+  }
+
+  .laneIcon,
+  .laneCount {
+    grid-row: 1 / 3;
+  }
+
+  .laneIcon {
+    grid-column: 1;
+  }
+
+  .laneTitle {
+    grid-area: 1 / 2;
+  }
+
+  .laneDescription {
+    grid-area: 2 / 2;
+  }
+
+  .axisStart,
+  .axisEnd {
+    display: none;
+  }
+
+  .axisLabel {
+    top: 38px;
+    transform: none;
+  }
+
   .todayTag {
     top: -45px;
     box-sizing: border-box;
     height: 30px;
     gap: 6px;
   }
-  .trainIcon { width: 16px; height: 16px; }
 
-  .milestoneTooltip { text-align: start; }
+  .trainIcon {
+    width: 16px;
+    height: 16px;
+  }
+
+  .milestoneTooltip {
+    text-align: start;
+  }
+
   .stationTaskStatus[data-status="done"],
-  .stationTaskStatus[data-status="late"] { border-color: #0f1e41; }
+  .stationTaskStatus[data-status="late"] {
+    border-color: #0f1e41;
+  }
 }

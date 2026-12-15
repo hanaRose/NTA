@@ -106,7 +106,6 @@ const TasksSection: React.FC<ITasksSectionProps> = (props: ITasksSectionProps) =
   const currentDay: number = Number.isFinite(props.currentDay) && props.currentDay > 0
     ? Math.floor(props.currentDay)
     : 1;
-  const today: Date = new Date();
   const allTasks: ITask[] = props.tasks
     .map((task: IOnboardingTask) => ({
       ...task,
@@ -115,19 +114,26 @@ const TasksSection: React.FC<ITasksSectionProps> = (props: ITasksSectionProps) =
     .sort((first: ITask, second: ITask) =>
       first.journeyDay - second.journeyDay || first.title.localeCompare(second.title)
     );
+  
+    console.log('allTasks', allTasks);
   const openTasks: ITask[] = allTasks.filter(
     (task: ITask) => task.journeyDay <= currentDay
   );
+  console.log('openTasks', openTasks);
   const overdueTasks: ITask[] = openTasks.filter(
-    (task: ITask) => classifyOnboardingTask(task, currentDay, today) === 'overdue'
+    (task: ITask) => classifyOnboardingTask(task, currentDay) === 'overdue'
   );
+  console.log('overdueTasks', overdueTasks);
   const visibleTasks: ITask[] = props.isComplete ? overdueTasks : openTasks;
   const upcomingTasks: ITask[] = allTasks
     .filter((task: ITask) => task.journeyDay > currentDay)
     .slice(0, 3);
   const lateCount: number = overdueTasks.length;
   const todayCount: number = openTasks.filter(
-    (task: ITask) => task.journeyDay === currentDay
+    (task: ITask) => {
+      console.log("task.journeyDay", task.journeyDay,"currentDay",currentDay, "task.journeyDay > currentDay", task.journeyDay > currentDay, "task.journeyDay + task.amountOfDaysOpen <= currentDay", (task.journeyDay + task.amountOfDaysOpen) <= currentDay);
+      return task.journeyDay === currentDay || (task.journeyDay < currentDay && (task.journeyDay + task.amountOfDaysOpen) >= currentDay);
+    }
   ).length;
 
   const getSystemLocation = (url: string): string => {
@@ -214,7 +220,7 @@ const TasksSection: React.FC<ITasksSectionProps> = (props: ITasksSectionProps) =
   };
 
   const renderTask = (task: ITask, locked: boolean): React.ReactElement => {
-    const status: string = classifyOnboardingTask(task, currentDay, today);
+    const status: string = classifyOnboardingTask(task, currentDay);
     const isLate: boolean = !locked && status === 'overdue';
     const isNewToday: boolean = !locked && status === 'newToday';
     const daysUntil: number = task.journeyDay - currentDay;
@@ -229,7 +235,12 @@ const TasksSection: React.FC<ITasksSectionProps> = (props: ITasksSectionProps) =
     const isPending: boolean = pendingTaskIds.indexOf(task.id) > -1;
 
     return (
-      <article className={styles.taskCard} data-status={statusClass} key={task.id}>
+      <article
+        id={`onboarding-task-card-${task.id}`}
+        className={styles.taskCard}
+        data-status={statusClass}
+        key={task.id}
+      >
         <button
           type="button"
           className={styles.taskCardButton}
@@ -298,7 +309,7 @@ const TasksSection: React.FC<ITasksSectionProps> = (props: ITasksSectionProps) =
           <span className={styles.eyebrow}>
             {props.isComplete
               ? 'המסע הסתיים'
-              : `יום ${currentDay} · ${props.isFrozen ? 'המסע מוקפא' : 'פתוח לביצוע'}`}
+              : `${props.currentDay < 101 ? `יום ${currentDay} · ` : ''}${props.isFrozen ? 'המסע מוקפא' : 'פתוח לביצוע'}`}
           </span>
         </div>
         <div className={styles.summary} aria-label="סיכום המשימות">
@@ -316,15 +327,19 @@ const TasksSection: React.FC<ITasksSectionProps> = (props: ITasksSectionProps) =
       ) : (
         <div id="tasksSection" className={styles.taskGroups}>
           <section
-              className={styles.taskGroup}
-              aria-label={props.isComplete ? 'משימות שנותרו באיחור' : 'פתוח עכשיו'}
-            >
-              <div className={`${styles.taskGrid} ${styles.openTasksGrid}`}>
+            className={styles.taskGroup}
+            aria-label={props.isComplete ? 'משימות שנותרו באיחור' : 'פתוח עכשיו'}
+          >
+            <div className={`${styles.taskGrid} ${styles.openTasksGrid}`}>
               {visibleTasks.length > 0
                 ? visibleTasks.map((task: ITask) => renderTask(task, false))
                 : <div className={styles.emptyState}>
-                    {props.isComplete ? 'סיימת את כל המשימות במסע.' : 'אין כרגע משימות פתוחות.'}
-                  </div>}
+                  <div>{props.isComplete ? 'סיימת את כל המשימות במסע.' : 'אין כרגע משימות פתוחות.'}</div>
+                  {!props.isComplete && props.nextTaskDay !== undefined && (
+                    <div>המשימה הבאה תפתח ביום {props.nextTaskDay}</div>
+                  )}
+                </div>}
+
             </div>
           </section>
 
@@ -354,9 +369,9 @@ const TasksSection: React.FC<ITasksSectionProps> = (props: ITasksSectionProps) =
               נת״ע.{' '}<span>לאנשים שלא עומדים במקום.</span>
             </p>
 
-          <div className={styles.footerSun} data-nta-rail="sun" aria-hidden="true">
-            <svg viewBox="2725 1052 170 98" aria-hidden="true"><path fill="#FAAF32" d="M2777.46 1140.37 C2777.46 1140.37 2745.76 1126.11 2746.39 1104.23 C2747.03 1082.35 2761.93 1061.74 2780.00 1059.52 C2798.07 1057.30 2812.02 1060.79 2822.80 1072.84 C2833.58 1084.89 2832.31 1097.89 2832.31 1097.89 L2801.88 1099.79 L2781.58 1118.18 L2778.10 1132.45 L2779.68 1140.06 L2777.46 1140.37"></path><path fill="#0F1E41" d="M2749.76 1100.67 C2749.76 1078.68 2767.90 1060.79 2790.20 1060.79 C2811.27 1060.79 2828.62 1076.58 2830.48 1097.06 L2808.97 1097.06 C2807.39 1096.92 2797.53 1096.65 2785.96 1110.87 C2785.35 1111.62 2784.73 1112.36 2784.12 1113.10 C2778.06 1120.38 2771.80 1127.91 2776.77 1138.26 C2776.77 1138.28 2776.78 1138.30 2776.79 1138.31 C2760.84 1132.79 2749.76 1117.77 2749.76 1100.67 M2745.36 1100.67 C2745.36 1119.19 2757.06 1135.52 2774.08 1141.99 L2731.23 1141.99 C2730.02 1141.99 2729.03 1142.97 2729.03 1144.18 C2729.03 1145.39 2730.02 1146.37 2731.23 1146.37 L2792.79 1146.37 C2794.01 1146.37 2794.98 1145.39 2794.98 1144.18 C2794.98 1142.97 2794.01 1141.99 2792.79 1141.99 L2792.77 1141.99 C2788.25 1141.99 2782.72 1140.52 2780.73 1136.37 C2777.16 1128.92 2780.98 1123.74 2787.50 1115.89 C2788.13 1115.14 2788.76 1114.39 2789.37 1113.63 C2800.01 1100.57 2808.48 1101.41 2808.57 1101.42 C2808.65 1101.43 2808.77 1101.44 2808.86 1101.44 L2888.19 1101.44 C2889.40 1101.44 2890.39 1100.46 2890.39 1099.25 C2890.39 1098.04 2889.40 1097.06 2888.19 1097.06 L2834.89 1097.06 C2833.02 1074.14 2813.69 1056.41 2790.20 1056.41 C2765.48 1056.41 2745.36 1076.26 2745.36 1100.67"></path></svg>
-          </div>
+            <div className={styles.footerSun} data-nta-rail="sun" aria-hidden="true">
+              <svg viewBox="2725 1052 170 98" aria-hidden="true"><path fill="#FAAF32" d="M2777.46 1140.37 C2777.46 1140.37 2745.76 1126.11 2746.39 1104.23 C2747.03 1082.35 2761.93 1061.74 2780.00 1059.52 C2798.07 1057.30 2812.02 1060.79 2822.80 1072.84 C2833.58 1084.89 2832.31 1097.89 2832.31 1097.89 L2801.88 1099.79 L2781.58 1118.18 L2778.10 1132.45 L2779.68 1140.06 L2777.46 1140.37"></path><path fill="#0F1E41" d="M2749.76 1100.67 C2749.76 1078.68 2767.90 1060.79 2790.20 1060.79 C2811.27 1060.79 2828.62 1076.58 2830.48 1097.06 L2808.97 1097.06 C2807.39 1096.92 2797.53 1096.65 2785.96 1110.87 C2785.35 1111.62 2784.73 1112.36 2784.12 1113.10 C2778.06 1120.38 2771.80 1127.91 2776.77 1138.26 C2776.77 1138.28 2776.78 1138.30 2776.79 1138.31 C2760.84 1132.79 2749.76 1117.77 2749.76 1100.67 M2745.36 1100.67 C2745.36 1119.19 2757.06 1135.52 2774.08 1141.99 L2731.23 1141.99 C2730.02 1141.99 2729.03 1142.97 2729.03 1144.18 C2729.03 1145.39 2730.02 1146.37 2731.23 1146.37 L2792.79 1146.37 C2794.01 1146.37 2794.98 1145.39 2794.98 1144.18 C2794.98 1142.97 2794.01 1141.99 2792.79 1141.99 L2792.77 1141.99 C2788.25 1141.99 2782.72 1140.52 2780.73 1136.37 C2777.16 1128.92 2780.98 1123.74 2787.50 1115.89 C2788.13 1115.14 2788.76 1114.39 2789.37 1113.63 C2800.01 1100.57 2808.48 1101.41 2808.57 1101.42 C2808.65 1101.43 2808.77 1101.44 2808.86 1101.44 L2888.19 1101.44 C2889.40 1101.44 2890.39 1100.46 2890.39 1099.25 C2890.39 1098.04 2889.40 1097.06 2888.19 1097.06 L2834.89 1097.06 C2833.02 1074.14 2813.69 1056.41 2790.20 1056.41 C2765.48 1056.41 2745.36 1076.26 2745.36 1100.67"></path></svg>
+            </div>
           </footer>
         </div>
       )}

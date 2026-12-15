@@ -35,7 +35,7 @@ interface IHyperlinkValue {
 
 const TIPS_LIST_TITLE: string = 'NTA_OB_Tips';
 const TIP_READS_LIST_TITLE: string = 'NTA_OB_TipReads';
-const CLUSTER_FIELD_TITLE: string = 'אשכול';
+//const CLUSTER_FIELD_TITLE: string = 'אשכול';
 const DAY_FIELD_TITLE: string = 'יום במסע';
 const STATUS_FIELD_TITLE: string = 'מצב פרסום';
 const TEXT_FIELD_TITLE: string = 'תוכן הטיפ';
@@ -93,18 +93,18 @@ function readCreatedDate(value: unknown): Date {
   return createdAt;
 }
 
-function readLookupTitle(value: unknown): string {
-  if (
-    typeof value !== 'object' ||
-    value === null ||
-    !('Title' in value) ||
-    typeof value.Title !== 'string' ||
-    !value.Title.trim()
-  ) {
-    throw new Error(`The ${CLUSTER_FIELD_TITLE} lookup does not contain a title.`);
-  }
-  return value.Title.trim();
-}
+// function readLookupTitle(value: unknown): string {
+//   if (
+//     typeof value !== 'object' ||
+//     value === null ||
+//     !('Title' in value) ||
+//     typeof value.Title !== 'string' ||
+//     !value.Title.trim()
+//   ) {
+//     throw new Error(`The ${CLUSTER_FIELD_TITLE} lookup does not contain a title.`);
+//   }
+//   return value.Title.trim();
+// }
 
 function readOptionalText(value: unknown, fieldTitle: string): string | undefined {
   if (value === null || value === undefined || value === '') {
@@ -223,9 +223,13 @@ export default class SharePointOnboardingTipsService implements IOnboardingTipsS
     this._webUrl = webUrl.replace(/\/$/, '');
   }
 
-  public async getPublishedTips(): Promise<IOnboardingTip[]> {
+  public async getPublishedTips(currentDay: number): Promise<IOnboardingTip[]> {
+    if (!Number.isInteger(currentDay) || currentDay < 0) {
+      throw new Error('The current onboarding journey day is invalid.');
+    }
+
     const fields: Map<string, string> = await this._getFieldNames();
-    const clusterField: string = readRequiredFieldName(fields, CLUSTER_FIELD_TITLE);
+   // const clusterField: string = readRequiredFieldName(fields, CLUSTER_FIELD_TITLE);
     const dayField: string = readRequiredFieldName(fields, DAY_FIELD_TITLE);
     const statusField: string = readRequiredFieldName(fields, STATUS_FIELD_TITLE);
     const textField: string = readRequiredFieldName(fields, TEXT_FIELD_TITLE);
@@ -237,7 +241,7 @@ export default class SharePointOnboardingTipsService implements IOnboardingTipsS
       'Id',
       'Title',
       'Created',
-      `${clusterField}/Title`,
+    //  `${clusterField}/Title`,
       dayField,
       statusField,
       textField,
@@ -246,10 +250,12 @@ export default class SharePointOnboardingTipsService implements IOnboardingTipsS
       showQrField,
       qrImageField
     ];
-    const filter: string = encodeURIComponent(`${statusField} eq '${PUBLISHED_STATUS}'`);
+    const filter: string = encodeURIComponent(
+      `${statusField} eq '${PUBLISHED_STATUS}' and ${dayField} le ${currentDay}`
+    );
     const query: string =
       `?$select=${encodeURIComponent(selectedFields.join(','))}` +
-      `&$expand=${encodeURIComponent(clusterField)}` +
+     // `&$expand=${encodeURIComponent(clusterField)}` +
       `&$filter=${filter}&$orderby=Created desc&$top=5000`;
     const items: IListItem[] = await this._getAllItems<IListItem>(
       `${this._listItemsUrl()}${query}`,
@@ -257,7 +263,9 @@ export default class SharePointOnboardingTipsService implements IOnboardingTipsS
     );
 
     const resolvedTips: IResolvedTip[] = items
-      .filter((item: IListItem) => item[statusField] === PUBLISHED_STATUS)
+      .filter((item: IListItem) =>
+        item[statusField] === PUBLISHED_STATUS && readDay(item[dayField]) <= currentDay
+      )
       .map((item: IListItem) => {
         const showQr: boolean = readShowQr(item[showQrField]);
         const qrImageUrl: string | undefined = showQr
@@ -275,7 +283,7 @@ export default class SharePointOnboardingTipsService implements IOnboardingTipsS
             title: readRequiredText(item.Title, 'Title'),
             text: readTipText(item[textField]),
             day: readDay(item[dayField]),
-            category: readLookupTitle(item[clusterField]),
+       //     category: readLookupTitle(item[clusterField]),
             link,
             linkLabel,
             showQr,
@@ -360,7 +368,7 @@ export default class SharePointOnboardingTipsService implements IOnboardingTipsS
       `${TIPS_LIST_TITLE} fields`
     );
     const titles: string[] = [
-      CLUSTER_FIELD_TITLE,
+      //CLUSTER_FIELD_TITLE,
       DAY_FIELD_TITLE,
       STATUS_FIELD_TITLE,
       TEXT_FIELD_TITLE,

@@ -11,6 +11,7 @@ export interface ITaskMetricCandidate {
   isPublished: boolean;
   clusterName: string;
   journeyDay?: number;
+  amountOfDaysOpen?: number;
   duration?: number;
 }
 
@@ -35,64 +36,83 @@ export function calculateOnboardingTaskMetrics(
       .filter((taskId: number) => publishedTaskIds.has(taskId))
   );
   const openTasks: ITaskMetricCandidate[] = publishedTasks.filter(
-    (task: ITaskMetricCandidate) =>
-      task.journeyDay !== undefined &&
-      task.journeyDay <= currentDay &&
-      !completedTaskIds.has(task.id)
-  );
-  const overdueTaskCount: number = openTasks.filter(
-    (task: ITaskMetricCandidate) => task.journeyDay !== undefined && task.journeyDay < currentDay
-  ).length;
-  const extraClusterNames: string[] = [];
-  publishedTasks.forEach((task: ITaskMetricCandidate) => {
-    if (ONBOARDING_CLUSTER_NAMES.indexOf(task.clusterName) === -1 &&
-      extraClusterNames.indexOf(task.clusterName) === -1) {
-      extraClusterNames.push(task.clusterName);
-    }
-  });
-  const clusterNames: string[] = [...ONBOARDING_CLUSTER_NAMES, ...extraClusterNames];
-  const clusterProgress: IOnboardingClusterMetrics[] = clusterNames.map(
-    (name: string) => {
-      const clusterTasks: ITaskMetricCandidate[] = publishedTasks.filter(
-        (task: ITaskMetricCandidate) => task.clusterName === name
+    (task: ITaskMetricCandidate) => {
+      console.log("task.journeyDay !== undefined", task.journeyDay !== undefined,
+         "task.journeyDay <= currentDay", task.journeyDay, currentDay, 
+         "!completedTaskIds.has(task.id)", !completedTaskIds.has(task.id),
+          "task.journeyDay !== undefined && (task.journeyDay + (task.amountOfDaysOpen || 0)) >= currentDay", task.journeyDay !== undefined && (task.journeyDay + (task.amountOfDaysOpen || 0)) >= currentDay);
+
+      return ((task.journeyDay !== undefined &&
+        task.journeyDay <= currentDay &&
+        !completedTaskIds.has(task.id))
+        || (task.journeyDay !== undefined &&
+          (task.journeyDay <= currentDay &&
+          (task.journeyDay + (task.amountOfDaysOpen || 0)) >= currentDay) &&
+          !completedTaskIds.has(task.id))
+
       );
-      const milestones: IOnboardingTaskMilestone[] = [];
-      clusterTasks.forEach((task: ITaskMetricCandidate) => {
-        if (task.journeyDay !== undefined) {
-          milestones.push({
-            id: task.id,
-            title: task.title,
-            day: task.journeyDay,
-            isCompleted: completedTaskIds.has(task.id)
-          });
-        }
-      });
-      return {
-        name,
-        totalTasks: clusterTasks.length,
-        completedTasks: clusterTasks.filter(
-          (task: ITaskMetricCandidate) => completedTaskIds.has(task.id)
-        ).length,
-        milestones
-      };
-    }
-  );
+});
+console.log('openTasks', openTasks);
+const overdueTaskCount: number = openTasks.filter(
+  (task: ITaskMetricCandidate) => {
+    // console.log('task.journeyDay', task.journeyDay, 'currentDay', currentDay, 'task.amountOfDaysOpen', task.amountOfDaysOpen,"task.journeyDay + (task.amountOfDaysOpen || 0", (task.amountOfDaysOpen || 0), task.journeyDay !== undefined && task.journeyDay < currentDay, task.journeyDay !== undefined && (task.journeyDay + (task.amountOfDaysOpen || 0)) < currentDay);
+    return (task.journeyDay !== undefined && task.journeyDay < currentDay) &&
+      (task.journeyDay !== undefined && (task.journeyDay + (task.amountOfDaysOpen || 0)) < currentDay);
+  }
+).length;
+console.log('overdueTaskCount', overdueTaskCount);
 
-  openTasks.forEach((task: ITaskMetricCandidate) => {
-    if (task.duration !== undefined && task.duration < 0) {
-      throw new Error('An open task cannot have a negative duration.');
-    }
-  });
+const extraClusterNames: string[] = [];
+publishedTasks.forEach((task: ITaskMetricCandidate) => {
+  if (ONBOARDING_CLUSTER_NAMES.indexOf(task.clusterName) === -1 &&
+    extraClusterNames.indexOf(task.clusterName) === -1) {
+    extraClusterNames.push(task.clusterName);
+  }
+});
+const clusterNames: string[] = [...ONBOARDING_CLUSTER_NAMES, ...extraClusterNames];
+const clusterProgress: IOnboardingClusterMetrics[] = clusterNames.map(
+  (name: string) => {
+    const clusterTasks: ITaskMetricCandidate[] = publishedTasks.filter(
+      (task: ITaskMetricCandidate) => task.clusterName === name
+    );
+    const milestones: IOnboardingTaskMilestone[] = [];
+    clusterTasks.forEach((task: ITaskMetricCandidate) => {
+      if (task.journeyDay !== undefined) {
+        milestones.push({
+          id: task.id,
+          title: task.title,
+          day: task.journeyDay,
+          amountOfDaysOpen: task.amountOfDaysOpen || 0,
+          isCompleted: completedTaskIds.has(task.id)
+        });
+      }
+    });
+    return {
+      name,
+      totalTasks: clusterTasks.length,
+      completedTasks: clusterTasks.filter(
+        (task: ITaskMetricCandidate) => completedTaskIds.has(task.id)
+      ).length,
+      milestones
+    };
+  }
+);
 
-  return {
-    completedTasks: completedTaskIds.size,
-    totalTasks: publishedTasks.length,
-    openTaskCount: openTasks.length,
-    overdueTaskCount,
-    learningMinutes: openTasks.reduce(
-      (total: number, task: ITaskMetricCandidate) => total + (task.duration || 0),
-      0
-    ),
-    clusterProgress
-  };
+openTasks.forEach((task: ITaskMetricCandidate) => {
+  if (task.duration !== undefined && task.duration < 0) {
+    throw new Error('An open task cannot have a negative duration.');
+  }
+});
+
+return {
+  completedTasks: completedTaskIds.size,
+  totalTasks: publishedTasks.length,
+  openTaskCount: openTasks.length,
+  overdueTaskCount,
+  learningMinutes: openTasks.reduce(
+    (total: number, task: ITaskMetricCandidate) => total + (task.duration || 0),
+    0
+  ),
+  clusterProgress
+};
 }

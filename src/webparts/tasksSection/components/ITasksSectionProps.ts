@@ -5,8 +5,10 @@ export interface ITasksSectionProps {
   isFrozen: boolean;
   isComplete: boolean;
   tasks: IOnboardingTask[];
+  nextTaskDay?: number;
   isLoading: boolean;
   loadError?: string;
+  
   onCompleteTask: (task: IOnboardingTask) => Promise<number>;
   onUndoCompletion: (completionId: number) => Promise<void>;
 }

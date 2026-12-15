@@ -10,6 +10,7 @@ interface IMilestone {
   id: number;
   title: string;
   day: number;
+  amountOfDaysOpen: number;
   isCompleted: boolean;
 }
 
@@ -52,13 +53,27 @@ function getStatus(milestone: IMilestone, currentDay: number): MilestoneStatus {
   if (milestone.isCompleted) {
     return 'done';
   }
-  if (milestone.day < currentDay) {
-    return 'late';
-  }
   if (milestone.day > currentDay) {
     return 'locked';
   }
+  if (milestone.day + milestone.amountOfDaysOpen < currentDay) {
+    return 'late';
+  }
   return 'open';
+}
+
+function isAvailableMilestone(milestone: IMilestone, currentDay: number): boolean {
+  const status: MilestoneStatus = getStatus(milestone, currentDay);
+  return status === 'open' || status === 'late';
+}
+
+function scrollToTaskCard(taskId: number): void {
+  const taskCard: HTMLElement | null = document.getElementById(`onboarding-task-card-${taskId}`);
+  const taskSection: HTMLElement | null = document.getElementById('tasksSection');
+  const target: HTMLElement | null = taskCard || taskSection;
+  if (target) {
+    target.scrollIntoView();
+  }
 }
 
 function getStatusLabel(status: MilestoneStatus): string {
@@ -66,7 +81,7 @@ function getStatusLabel(status: MilestoneStatus): string {
     case 'done':
       return 'הסתיימה';
     case 'open':
-      return 'פתוחה היום';
+      return 'פתוחה';
     case 'late':
       return 'באיחור';
     default:
@@ -92,6 +107,17 @@ function getGroups(station: IStation, layout: MapLayout): IMilestoneGroup[] {
   });
 
   return groups;
+}
+
+function isStationComplete(station: IStation): boolean {
+  return station.totalTasks > 0 && station.completedTasks >= station.totalTasks;
+}
+
+function getFinishStationX(lastX: number): number {
+  const stationOffset: number = 95;
+  return lastX >= stationOffset * 2
+    ? lastX - stationOffset
+    : lastX + stationOffset;
 }
 
 function mixColors(foreground: string, background: string, weight: number): string {
@@ -187,6 +213,7 @@ function toStations(
         id: milestone.id,
         title: milestone.title,
         day: milestone.day,
+        amountOfDaysOpen: milestone.amountOfDaysOpen,
         isCompleted: milestone.isCompleted
       }));
     return {
@@ -224,6 +251,7 @@ const TrainIcon: React.FC = () => (
 
 const JourneyMap: React.FC<IJourneyMapProps> = (props: IJourneyMapProps) => {
   const [hoveredMilestoneId, setHoveredMilestoneId] = React.useState<string | undefined>();
+  const [isMapRevealed, setIsMapRevealed] = React.useState<boolean>(false);
   React.useEffect(() => {
     if (!hoveredMilestoneId) return;
     const dismiss = (event: KeyboardEvent): void => {
@@ -279,6 +307,26 @@ const JourneyMap: React.FC<IJourneyMapProps> = (props: IJourneyMapProps) => {
   const mapHeight: number = layout.firstRowY + Math.max(0, stations.length - 1) * rowGap + (phone ? 34 : 44);
   const todayPosition: string = `${(layout.width - currentX) / layout.width * 100}%`;
 
+  React.useEffect(() => {
+    if (isMapRevealed || props.isLoading || props.error || stations.length === 0 || !mapHost) {
+      return undefined;
+    }
+
+    if (typeof IntersectionObserver === 'undefined') {
+      setIsMapRevealed(true);
+      return undefined;
+    }
+
+    const observer = new IntersectionObserver((entries: IntersectionObserverEntry[]) => {
+      if (entries.some((entry: IntersectionObserverEntry) => entry.isIntersecting)) {
+        setIsMapRevealed(true);
+        observer.disconnect();
+      }
+    });
+    observer.observe(mapHost);
+    return () => observer.disconnect();
+  }, [isMapRevealed, mapHost, props.isLoading, props.error, stations.length]);
+
   return (
     <section
       id="journeyMap"
@@ -305,7 +353,11 @@ const JourneyMap: React.FC<IJourneyMapProps> = (props: IJourneyMapProps) => {
           <div className={styles.message}>לא נמצאו מסלולים ברשימת NTA_OB_JourneyStreaks.</div>
         ) : (
           <div className={styles.mapScroll}>
-            <div ref={setMapHost} className={styles.mapHost} style={{ height: mapHeight }}>
+            <div
+              ref={setMapHost}
+              className={`${styles.mapHost} ${isMapRevealed ? styles.mapRevealed : ''}`}
+              style={{ height: mapHeight }}
+            >
               {stations.map((station: IStation, index: number) => {
                 const y: number = layout.firstRowY + index * rowGap;
                 return (
@@ -345,21 +397,41 @@ const JourneyMap: React.FC<IJourneyMapProps> = (props: IJourneyMapProps) => {
                   const groups: IMilestoneGroup[] = getGroups(station, layout);
                   const firstX: number = groups.length ? groups[0].x : 0;
                   const lastX: number = groups.length ? groups[groups.length - 1].x : 0;
+                  const hasFinishStation: boolean = isStationComplete(station) && groups.length > 0;
+                  const finishStationX: number = hasFinishStation
+                    ? getFinishStationX(lastX)
+                    : lastX;
 
                   return (
                     <g key={station.id}>
                       {groups.length > 0 && firstX > currentX && (
                         <path
                           d={`M${firstX} ${y}H${Math.max(lastX, currentX)}`}
-                          className={styles.activeTrack}
-                          style={{ stroke: station.color }}
+                          className={`${styles.activeTrack} ${styles.trackReveal}`}
+                          style={{
+                            stroke: station.color,
+                            transitionDelay: `${0.15 + index * 0.1}s`
+                          }}
                         />
                       )}
                       {groups.length > 0 && lastX < currentX && (
                         <path
                           d={`M${Math.min(firstX, currentX)} ${y}H${lastX}`}
-                          className={styles.futureTrack}
-                          style={{ stroke: station.color }}
+                          className={`${styles.futureTrack} ${styles.trackReveal}`}
+                          style={{
+                            stroke: station.color,
+                            transitionDelay: `${0.35 + index * 0.1}s`
+                          }}
+                        />
+                      )}
+                      {hasFinishStation && (
+                        <path
+                          d={`M${lastX} ${y}H${finishStationX}`}
+                          className={`${styles.activeTrack} ${styles.trackReveal}`}
+                          style={{
+                            stroke: station.color,
+                            transitionDelay: `${0.65 + index * 0.1}s`
+                          }}
                         />
                       )}
 
@@ -380,8 +452,9 @@ const JourneyMap: React.FC<IJourneyMapProps> = (props: IJourneyMapProps) => {
                           <g
                             key={`${station.id}-${groupIndex}`}
                             aria-label={`${station.name}, ${label}`}
-                            className={hoveredMilestoneId === `milestone-tooltip-${station.id}-${group.day}`
-                              ? styles.markerActive : undefined}
+                            className={`${styles.markerReveal} ${hoveredMilestoneId === `milestone-tooltip-${station.id}-${group.day}`
+                              ? styles.markerActive : ''}`}
+                            style={{ transitionDelay: `${0.5 + index * 0.1 + groupIndex * 0.05}s` }}
                           >
                             <title>{`${station.name} · ${label}`}</title>
                             {group.milestones.length > 1 && (
@@ -481,9 +554,31 @@ const JourneyMap: React.FC<IJourneyMapProps> = (props: IJourneyMapProps) => {
 
               <div className={styles.axisLabel} style={{ right: phone ? 15 : `${(layout.width - layout.right) / layout.width * 100}%` }}>טרום קליטה</div>
               <div className={styles.axisLabel} style={{ left: phone ? 15 : 0 }}>יום 100</div>
+              {stations.map((station: IStation, index: number) => {
+                const groups: IMilestoneGroup[] = getGroups(station, layout);
+                if (!isStationComplete(station) || groups.length === 0) {
+                  return null;
+                }
+                const y: number = layout.firstRowY + index * rowGap;
+                // const finishStationX: number = getFinishStationX(groups[groups.length - 1].x);
+                // return (
+                //   <div
+                //     key={`finish-${station.id}`}
+                //     className={styles.finishStation}
+                //     style={{ left: `${finishStationX / layout.width * 100}%`, top: y }}
+                //     role="img"
+                //     aria-label={`${station.name}: תחנת סיום, כל המשימות הושלמו`}
+                //   >
+                //     <span className={styles.finishStationIcon} aria-hidden="true">
+                //       <span />
+                //     </span>
+                //     <span>תחנת סיום</span>
+                //   </div>
+                // );
+              })}
               <div className={styles.todayTag} style={{ right: todayPosition }}>
                 <TrainIcon />
-                <span>את כאן · יום {currentDay}</span>
+                <span>{props.isMale ? 'אתה כאן' : 'את כאן'} · יום {currentDay}</span>
               </div>
 
               {stations.map((station: IStation, index: number) => {
@@ -500,18 +595,24 @@ const JourneyMap: React.FC<IJourneyMapProps> = (props: IJourneyMapProps) => {
                   } else if (group.x > layout.width - 170) {
                     tooltipClasses.push(styles.milestoneTooltipNearRight);
                   }
+                  const availableMilestone: IMilestone | undefined = group.milestones.find(
+                    (milestone: IMilestone) => isAvailableMilestone(milestone, currentDay)
+                  );
                   return (
                     <div
                       key={tooltipId}
                       data-marker={group.milestones.length > 1 ? 'group' : getStatus(group.milestones[0], currentDay)}
+                      data-actionable={availableMilestone ? 'true' : undefined}
                       className={`${styles.milestoneTrigger} ${isHovered ? styles.milestoneTriggerActive : ''}`}
                       style={{
                         left: `${group.x / layout.width * 100}%`,
                         top: y
                       }}
                       tabIndex={0}
-                      role="group"
-                      aria-label={`${station.name}, יום ${group.day}, ${group.milestones.length} משימות`}
+                      role={availableMilestone ? 'button' : 'group'}
+                      aria-label={`${station.name}, יום ${group.day}, ${group.milestones.length} משימות${
+                        availableMilestone ? ', לחיצה תגלול למשימה הפתוחה או שבאיחור' : ''
+                      }`}
                       aria-describedby={isHovered ? tooltipId : undefined}
                       onMouseEnter={() => setHoveredMilestoneId(tooltipId)}
                       onMouseLeave={() => setHoveredMilestoneId((currentId: string | undefined) =>
@@ -521,6 +622,20 @@ const JourneyMap: React.FC<IJourneyMapProps> = (props: IJourneyMapProps) => {
                       onBlur={() => setHoveredMilestoneId((currentId: string | undefined) =>
                         currentId === tooltipId ? undefined : currentId
                       )}
+                      onClick={() => {
+                        if (availableMilestone) {
+                          scrollToTaskCard(availableMilestone.id);
+                        }
+                      }}
+                      onKeyDown={(event: React.KeyboardEvent<HTMLDivElement>) => {
+                        if (event.key !== 'Enter' && event.key !== ' ') {
+                          return;
+                        }
+                        if (availableMilestone) {
+                          event.preventDefault();
+                          scrollToTaskCard(availableMilestone.id);
+                        }
+                      }}
                     >
                       {isHovered && (
                         <div
@@ -541,7 +656,13 @@ const JourneyMap: React.FC<IJourneyMapProps> = (props: IJourneyMapProps) => {
                             {group.milestones.map((milestone: IMilestone) => {
                               const status: MilestoneStatus = getStatus(milestone, currentDay);
                               return (
-                                <li key={milestone.id}>
+                                <li
+                                  key={milestone.id}
+                                  data-status={status}
+                                  style={{
+                                    '--task-hover-color': getTintColor(station.color)
+                                  } as React.CSSProperties & { '--task-hover-color': string }}
+                                >
                                   <span
                                     className={styles.stationTaskStatus}
                                     data-status={status}

@@ -35,6 +35,10 @@ export interface IOnboardingTopSectionWebPartProps {
   storyStations: string;
   panoramaImageUrl?: string;
   userRole?: string;
+  welcomeParagraph1Female?: string;
+  welcomeParagraph1Male?: string;
+  welcomeParagraph2Female?: string;
+  welcomeParagraph2Male?: string;
 }
 
 interface IUserProfileProperty {
@@ -51,6 +55,10 @@ interface ICurrentUserProfile {
 }
 
 const TODAY_HEADING: string = 'הקווים הירוק והסגול בבנייה, ואת מצטרפת';
+const DEFAULT_WELCOME_PARAGRAPH_1_FEMALE: string = 'ברוכה הבאה לנת״ע. החלום על רכבת קלה בתל אביב נולד ב-1925. ב-2023 נפתח הקו האדום, הקווים הירוק והסגול בבנייה, והמטרו בדרך. את מצטרפת בדיוק עכשיו, לדור שיבנה את ההמשך.';
+const DEFAULT_WELCOME_PARAGRAPH_1_MALE: string = 'ברוך הבא לנת״ע. החלום על רכבת קלה בתל אביב נולד ב-1925. ב-2023 נפתח הקו האדום, הקווים הירוק והסגול בבנייה, והמטרו בדרך. אתה מצטרף בדיוק עכשיו, לדור שיבנה את ההמשך.';
+const DEFAULT_WELCOME_PARAGRAPH_2_FEMALE: string = 'גם המסע שלך מתחיל: 100 ימי קליטה בשישה אשכולות תוכן. בכל יום ייפתחו לך רק המשימות שמתאימות לשלב שלך, כך שתדעי תמיד איפה את ומה מחכה לך.';
+const DEFAULT_WELCOME_PARAGRAPH_2_MALE: string = 'גם המסע שלך מתחיל: 100 ימי קליטה בשישה אשכולות תוכן. בכל יום ייפתחו לך רק המשימות שמתאימות לשלב שלך, כך שתדע תמיד איפה אתה ומה מחכה לך.';
 
 const DEFAULT_STATIONS: IStoryStation[] = [
   {
@@ -90,6 +98,7 @@ function isStoryStation(value: unknown): value is IStoryStation {
 
   const station: { [key: string]: unknown } = value as { [key: string]: unknown };
   return typeof station.year === 'string'
+    && (station.title === undefined || typeof station.title === 'string')
     && typeof station.heading === 'string'
     //&& typeof station.description === 'string'
     && typeof station.imageUrl === 'string'
@@ -111,6 +120,7 @@ export default class OnboardingTopSectionWebPart extends BaseClientSideWebPart<I
   private _metricsError: string | undefined;
   private _isMetricsLoading: boolean = true;
   private _openTasks: IOnboardingTask[] = [];
+  private _nextTaskDay: number | undefined;
   private _overdueTasks: IOnboardingTask[] = [];
   private _openTasksError: string | undefined;
   private _isOpenTasksLoading: boolean = true;
@@ -205,8 +215,8 @@ export default class OnboardingTopSectionWebPart extends BaseClientSideWebPart<I
       if (!this._tipsService) {
         throw new Error('The onboarding tips service is not available.');
       }
-      const tips: IOnboardingTip[] = await this._tipsService.getPublishedTips();
       const progress: IOnboardingProgress = this._progress || await this.getProgress();
+      const tips: IOnboardingTip[] = await this._tipsService.getPublishedTips(progress.currentDay);
       this._progress = progress;
       this._readTipIds = await this._tipsService.getReadTipIds(progress.journeyId);
       this._tips = tips;
@@ -223,6 +233,7 @@ export default class OnboardingTopSectionWebPart extends BaseClientSideWebPart<I
 
   private async loadOpenTasks(): Promise<void> {
     this._openTasksError = undefined;
+    this._nextTaskDay = undefined;
     try {
       if (!this._tasksService) {
         throw new Error('The onboarding task service is not available.');
@@ -231,6 +242,10 @@ export default class OnboardingTopSectionWebPart extends BaseClientSideWebPart<I
       this._progress = progress;
       const incompleteTasks: IOnboardingTask[] =
         await this._tasksService.getIncompleteForJourney(progress.journeyId);
+      const futureTaskDays: number[] = incompleteTasks
+        .filter((task: IOnboardingTask) => task.journeyDay > progress.currentDay)
+        .map((task: IOnboardingTask) => task.journeyDay);
+      this._nextTaskDay = futureTaskDays.length > 0 ? Math.min(...futureTaskDays) : undefined;
       this._openTasks = incompleteTasks
         .filter((task: IOnboardingTask) => task.journeyDay <= progress.currentDay)
         .sort((first: IOnboardingTask, second: IOnboardingTask) =>
@@ -299,6 +314,7 @@ export default class OnboardingTopSectionWebPart extends BaseClientSideWebPart<I
       const request: Promise<IOnboardingProgress> = this._progressService.getForUser(
         this.context.pageContext.user.email
       );
+      console.log("request", request);
       this._progressPromise = request.catch((error: unknown) => {
         this._progressPromise = undefined;
         throw error;
@@ -334,11 +350,19 @@ export default class OnboardingTopSectionWebPart extends BaseClientSideWebPart<I
         currentDay: this._progress ? this._progress.currentDay : 1,
         isFrozen: this._progress ? this._progress.isFrozen : false,
         isComplete: this._progress ? this._progress.isComplete : false,
+        isMale: this._progress?.gender === 'male',
+        welcomeParagraph1: this._progress?.gender === 'male'
+          ? this.properties.welcomeParagraph1Male || DEFAULT_WELCOME_PARAGRAPH_1_MALE
+          : this.properties.welcomeParagraph1Female || DEFAULT_WELCOME_PARAGRAPH_1_FEMALE,
+        welcomeParagraph2: this._progress?.gender === 'male'
+          ? this.properties.welcomeParagraph2Male || DEFAULT_WELCOME_PARAGRAPH_2_MALE
+          : this.properties.welcomeParagraph2Female || DEFAULT_WELCOME_PARAGRAPH_2_FEMALE,
         userName: this.context.pageContext.user.displayName,
         taskMetrics: this._taskMetrics,
         isMetricsLoading: this._isMetricsLoading,
         metricsLoadError: this._metricsError,
         openTasks: this._openTasks,
+        nextTaskDay: this._nextTaskDay,
         overdueTasks: this._overdueTasks,
         isOpenTasksLoading: this._isOpenTasksLoading,
         openTasksLoadError: this._openTasksError,
@@ -369,30 +393,37 @@ export default class OnboardingTopSectionWebPart extends BaseClientSideWebPart<I
   }
 
   protected get dataVersion(): Version {
-    return Version.parse('1.1');
+    return Version.parse('1.2');
   }
 
   protected onAfterDeserialize(properties: IOnboardingTopSectionWebPartProps, dataVersion: Version): IOnboardingTopSectionWebPartProps {
     const restored = super.onAfterDeserialize(properties, dataVersion);
-    if (!restored.storyStations || (dataVersion && !dataVersion.lessThan(this.dataVersion))) {
-      return restored;
+    const restoredWithWelcomeCopy: IOnboardingTopSectionWebPartProps = {
+      ...restored,
+      welcomeParagraph1Female: restored.welcomeParagraph1Female || DEFAULT_WELCOME_PARAGRAPH_1_FEMALE,
+      welcomeParagraph1Male: restored.welcomeParagraph1Male || DEFAULT_WELCOME_PARAGRAPH_1_MALE,
+      welcomeParagraph2Female: restored.welcomeParagraph2Female || DEFAULT_WELCOME_PARAGRAPH_2_FEMALE,
+      welcomeParagraph2Male: restored.welcomeParagraph2Male || DEFAULT_WELCOME_PARAGRAPH_2_MALE
+    };
+    if (!restoredWithWelcomeCopy.storyStations || (dataVersion && !dataVersion.lessThan(this.dataVersion))) {
+      return restoredWithWelcomeCopy;
     }
 
     try {
-      const stations: unknown = JSON.parse(restored.storyStations);
+      const stations: unknown = JSON.parse(restoredWithWelcomeCopy.storyStations);
       if (Array.isArray(stations) && stations.every(isStoryStation)) {
         const previousHeading = stations.find((station: IStoryStation) =>
           station.year === 'היום' && station.heading === 'הקווים הירוק והסגול בבנייה'
         );
         if (previousHeading) {
           previousHeading.heading = TODAY_HEADING;
-          return { ...restored, storyStations: JSON.stringify(stations) };
+          return { ...restoredWithWelcomeCopy, storyStations: JSON.stringify(stations) };
         }
       }
     } catch {
       // Keep the original setting for the existing fallback in _getStations.
     }
-    return restored;
+    return restoredWithWelcomeCopy;
   }
 
   protected getPropertyPaneConfiguration(): IPropertyPaneConfiguration {
@@ -417,6 +448,22 @@ export default class OnboardingTopSectionWebPart extends BaseClientSideWebPart<I
                 PropertyPaneTextField('panoramaImageUrl', {
                   label: 'כתובת תמונת הפנורמה',
                   description: 'תמונה רחבה אחת שתוצג בחיתוך שונה בכל תחנת סיפור'
+                }),
+                PropertyPaneTextField('welcomeParagraph1Female', {
+                  label: 'טקסט פתיחה — נקבה',
+                  multiline: true
+                }),
+                PropertyPaneTextField('welcomeParagraph1Male', {
+                  label: 'טקסט פתיחה — זכר',
+                  multiline: true
+                }),
+                PropertyPaneTextField('welcomeParagraph2Female', {
+                  label: 'טקסט המסע — נקבה',
+                  multiline: true
+                }),
+                PropertyPaneTextField('welcomeParagraph2Male', {
+                  label: 'טקסט המסע — זכר',
+                  multiline: true
                 }),
                 {
                   type: PropertyPaneFieldType.Custom,
@@ -545,7 +592,7 @@ export default class OnboardingTopSectionWebPart extends BaseClientSideWebPart<I
         } else {
           input.rows = 3;
         }
-        input.value = station[property];
+        input.value = station[property] || '';
         input.style.cssText = 'box-sizing:border-box;width:100%;padding:6px;border:1px solid #8a8886;border-radius:2px;font:inherit;';
         input.addEventListener('input', () => {
           station[property] = input.value;
@@ -556,6 +603,7 @@ export default class OnboardingTopSectionWebPart extends BaseClientSideWebPart<I
       };
 
       addTextField('שנה או שם התחנה', 'year');
+      addTextField('כותרת נוספת לתחנה', 'title');
       addTextField('כותרת התחנה', 'heading');
       //addTextField('טקסט מתחת לציר', 'description', true);
       addTextField('כתובת תמונה (URL)', 'imageUrl');
@@ -570,6 +618,7 @@ export default class OnboardingTopSectionWebPart extends BaseClientSideWebPart<I
     addButton.addEventListener('click', () => {
       this._stationEditorItems.push({
         year: '',
+        title: '',
         heading: '',
         //description: '',
         imageUrl: '',

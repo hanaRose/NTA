@@ -33,7 +33,7 @@ const OnboardingTopSection: React.FC<IOnboardingTopSectionProps> = (props: IOnbo
     '--nta-panorama-x': `${panoramaPosition}%`
   };
   const panoramaImageUrl: string = (props.panoramaImageUrl || '').trim();
-  const currentDay: number = readInteger(props.currentDay, 1, 1, 100);
+  const currentDay: number = readInteger(props.currentDay, 1, 1, 101);
   const userName: string = (props.userName || '').trim() || 'עובד/ת';
 
   const selectStation = (index: number): void => {
@@ -147,13 +147,13 @@ const OnboardingTopSection: React.FC<IOnboardingTopSectionProps> = (props: IOnbo
   }
 
   function readInteger(value: number, fallback: number, minimum: number, maximum?: number): number {
-  const parsedValue: number = Math.floor(Number(value));
-  if (!Number.isFinite(parsedValue)) {
-    return fallback;
-  }
+    const parsedValue: number = Math.floor(Number(value));
+    if (!Number.isFinite(parsedValue)) {
+      return fallback;
+    }
 
-  return Math.max(minimum, Math.min(maximum === undefined ? parsedValue : maximum, parsedValue));
-}
+    return Math.max(minimum, Math.min(maximum === undefined ? parsedValue : maximum, parsedValue));
+  }
 
   return (
     <section
@@ -251,7 +251,11 @@ const OnboardingTopSection: React.FC<IOnboardingTopSectionProps> = (props: IOnbo
               </div>
             ) : (
               <>
-                <div>היום יום {currentDay} מתוך 100</div>
+                {currentDay <= 100 && (
+                  console.log('currentDay 1234:', currentDay),
+                  <div>היום יום {currentDay} מתוך 100</div>
+                )}
+
                 {props.isFrozen && (
                   <p className={styles.freezeNotice} role="status">
                     מסע הקליטה מוקפא כרגע. ספירת הימים נעצרה, אך ניתן להמשיך לבצע משימות פתוחות.
@@ -263,14 +267,17 @@ const OnboardingTopSection: React.FC<IOnboardingTopSectionProps> = (props: IOnbo
           <p>
             {props.isComplete
               ? 'החלום על רכבת קלה בתל אביב נולד ב-1925.'
-              : 'ברוכה הבאה לנת״ע. החלום על רכבת קלה בתל אביב נולד ב-1925.'}
-            {' '}ב-2023 נפתח הקו האדום, הקווים הירוק והסגול בבנייה, והמטרו בדרך. {props.isComplete
-              ? 'את חלק מהדור שיבנה את ההמשך.'
-              : 'את מצטרפת בדיוק עכשיו, לדור שיבנה את ההמשך.'}
+              : props.welcomeParagraph1}
+            {props.isComplete && (
+              <>
+                {' '}ב-2023 נפתח הקו האדום, הקווים הירוק והסגול בבנייה, והמטרו בדרך.{' '}
+                {props.isMale ? 'אתה חלק מהדור שיבנה את ההמשך.' : 'את חלק מהדור שיבנה את ההמשך.'}
+              </>
+            )}
           </p>
           <p>{props.isComplete
             ? 'מסע הקליטה שלך הושלם. מאחלים לך הצלחה בהמשך הדרך בנת״ע.'
-            : 'גם המסע שלך מתחיל: 100 ימי קליטה בשישה אשכולות תוכן. בכל יום ייפתחו לך רק המשימות שמתאימות לשלב שלך, כך שתדעי תמיד איפה את ומה מחכה לך.'}</p>
+            : props.welcomeParagraph2}</p>
         </div>
 
 
@@ -349,6 +356,9 @@ const OnboardingTopSection: React.FC<IOnboardingTopSectionProps> = (props: IOnbo
               style={{ right: `${activePosition}%` }}
               aria-hidden="true"
             />
+            {activeStation.title && (
+              <p className={styles.stationTitle}>{activeStation.title}</p>
+            )}
             <p className={styles.stationHeading}>{activeStation.heading}</p>
           </div>
           <p className={styles.storySign}>
@@ -366,13 +376,14 @@ const OnboardingTopSection: React.FC<IOnboardingTopSectionProps> = (props: IOnbo
             isMetricsLoading={props.isMetricsLoading}
             metricsLoadError={props.metricsLoadError}
             openTasks={props.openTasks}
+            nextTaskDay={props.nextTaskDay}
             overdueTasks={props.overdueTasks}
             isOpenTasksLoading={props.isOpenTasksLoading}
             openTasksLoadError={props.openTasksLoadError}
             onCompleteTask={props.onCompleteTask}
             onTipRead={props.onTipRead}
           />
-          
+
         </aside>
 
 

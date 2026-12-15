@@ -52,6 +52,7 @@ function toDayNumber(dateKey: string): number {
 }
 
 export function calculateOnboardingProgress(
+  endDateValue: string | undefined,
   startDateValue: string,
   freezePeriods: IOnboardingFreezePeriod[],
   now: Date = new Date()
@@ -70,12 +71,15 @@ export function calculateOnboardingProgress(
       ? getDateKey(period.freezeEndDate, 'FreezeEndDate')
       : undefined;
     const periodStart: number = toDayNumber(startKey);
-    const periodEnd: number = endKey === undefined
-      ? Number.MAX_SAFE_INTEGER
+    const periodEndExclusive: number | undefined = endKey === undefined
+      ? undefined
       : toDayNumber(endKey);
-    if (endKey !== undefined && periodEnd < periodStart) {
+    if (periodEndExclusive !== undefined && periodEndExclusive < periodStart) {
       throw new Error('A freeze period ends before it starts.');
     }
+    const periodEnd: number = periodEndExclusive === undefined
+      ? Number.MAX_SAFE_INTEGER
+      : periodEndExclusive - 1;
     return { start: periodStart, end: periodEnd };
   });
 
@@ -102,7 +106,7 @@ export function calculateOnboardingProgress(
   let freezeIndex: number = 0;
   let isFrozen: boolean = false;
   let isComplete: boolean = false;
-  while (currentDate <= todayDay && countedJourneyDays < 100) {
+  while (currentDate <= todayDay && countedJourneyDays < 101) {
     while (
       freezeIndex < mergedIntervals.length &&
       mergedIntervals[freezeIndex].end < currentDate
@@ -120,13 +124,16 @@ export function calculateOnboardingProgress(
     }
 
     countedJourneyDays++;
-    if (countedJourneyDays === 100) {
+    if (countedJourneyDays === 101) {
       isComplete = currentDate < todayDay;
       break;
     }
     currentDate++;
   }
 
+  isComplete = endDateValue !== null && endDateValue !== undefined ? true : false;
+
+  console.log('isComplete', isComplete,'countedJourneyDays',countedJourneyDays, Math.max(1, countedJourneyDays));
   return {
     currentDay: isComplete ? 101 : Math.max(1, countedJourneyDays),
     isFrozen: isFrozen && !isComplete,

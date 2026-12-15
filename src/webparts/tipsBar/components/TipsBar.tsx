@@ -93,6 +93,7 @@ interface ITaskDialogProps {
   subtitle: string;
   tasks: IOnboardingTask[];
   overdueTasks: IOnboardingTask[];
+  nextTaskDay?: number;
   isLoading: boolean;
   loadError?: string;
   emptyMessage: string;
@@ -168,7 +169,12 @@ const TaskDialog: React.FC<ITaskDialogProps> = (props: ITaskDialogProps) => {
               לא ניתן לטעון את המשימות: {props.loadError}
             </div>
           ) : props.tasks.length === 0 ? (
-            <div className={styles.dialogMessage}>{props.emptyMessage}</div>
+            <div className={styles.dialogMessage}>
+              <div>{props.emptyMessage}</div>
+              {props.nextTaskDay !== undefined && (
+                <div>המשימה הבאה תפתח ביום {props.nextTaskDay}</div>
+              )}
+            </div>
           ) : (
             <ul className={styles.openTaskList}>
               {props.tasks.map((task: IOnboardingTask) => {
@@ -215,8 +221,7 @@ function formatJourneyDay(day: number): string {
 
 const TipsBar: React.FC<ITipsBarProps> = (props: ITipsBarProps) => {
   const [readTipIds, setReadTipIds] = React.useState<number[]>([]);
-  const [unreadTipQueue, setUnreadTipQueue] = React.useState<IOnboardingTip[]>([]);
-  const [hasInitializedUnreadQueue, setHasInitializedUnreadQueue] = React.useState<boolean>(false);
+  const [hasInitializedAutomaticTip, setHasInitializedAutomaticTip] = React.useState<boolean>(false);
   const [isListOpen, setIsListOpen] = React.useState<boolean>(false);
   const [isOpenTasksOpen, setIsOpenTasksOpen] = React.useState<boolean>(false);
   const [isOverdueTasksOpen, setIsOverdueTasksOpen] = React.useState<boolean>(false);
@@ -230,6 +235,7 @@ const TipsBar: React.FC<ITipsBarProps> = (props: ITipsBarProps) => {
   const tips: IOnboardingTip[] = props.tips;
   const featuredTip: IOnboardingTip | undefined = tips.length > 0 ? tips[0] : undefined;
   const taskMetrics: IOnboardingTaskMetrics | undefined = props.taskMetrics;
+  console.log("taskMetrics", taskMetrics);
   const isFeaturedRead: boolean = featuredTip !== undefined &&
     readTipIds.indexOf(featuredTip.id) >= 0;
   const isActiveTipRead: boolean = activeTip !== undefined &&
@@ -259,22 +265,18 @@ const TipsBar: React.FC<ITipsBarProps> = (props: ITipsBarProps) => {
   }, [activeTip, isListOpen, isOpenTasksOpen, isOverdueTasksOpen]);
 
   React.useEffect(() => {
-    if (props.isLoading || hasInitializedUnreadQueue) {
+    if (props.isLoading || hasInitializedAutomaticTip) {
       return;
     }
 
     const readIds: Set<number> = new Set<number>(props.readTipIds);
-    const queue: IOnboardingTip[] = props.tips
-      .filter((tip: IOnboardingTip) => !readIds.has(tip.id))
-      .slice()
-      .reverse();
+    const newestTip: IOnboardingTip | undefined = props.tips[0];
     setReadTipIds(props.readTipIds);
-    setUnreadTipQueue(queue);
-    if (queue.length > 0) {
-      setActiveTip((currentTip: IOnboardingTip | undefined) => currentTip || queue[0]);
+    if (newestTip && !readIds.has(newestTip.id)) {
+      setActiveTip((currentTip: IOnboardingTip | undefined) => currentTip || newestTip);
     }
-    setHasInitializedUnreadQueue(true);
-  }, [hasInitializedUnreadQueue, props.isLoading, props.readTipIds, props.tips]);
+    setHasInitializedAutomaticTip(true);
+  }, [hasInitializedAutomaticTip, props.isLoading, props.readTipIds, props.tips]);
 
   const openTip = (tip: IOnboardingTip): void => {
     setTipReadError(undefined);
@@ -344,15 +346,7 @@ const TipsBar: React.FC<ITipsBarProps> = (props: ITipsBarProps) => {
         setReadTipIds((currentIds: number[]) =>
           currentIds.indexOf(tipToRead.id) < 0 ? currentIds.concat(tipToRead.id) : currentIds
         );
-        if (unreadTipQueue.length > 0) {
-          const nextQueue: IOnboardingTip[] = unreadTipQueue.filter(
-            (tip: IOnboardingTip) => tip.id !== tipToRead.id
-          );
-          setUnreadTipQueue(nextQueue);
-          setActiveTip(nextQueue[0]);
-        } else {
-          setActiveTip(undefined);
-        }
+        setActiveTip(undefined);
       })
       .catch((error: unknown) => {
         const message: string = error instanceof Error ? error.message : String(error);
@@ -539,7 +533,8 @@ const TipsBar: React.FC<ITipsBarProps> = (props: ITipsBarProps) => {
                           <span className={styles.listText}>
                             <b>{tip.title}</b>
                             <span>
-                              {formatJourneyDay(tip.day)} · {tip.category} ·
+                              {formatJourneyDay(tip.day)} · 
+                              {/* {tip.category} · */}
                               {' '}{isRead ? 'נקרא' : 'עוד לא נקרא'}
                             </span>
                           </span>
@@ -567,6 +562,7 @@ const TipsBar: React.FC<ITipsBarProps> = (props: ITipsBarProps) => {
         title="משימות פתוחות"
         subtitle="כל מה שפתוח לביצוע עכשיו."
         overdueTasks={props.overdueTasks}
+        nextTaskDay={props.nextTaskDay}
         tasks={props.openTasks}
         isLoading={props.isOpenTasksLoading}
         loadError={props.openTasksLoadError}
@@ -617,7 +613,9 @@ const TipsBar: React.FC<ITipsBarProps> = (props: ITipsBarProps) => {
                   <span className={styles.dialogTipIcon} aria-hidden="true"><LightbulbIcon /></span>
 
                   <div className={styles.dialogTipMeta}>
-                    <span>טיפ · {formatJourneyDay(activeTip.day)} · {activeTip.category}</span>
+                    <span>טיפ · {formatJourneyDay(activeTip.day)}
+                       {/* · {activeTip.category} */}
+                       </span>
                     <h2 className={styles.dialogTipTitle}>{activeTip.title}</h2>
                   </div>
                 </div>

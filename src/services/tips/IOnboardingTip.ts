@@ -3,7 +3,7 @@ export interface IOnboardingTip {
   title: string;
   text: string;
   day: number;
-  category: string;
+  //category: string;
   link?: string;
   linkLabel?: string;
   showQr: boolean;

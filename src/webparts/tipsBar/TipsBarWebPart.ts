@@ -35,6 +35,7 @@ export default class TipsBarWebPart extends BaseClientSideWebPart<Record<string,
   private _isMetricsLoading: boolean = true;
   private _metricsLoadError: string | undefined;
   private _openTasks: IOnboardingTask[] = [];
+  private _nextTaskDay: number | undefined;
   private _overdueTasks: IOnboardingTask[] = [];
   private _isOpenTasksLoading: boolean = true;
   private _openTasksLoadError: string | undefined;
@@ -87,6 +88,7 @@ export default class TipsBarWebPart extends BaseClientSideWebPart<Record<string,
         isMetricsLoading: this._isMetricsLoading,
         metricsLoadError: this._metricsLoadError,
         openTasks: this._openTasks,
+        nextTaskDay: this._nextTaskDay,
         overdueTasks: this._overdueTasks,
         isOpenTasksLoading: this._isOpenTasksLoading,
         openTasksLoadError: this._openTasksLoadError,
@@ -118,8 +120,8 @@ export default class TipsBarWebPart extends BaseClientSideWebPart<Record<string,
       if (!this._tipsService) {
         throw new Error('The onboarding tips service is not available.');
       }
-      const tips: IOnboardingTip[] = await this._tipsService.getPublishedTips();
       const progress: IOnboardingProgress = await this.getProgress();
+      const tips: IOnboardingTip[] = await this._tipsService.getPublishedTips(progress.currentDay);
       this._readTipIds = await this._tipsService.getReadTipIds(progress.journeyId);
       this._tips = tips;
     } catch (error) {
@@ -134,6 +136,7 @@ export default class TipsBarWebPart extends BaseClientSideWebPart<Record<string,
   }
 
   private async loadTaskMetrics(): Promise<void> {
+    console.log('loadTaskMetrics called');
     try {
       if (!this._taskMetricsService) {
         throw new Error('The onboarding progress services are not available.');
@@ -143,6 +146,7 @@ export default class TipsBarWebPart extends BaseClientSideWebPart<Record<string,
         progress.journeyId,
         progress.currentDay
       );
+      console.log('taskMetrics', this._taskMetrics);
     } catch (error) {
       this._metricsLoadError = error instanceof Error ? error.message : String(error);
       console.error('Could not load onboarding task metrics.', error);
@@ -156,6 +160,7 @@ export default class TipsBarWebPart extends BaseClientSideWebPart<Record<string,
 
   private async loadOpenTasks(): Promise<void> {
     this._openTasksLoadError = undefined;
+    this._nextTaskDay = undefined;
     try {
       if (!this._tasksService) {
         throw new Error('The onboarding task service is not available.');
@@ -163,14 +168,23 @@ export default class TipsBarWebPart extends BaseClientSideWebPart<Record<string,
       const progress: IOnboardingProgress = await this.getProgress();
       const incompleteTasks: IOnboardingTask[] =
         await this._tasksService.getIncompleteForJourney(progress.journeyId);
+        console.log('incompleteTasks', incompleteTasks);
+      const futureTaskDays: number[] = incompleteTasks
+        .filter((task: IOnboardingTask) => task.journeyDay > progress.currentDay)
+        .map((task: IOnboardingTask) => task.journeyDay);
+
+        console.log('futureTaskDays', futureTaskDays);
+      this._nextTaskDay = futureTaskDays.length > 0 ? Math.min(...futureTaskDays) : undefined;
       this._openTasks = incompleteTasks
-        .filter((task: IOnboardingTask) => task.journeyDay <= progress.currentDay)
+        .filter((task: IOnboardingTask) => task.journeyDay <= progress.currentDay || (task.journeyDay < progress.currentDay && (task.journeyDay + task.amountOfDaysOpen) >= progress.currentDay))
         .sort((first: IOnboardingTask, second: IOnboardingTask) =>
           first.journeyDay - second.journeyDay || first.title.localeCompare(second.title)
         );
+        console.log('openTasks', this._openTasks);
       this._overdueTasks = this._openTasks.filter(
-        (task: IOnboardingTask) => task.journeyDay < progress.currentDay
+        (task: IOnboardingTask) => task.journeyDay < progress.currentDay && (task.journeyDay + task.amountOfDaysOpen) < progress.currentDay
       );
+      console.log('overdueTasks', this._overdueTasks);
     } catch (error) {
       this._openTasksLoadError = error instanceof Error ? error.message : String(error);
       console.error('Could not load open onboarding tasks.', error);
