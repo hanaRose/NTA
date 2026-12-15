@@ -161,6 +161,7 @@ export default class SharePointOnboardingTaskMetricsService implements
     journeyId: number,
     currentDay: number
   ): Promise<IOnboardingTaskMetrics> {
+    console.log(`Fetching onboarding task metrics for journey: ${journeyId}, currentDay: ${currentDay}`);
     if (!Number.isFinite(currentDay) || currentDay < 1) {
       throw new Error('The current onboarding journey day is invalid.');
     }
