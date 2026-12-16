@@ -84,3 +84,63 @@
   .filters label { flex-basis:100%; }
   .filters select { width:calc(50% - 6px); }
 }
+
+// The marker lives on the report instance, so removing the web part restores the shell.
+html:has([data-nta-report-view="full"]) {
+  [id="SuiteNavWrapper"],
+  [id="spSiteHeader"],
+  [id="spCommandBar"],
+  [id="spLeftNav"],
+  [id="sp-appBar"],
+  [data-automation-id="pageHeader"],
+  [data-automation-id="pageTitleArea"],
+  [data-automation-id="TitleRegion"],
+  [data-automation-id="TitleRegionContainer"],
+  [data-automation-id="pageHeaderContainer"],
+  [data-automation-id="CanvasControl"]:has([data-automation-id="bannerWebPart"]),
+  [data-automation-id="CanvasControl"]:has([data-automation-id="titleRegion"]),
+  [data-automation-id="SiteHeader"],
+  [data-automation-id="pageCommandBar"] {
+    display:none !important;
+  }
+
+  [data-automationid="AppChrome"] {
+    margin:0 !important;
+  }
+}
+
+[id="spPageCanvasContent"]:has([data-nta-report-view="full"]),
+[data-automation-id="CanvasZone"]:has([data-nta-report-view="full"]),
+[data-automation-id="CanvasZone-SectionContainer"]:has([data-nta-report-view="full"]),
+[data-automation-id="CanvasSection"]:has([data-nta-report-view="full"]),
+[data-automation-id="CanvasControl"]:has([data-nta-report-view="full"]),
+[data-automation-id="CanvasControl"] > div:has([data-nta-report-view="full"]),
+[data-sp-web-part-id]:has([data-nta-report-view="full"]),
+[data-nta-report-view="full"] {
+  box-sizing:border-box;
+  width:100% !important;
+  max-width:none !important;
+  min-width:0;
+  margin:0 !important;
+  padding:0 !important;
+}
+
+// Keep scrolling inside the report, independent of the SharePoint title layout.
+html:has([data-nta-report-view="full"]),
+body:has([data-nta-report-view="full"]),
+[id="spPageScrollRegion"]:has([data-nta-report-view="full"]) {
+  overflow:hidden !important;
+}
+
+[data-nta-report-view="full"] .report {
+  position:fixed;
+  inset:0;
+  z-index:1000;
+  box-sizing:border-box;
+  width:100%;
+  height:100vh;
+  height:100dvh;
+  overflow:auto;
+  overscroll-behavior:contain;
+  .wrap { max-width:none; width:100%; }
+}
