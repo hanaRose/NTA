@@ -6,6 +6,8 @@ export interface IJourneyMapProps {
   isMale: boolean;
   streaks: IJourneyStreak[];
   clusterProgress: IOnboardingClusterMetrics[];
+  showJourneyCompletePopup: boolean;
   isLoading: boolean;
   error?: string;
+  onDismissJourneyCompletePopup: () => void;
 }

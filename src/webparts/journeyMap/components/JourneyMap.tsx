@@ -1,4 +1,5 @@
 import * as React from 'react';
+import * as ReactDom from 'react-dom';
 import styles from './JourneyMap.module.scss';
 import { IJourneyMapProps } from './IJourneyMapProps';
 import { IOnboardingClusterMetrics, IOnboardingTaskMilestone } from '../../../services/onboarding/IOnboardingTaskMetrics';
@@ -29,6 +30,19 @@ interface IMilestoneGroup {
   day: number;
   x: number;
   milestones: IMilestone[];
+}
+
+interface IConfettiPiece {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  rotation: number;
+  rotationVelocity: number;
+  size: number;
+  color: string;
+  shape: 'dot' | 'ring' | 'rect';
+  wave: number;
 }
 
 // The wide mockup has a 360-unit label column within a 1150-unit drawing area.
@@ -248,6 +262,192 @@ const TrainIcon: React.FC = () => (
     <circle cx="15.5" cy="14.5" r=".6" fill="currentColor" />
   </svg>
 );
+
+const JourneyCompleteDialog: React.FC<{ onClose: () => void }> = (
+  props: { onClose: () => void }
+) => {
+  const canvasRef: React.RefObject<HTMLCanvasElement> = React.useRef<HTMLCanvasElement>(null);
+  const closeButtonRef: React.RefObject<HTMLButtonElement> = React.useRef<HTMLButtonElement>(null);
+
+  React.useEffect(() => {
+    closeButtonRef.current?.focus();
+    const dismissOnEscape = (event: KeyboardEvent): void => {
+      if (event.key === 'Escape') {
+        props.onClose();
+      }
+    };
+    document.addEventListener('keydown', dismissOnEscape);
+    return () => document.removeEventListener('keydown', dismissOnEscape);
+  }, [props.onClose]);
+
+  React.useEffect(() => {
+    const canvas: HTMLCanvasElement | null = canvasRef.current;
+    if (!canvas || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      return undefined;
+    }
+
+    const context: CanvasRenderingContext2D | null = canvas.getContext('2d');
+    if (!context) {
+      return undefined;
+    }
+
+    const colors: string[] = [
+      '#FAAF32', '#FAAF32', '#ffffff', '#E2412F',
+      '#8A4FD3', '#4CAF3F', '#F07A22', '#2D7DC3'
+    ];
+    const pieces: IConfettiPiece[] = [];
+    const pixelRatio: number = Math.min(2, window.devicePixelRatio || 1);
+    let frameId: number = 0;
+    let live: boolean = true;
+    let rainRemaining: number = 150;
+    let lastRainAt: number = 0;
+    const startTime: number = window.performance.now();
+
+    const resizeCanvas = (): void => {
+      canvas.width = canvas.clientWidth * pixelRatio;
+      canvas.height = canvas.clientHeight * pixelRatio;
+    };
+    const width = (): number => canvas.width / pixelRatio;
+    const height = (): number => canvas.height / pixelRatio;
+    const addPieces = (count: number, burst: boolean): void => {
+      for (let index: number = 0; index < count; index += 1) {
+        const angle: number = burst
+          ? -Math.PI / 2 + (Math.random() - .5) * Math.PI * 1.5
+          : Math.PI / 2;
+        const speed: number = burst
+          ? 6 + Math.random() * 9
+          : .6 + Math.random() * 1.2;
+        const shapeRoll: number = Math.random();
+        pieces.push({
+          x: burst ? width() * .5 : Math.random() * width(),
+          y: burst ? height() * .42 : -20 - Math.random() * height() * .6,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          rotation: Math.random() * 6.28,
+          rotationVelocity: (Math.random() - .5) * .3,
+          size: 5 + Math.random() * 7,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          shape: shapeRoll < .22 ? 'dot' : shapeRoll < .34 ? 'ring' : 'rect',
+          wave: Math.random() * 6.28
+        });
+      }
+    };
+    const animate = (now: number): void => {
+      if (!live) {
+        return;
+      }
+      const elapsed: number = now - startTime;
+      if (elapsed - lastRainAt > 40 && rainRemaining > 0 && elapsed < 2600) {
+        addPieces(3, false);
+        rainRemaining -= 3;
+        lastRainAt = elapsed;
+      }
+
+      context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+      context.clearRect(0, 0, width(), height());
+      for (let index: number = pieces.length - 1; index >= 0; index -= 1) {
+        const piece: IConfettiPiece = pieces[index];
+        piece.vy += .16;
+        piece.vx *= .985;
+        piece.vy = Math.min(piece.vy, 4.4);
+        piece.wave += .08;
+        piece.x += piece.vx + Math.sin(piece.wave) * .6;
+        piece.y += piece.vy;
+        piece.rotation += piece.rotationVelocity;
+        if (piece.y > height() + 30) {
+          pieces.splice(index, 1);
+          continue;
+        }
+
+        context.save();
+        context.translate(piece.x, piece.y);
+        context.rotate(piece.rotation);
+        context.fillStyle = piece.color;
+        context.strokeStyle = piece.color;
+        if (piece.shape === 'dot') {
+          context.beginPath();
+          context.arc(0, 0, piece.size * .45, 0, 6.28);
+          context.fill();
+        } else if (piece.shape === 'ring') {
+          context.lineWidth = 2;
+          context.beginPath();
+          context.arc(0, 0, piece.size * .5, 0, 6.28);
+          context.stroke();
+        } else {
+          context.scale(1, Math.cos(piece.wave * 1.7));
+          context.fillRect(-piece.size / 2, -piece.size * .3, piece.size, piece.size * .6);
+        }
+        context.restore();
+      }
+
+      if (elapsed < 9000) {
+        frameId = window.requestAnimationFrame(animate);
+      }
+    };
+    resizeCanvas();
+    window.addEventListener('resize', resizeCanvas);
+    addPieces(170, true);
+    frameId = window.requestAnimationFrame(animate);
+
+    return () => {
+      live = false;
+      window.cancelAnimationFrame(frameId);
+      window.removeEventListener('resize', resizeCanvas);
+    };
+  }, []);
+
+  const dialog: React.ReactElement = (
+    <div
+      className={styles.journeyCompleteOverlay}
+      onMouseDown={(event: React.MouseEvent<HTMLDivElement>) => {
+        if (event.target === event.currentTarget) {
+          props.onClose();
+        }
+      }}
+    >
+      <canvas ref={canvasRef} className={styles.journeyCompleteConfetti} aria-hidden="true" />
+      <div
+        className={styles.journeyCompleteDialog}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="journey-complete-title"
+        aria-describedby="journey-complete-message"
+        dir="rtl"
+      >
+        <button type="button" className={styles.closeBtn} data-close="" aria-label="סגירה"><svg viewBox="0 0 24 24" className={styles.ic} style={{strokeWidth:1.8}}><path d="M6 6l12 12M18 6 6 18"></path></svg></button>
+        {/* <div className={styles.journeyCompleteTop}>
+          <svg
+            className={styles.journeyCompleteTrophy}
+            viewBox="0 0 96 96"
+            role="img"
+            aria-label="גביע"
+          >
+            <path d="M27 14h42v22c0 16-9 27-21 27S27 52 27 36V14Z" fill="#FAAF32" stroke="#0F1E41" strokeWidth="4" />
+            <path d="M27 23H14v12c0 12 7 19 18 19M69 23h13v12c0 12-7 19-18 19" fill="none" stroke="#0F1E41" strokeWidth="5" strokeLinecap="round" />
+            <path d="M48 63v13M34 82h28M39 76h18" fill="none" stroke="#0F1E41" strokeWidth="5" strokeLinecap="round" />
+            <path d="m48 23 3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1 3-6Z" fill="#fff" />
+          </svg>
+        </div> */}
+        <div className={styles.ftop}><canvas width="750" height="330"></canvas>
+          <img src="../NTA_OB_Images/TaskIcons/trophy.webp" alt="גביע" />
+        </div>
+        <div className={styles.journeyCompleteBody}>
+          <h2 id="journey-complete-title">עשית את זה!!</h2>
+          <p id="journey-complete-message">
+            השלמת את מסע הקליטה שלך,<br />
+            מכאן מתחיל הפרק שלך בנת&quot;ע.
+          </p>
+          <p className={styles.journeyCompleteWish}>
+            מאחלים לך להרגיש בבית,<br />
+            למצוא את המקום שלך ולהיות שותף לעשייה משמעותית.
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+
+  return ReactDom.createPortal(dialog, document.body);
+};
 
 const JourneyMap: React.FC<IJourneyMapProps> = (props: IJourneyMapProps) => {
   const [hoveredMilestoneId, setHoveredMilestoneId] = React.useState<string | undefined>();
@@ -560,7 +760,7 @@ const JourneyMap: React.FC<IJourneyMapProps> = (props: IJourneyMapProps) => {
                   return null;
                 }
                 const y: number = layout.firstRowY + index * rowGap;
-                // const finishStationX: number = getFinishStationX(groups[groups.length - 1].x);
+                const finishStationX: number = getFinishStationX(groups[groups.length - 1].x);
                 // return (
                 //   <div
                 //     key={`finish-${station.id}`}
@@ -575,6 +775,36 @@ const JourneyMap: React.FC<IJourneyMapProps> = (props: IJourneyMapProps) => {
                 //     <span>תחנת סיום</span>
                 //   </div>
                 // );
+                return (
+                  <div
+                    key={`finish-${station.id}`}
+                    className={styles.finishStation}
+                    style={{ left: `${(finishStationX / layout.width) * 100}%`, top: y }}
+                    dir="rtl"
+                    role="img"
+                    aria-label={`${station.name}: תחנת סיום, כל המשימות הושלמו`}
+                  >
+                    <span className={styles.finishStationHangers} aria-hidden="true" >
+                      <span />
+                      <span />
+                    </span>
+                    {/* <span className={styles.finishStationPlate} style={{::after: { backgroundColor: station.color } }} aria-hidden="true" />
+                      <span className={styles.finishStationIcon} aria-hidden="true" >
+                        <span style={{ backgroundColor: station.color }}/>
+                      </span>
+                      <span>תחנת סיום</span>
+                    </span> */}
+                    <span
+                      className={styles.finishStationPlate}
+                      style={{ '--station-color': station.color } as React.CSSProperties}
+                    >
+                      <span className={styles.finishStationIcon} aria-hidden="true">
+                        <span />
+                      </span>
+                      <span>תחנת סיום</span>
+                    </span>
+                  </div>
+                );
               })}
               <div className={styles.todayTag} style={{ right: todayPosition }}>
                 <TrainIcon />
@@ -610,9 +840,8 @@ const JourneyMap: React.FC<IJourneyMapProps> = (props: IJourneyMapProps) => {
                       }}
                       tabIndex={0}
                       role={availableMilestone ? 'button' : 'group'}
-                      aria-label={`${station.name}, יום ${group.day}, ${group.milestones.length} משימות${
-                        availableMilestone ? ', לחיצה תגלול למשימה הפתוחה או שבאיחור' : ''
-                      }`}
+                      aria-label={`${station.name}, יום ${group.day}, ${group.milestones.length} משימות${availableMilestone ? ', לחיצה תגלול למשימה הפתוחה או שבאיחור' : ''
+                        }`}
                       aria-describedby={isHovered ? tooltipId : undefined}
                       onMouseEnter={() => setHoveredMilestoneId(tooltipId)}
                       onMouseLeave={() => setHoveredMilestoneId((currentId: string | undefined) =>
@@ -650,7 +879,7 @@ const JourneyMap: React.FC<IJourneyMapProps> = (props: IJourneyMapProps) => {
                               aria-hidden="true"
                             />
                             <strong className={styles.stationTooltipTitle}>{station.name}</strong>
-                            
+
                           </div>
                           <ul className={styles.stationTaskList}>
                             {group.milestones.map((milestone: IMilestone) => {
@@ -716,6 +945,9 @@ const JourneyMap: React.FC<IJourneyMapProps> = (props: IJourneyMapProps) => {
           </div>
         )}
       </div>
+      {props.showJourneyCompletePopup && (
+        <JourneyCompleteDialog onClose={props.onDismissJourneyCompletePopup} />
+      )}
     </section>
   );
 };
