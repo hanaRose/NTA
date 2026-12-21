@@ -414,7 +414,7 @@ const JourneyCompleteDialog: React.FC<{ onClose: () => void }> = (
         aria-describedby="journey-complete-message"
         dir="rtl"
       >
-        <button type="button" className={styles.closeBtn} data-close="" aria-label="סגירה"><svg viewBox="0 0 24 24" className={styles.ic} style={{strokeWidth:1.8}}><path d="M6 6l12 12M18 6 6 18"></path></svg></button>
+        <button type="button" className={styles.closeBtn} onClick={props.onClose} data-close="" aria-label="סגירה"><svg viewBox="0 0 24 24" className={styles.ic} style={{ strokeWidth: 1.8 }}><path d="M6 6l12 12M18 6 6 18"></path></svg></button>
         {/* <div className={styles.journeyCompleteTop}>
           <svg
             className={styles.journeyCompleteTrophy}
@@ -686,6 +686,37 @@ const JourneyMap: React.FC<IJourneyMapProps> = (props: IJourneyMapProps) => {
                                 })}
                               </g>
                             )}
+
+
+                            {/* ⬇️ ADD FROM HERE */}
+                            {/* {group.milestones.length > 1 && status === 'late' && (
+                              <React.Fragment>
+                                <circle
+                                  cx={group.x}
+                                  cy={y}
+                                  r="10"
+                                  className={styles.lateNode}
+                                  style={{ fill: station.color }}
+                                />
+                                <path
+                                  d={`M${group.x} ${y - 4.5}V${y + 1.5}`}
+                                  className={styles.lateMark}
+                                />
+                                <circle cx={group.x} cy={y + 5} r="1.3" className={styles.lateDot} />
+                              </React.Fragment>
+                            )} */}
+                            {group.milestones.length > 1 && status === 'late' && (
+  <g transform={`translate(${group.x} ${y})`}>
+    <circle r="13" fill="#fff" />
+    <path d="M-2 -5.5H2L1.3 1.8H-1.3Z" fill={station.color} />
+    <circle cy="5.2" r="1.9" fill={station.color} />
+  </g>
+)}
+                            {/* ⬆️ TO HERE */}
+
+
+
+
                             {group.milestones.length === 1 && status === 'done' && (
                               <circle
                                 cx={group.x}
@@ -799,7 +830,7 @@ const JourneyMap: React.FC<IJourneyMapProps> = (props: IJourneyMapProps) => {
                       style={{ '--station-color': station.color } as React.CSSProperties}
                     >
                       <span className={styles.finishStationIcon} aria-hidden="true">
-                        <span />
+                        <span style={{ backgroundColor: station.color }} />
                       </span>
                       <span>תחנת סיום</span>
                     </span>

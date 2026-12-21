@@ -52,6 +52,7 @@ const TaskImage: React.FC<{ color: string; iconUrl?: string }> = (
   React.useEffect(() => {
     setImageFailed(false);
   }, [props.iconUrl]);
+  
 
   return (
     <span className={styles.taskImage} style={{ borderColor: props.color }}>
@@ -153,20 +154,76 @@ const TasksSection: React.FC<ITasksSectionProps> = (props: ITasksSectionProps) =
     return `ב-${new URL(url).hostname}`;
   };
 
-  const handleTaskClick = async (task: ITask): Promise<void> => {
-    if (pendingTaskIdsRef.current.has(task.id)) {
-      return;
+  // const handleTaskClick = async (task: ITask): Promise<void> => {
+  //   if (pendingTaskIdsRef.current.has(task.id)) {
+  //     return;
+  //   }
+
+  //   pendingTaskIdsRef.current.add(task.id);
+  //   const reservedTab: Window | null = window.open('about:blank', '_blank');
+  //   if (reservedTab) {
+  //     reservedTab.opener = null;
+  //   }
+  //   setPendingTaskIds((currentIds: number[]) => currentIds.concat(task.id));
+
+  //   try {
+  //     const completionId: number = await props.onCompleteTask(task);
+  //     setToast({
+  //       title: task.taskContentType === 'מפגש'
+  //         ? `פרטי המפגש והזימון נמצאים ${getSystemLocation(task.url)}`
+  //         : `המשימה נפתחת ${getSystemLocation(task.url)} בלשונית חדשה`,
+  //       body: 'המשימה סומנה כ״הסתיימה״.',
+  //       completionId,
+  //       url: reservedTab ? undefined : task.url
+  //     });
+  //     console.log("reserved tab", reservedTab, reservedTab?.closed);
+  //     if (reservedTab && !reservedTab.closed) {
+  //       reservedTab.location.replace(task.url);
+  //     }
+  //   } catch (error) {
+  //     if (reservedTab && !reservedTab.closed) {
+  //       reservedTab.close();
+  //     }
+  //     const message: string = error instanceof Error ? error.message : String(error);
+  //     console.error('Could not complete the onboarding task.', error);
+  //     setToast({
+  //       title: 'לא ניתן לסמן את המשימה כהסתיימה',
+  //       body: message
+  //     });
+  //   } finally {
+  //     pendingTaskIdsRef.current.delete(task.id);
+  //     setPendingTaskIds((currentIds: number[]) =>
+  //       currentIds.filter((taskId: number) => taskId !== task.id)
+  //     );
+  //   }
+  // };
+
+
+const handleTaskClick = async (task: ITask): Promise<void> => {
+  if (pendingTaskIdsRef.current.has(task.id)) {
+    return;
+  }
+
+  pendingTaskIdsRef.current.add(task.id);
+
+  const reservedTab: Window | null = window.open('about:blank', '_blank');
+
+  if (reservedTab) {
+    reservedTab.opener = null;
+  }
+
+  setPendingTaskIds((currentIds: number[]) =>
+    currentIds.concat(task.id)
+  );
+
+  try {
+    const completionId: number = await props.onCompleteTask(task);
+
+    if (reservedTab && !reservedTab.closed) {
+      reservedTab.location.replace(task.url);
     }
 
-    pendingTaskIdsRef.current.add(task.id);
-    const reservedTab: Window | null = window.open('about:blank', '_blank');
-    if (reservedTab) {
-      reservedTab.opener = null;
-    }
-    setPendingTaskIds((currentIds: number[]) => currentIds.concat(task.id));
-
-    try {
-      const completionId: number = await props.onCompleteTask(task);
+    const showToast = (): void => {
       setToast({
         title: task.taskContentType === 'מפגש'
           ? `פרטי המפגש והזימון נמצאים ${getSystemLocation(task.url)}`
@@ -175,26 +232,53 @@ const TasksSection: React.FC<ITasksSectionProps> = (props: ITasksSectionProps) =
         completionId,
         url: reservedTab ? undefined : task.url
       });
-      if (reservedTab && !reservedTab.closed) {
-        reservedTab.location.replace(task.url);
-      }
-    } catch (error) {
-      if (reservedTab && !reservedTab.closed) {
-        reservedTab.close();
-      }
-      const message: string = error instanceof Error ? error.message : String(error);
-      console.error('Could not complete the onboarding task.', error);
-      setToast({
-        title: 'לא ניתן לסמן את המשימה כהסתיימה',
-        body: message
-      });
-    } finally {
-      pendingTaskIdsRef.current.delete(task.id);
-      setPendingTaskIds((currentIds: number[]) =>
-        currentIds.filter((taskId: number) => taskId !== task.id)
+    };
+
+    if (document.visibilityState === 'visible') {
+      showToast();
+    } else {
+      const handleVisibilityChange = (): void => {
+        if (document.visibilityState === 'visible') {
+          document.removeEventListener(
+            'visibilitychange',
+            handleVisibilityChange
+          );
+          showToast();
+        }
+      };
+
+      document.addEventListener(
+        'visibilitychange',
+        handleVisibilityChange
       );
     }
-  };
+
+  } catch (error) {
+    if (reservedTab && !reservedTab.closed) {
+      reservedTab.close();
+    }
+
+    const message: string =
+      error instanceof Error ? error.message : String(error);
+
+    console.error('Could not complete the onboarding task.', error);
+
+    setToast({
+      title: 'לא ניתן לסמן את המשימה כהסתיימה',
+      body: message
+    });
+
+  } finally {
+    pendingTaskIdsRef.current.delete(task.id);
+
+    setPendingTaskIds((currentIds: number[]) =>
+      currentIds.filter((taskId: number) => taskId !== task.id)
+    );
+  }
+};
+
+
+
 
   const undoCompletion = async (): Promise<void> => {
     if (!toast || toast.completionId === undefined || isUndoing) {
