@@ -81,7 +81,7 @@ export default class JourneyMapWebPart extends BaseClientSideWebPart<IJourneyMap
     this._unsubscribeFromIsraelMidnight = subscribeToIsraelMidnight(this._onIsraelMidnight);
   
 
-    this._showJourneyCompletePopup = true;
+    //this._showJourneyCompletePopup = true;
   
   }
 
