@@ -3,7 +3,7 @@
   width: 100%;
   max-width: 1240px;
   margin: 0 auto;
-  padding: 44px 40px 40px;
+  padding: 0px 40px 40px;
   color: #0f1e41;
   background: #fff;
   font-family: "Open Sans", "Segoe UI", Arial, sans-serif;
@@ -291,9 +291,14 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+
   .trackReveal,
   .markerReveal {
     transition: none;
+  }
+
+  .journeyCompleteDialog {
+    animation: none;
   }
 }
 
@@ -398,6 +403,183 @@
   height: 7px;
   border-radius: 50%;
   background: #f07a22;
+}
+
+.journeyCompleteOverlay {
+  position: fixed;
+  z-index: 100000;
+  inset: 0;
+  display: grid;
+  overflow-y: auto;
+  place-items: center;
+  box-sizing: border-box;
+  padding: 24px;
+  background: rgba(15, 30, 65, .68);
+  backdrop-filter: blur(4px);
+}
+
+.journeyCompleteConfetti {
+  position: fixed;
+  z-index: 0;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.journeyCompleteDialog {
+  position: relative;
+  z-index: 1;
+  width: min(100%, 600px);
+  overflow: hidden;
+  border-radius: 24px;
+  color: #0f1e41;
+  background: #fff;
+  box-shadow: 0 24px 80px rgba(0, 0, 0, .3);
+  text-align: center;
+  animation: journeyCompleteAppear .35s cubic-bezier(.2, .8, .2, 1) both;
+}
+
+.journeyCompleteClose {
+  // position: absolute;
+  // z-index: 2;
+  // top: 12px;
+  // right: 12px;
+  // display: grid;
+  // width: 38px;
+  // height: 38px;
+  // place-items: center;
+  // border: 0;
+  // border-radius: 50%;
+  // color: #0f1e41;
+  // background: rgba(255, 255, 255, .86);
+  // font: inherit;
+  // font-size: 28px;
+  // line-height: 1;
+  // cursor: pointer;
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  background: rgba(255, 255, 255, .1);
+  transition: background .2s;
+  z-index: 2;
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.closeBtn{border:none;position:absolute;top:16px;left:16px;width:45px;height:45px;border-radius:50%;display:grid;place-items:center;color:#fff;background:rgba(255,255,255,.1);transition:background .2s;z-index:2}
+.closeBtn:hover{background:rgba(255,255,255,.22)}
+.closeBtn svg{width:22px;height:22px}
+.ic{fill:none;stroke:currentColor;stroke-width:1.25;stroke-linecap:round;stroke-linejoin:round}
+
+
+.journeyCompleteClose:focus-visible {
+  outline: 3px solid #2d7dc3;
+  outline-offset: 2px;
+}
+
+.journeyCompleteTop {
+  position: relative;
+  background: #121F40;
+  padding: 44px 32px 30px;
+  display: grid;
+  place-items: center;
+  height: 200px;
+}
+
+.ftop {
+  position: relative;
+  background: #121F40;
+  padding: 44px 32px 30px;
+  display: grid;
+  place-items: center
+}
+
+.ftop:before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 52%;
+  width: 300px;
+  height: 300px;
+  margin: -150px 0 0 -150px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(250, 175, 50, .28), rgba(250, 175, 50, 0))
+}
+
+.ftop canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none
+}
+
+.ftop img {
+  position: relative;
+  width: 190px;
+  height: 190px;
+  transform: none;
+  opacity: 1;
+  transition: transform .7s cubic-bezier(.3, 1.6, .5, 1) .15s, opacity .3s .15s
+}
+
+
+.journeyCompleteTrophy {
+  width: 110px;
+  height: 110px;
+  filter: drop-shadow(0 10px 8px rgba(15, 30, 65, .2));
+}
+
+.journeyCompleteBody {
+  padding: 25px 32px 32px;
+}
+
+.journeyCompleteBody h2 {
+  margin: 0 0 14px;
+  color: #0F1E41;
+  font-size: 40px;
+  font-weight: 800;
+  line-height: 1.1;
+  //color: var(--night);
+}
+
+.journeyCompleteBody p {
+  margin-top: 14px;
+  font-size: 19px;
+  line-height: 1.6;
+  color: #3A4560;
+  text-wrap: balance;
+}
+
+.journeyCompleteBody .journeyCompleteWish {
+  margin-top: 10px;
+  margin-top: 14px;
+  font-size: 19px;
+  line-height: 1.6;
+  color: #3A4560;
+  text-wrap: balance;
+}
+
+@keyframes journeyCompleteAppear {
+  from {
+    transform: translateY(14px) scale(.97);
+    opacity: 0;
+  }
+
+  to {
+    transform: translateY(0) scale(1);
+    opacity: 1;
+  }
 }
 
 .milestoneTrigger[data-marker="late"] {
@@ -672,6 +854,104 @@
   white-space: nowrap;
 }
 
+//END STATION
+.finishStation {
+  --lh: 22px;
+  --navy: #0f1e41;
+  --orange: #f07a22;
+  position: absolute;
+  transform: translate(-50%, -50%);
+  /* centers the plaque on (left, top) */
+  z-index: 2;
+}
+
+.finishStation {
+  display: block;
+  width: max-content;
+  height: auto;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.finishStationHangers span {
+  position: absolute;
+  bottom: 100%;
+  width: 4px;
+  height: var(--lh);
+  background: var(--navy);
+}
+
+.finishStationHangers span:first-child {
+  left: 30%;
+}
+
+.finishStationHangers span:last-child {
+  right: 30%;
+}
+
+.finishStationPlate {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  box-sizing: border-box;
+  height: 44px;
+  padding: 0 18px 4px;
+  overflow: hidden;
+  white-space: nowrap;
+  color: #fff;
+  font-size: 16px;
+  font-weight: 900;
+  background: var(--navy);
+  border: 3px solid #fff;
+  border-radius: 8px;
+  box-shadow:
+    0 0 0 1.5px var(--navy),
+    0 6px 12px rgba(15, 30, 65, 0.15);
+}
+
+/* orange strip at the bottom */
+.finishStationPlate::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 5px;
+  background: var(--station-color, var(--orange));
+
+  // background: var(--orange);
+}
+
+
+.finishStationIcon {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 17px;
+  height: 17px;
+  border: 2.5px solid #fff;
+  border-radius: 50%;
+}
+
+.finishStationIcon span {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--orange);
+}
+
+//END STATION END
+
+
+
+
+
+
 @media (max-width: 900px) {
   .journeyMap {
     padding: 40px 22px 30px;
@@ -780,6 +1060,30 @@
     text-align: start;
   }
 
+  .journeyCompleteOverlay {
+    padding: 16px;
+  }
+
+  .journeyCompleteTop {
+    height: 160px;
+  }
+
+  .journeyCompleteBody {
+    padding: 22px 22px 26px;
+  }
+
+  .journeyCompleteBody h2 {
+    font-size: 29px;
+  }
+
+  .journeyCompleteBody p {
+    font-size: 17px;
+  }
+
+  .journeyCompleteBody .journeyCompleteWish {
+    font-size: 15px;
+  }
+
   .stationTaskStatus[data-status="done"],
   .stationTaskStatus[data-status="late"] {
     border-color: #0f1e41;
@@ -862,9 +1166,9 @@
 
 // Desktop map and heading share the same bounds in the reference layout.
 @media (min-width: 1101px) {
-  .journeyMap {
-    max-width: 1160px;
-  }
+  // .journeyMap {
+  //   max-width: 1160px;
+  // }
 
   .header,
   .legend,

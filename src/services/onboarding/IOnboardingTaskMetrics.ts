@@ -36,6 +36,6 @@ export const ONBOARDING_CLUSTER_COLORS: Readonly<Record<string, string>> = {
   'מרכז בקרה': '#9b4dca',
   'תנאי הנסיעה': '#4fa83d',
   'חוקי הדרך': '#f2a93b',
-  'מרכז לוגיסטי': '#1fb5a6',
+  'מרכז לוגיסטי': '#F07A22',
   'המסלול האישי': '#3d9be9'
 };

@@ -34,6 +34,8 @@ export default class JourneyMapWebPart extends BaseClientSideWebPart<IJourneyMap
   private _isMale: boolean = false;
   private _isLoading: boolean = true;
   private _error: string | undefined;
+  private _showJourneyCompletePopup: boolean = false;
+  private _taskCompletionRefreshPending: boolean = false;
   private _isJourneyMapDisposed: boolean = false;
   private _unsubscribeFromIsraelMidnight: (() => void) | undefined;
 
@@ -45,8 +47,10 @@ export default class JourneyMapWebPart extends BaseClientSideWebPart<IJourneyMap
         isMale: this._isMale,
         streaks: this._streaks,
         clusterProgress: this._clusterProgress,
+        showJourneyCompletePopup: this._showJourneyCompletePopup,
         isLoading: this._isLoading,
-        error: this._error
+        error: this._error,
+        onDismissJourneyCompletePopup: this._dismissJourneyCompletePopup
       }
     );
 
@@ -75,6 +79,10 @@ export default class JourneyMapWebPart extends BaseClientSideWebPart<IJourneyMap
       this.render();
     });
     this._unsubscribeFromIsraelMidnight = subscribeToIsraelMidnight(this._onIsraelMidnight);
+  
+
+    //this._showJourneyCompletePopup = true;
+  
   }
 
   protected onDispose(): void {
@@ -91,10 +99,12 @@ export default class JourneyMapWebPart extends BaseClientSideWebPart<IJourneyMap
     if (this._isJourneyMapDisposed) {
       return;
     }
+    this._taskCompletionRefreshPending = true;
     this._loadJourneyMapData().catch((error: unknown) => {
       if (this._isJourneyMapDisposed) {
         return;
       }
+      this._taskCompletionRefreshPending = false;
       this._error = error instanceof Error ? error.message : String(error);
       this._isLoading = false;
       console.error('[JourneyMap] Refresh after task completion failed.', error);
@@ -166,6 +176,11 @@ export default class JourneyMapWebPart extends BaseClientSideWebPart<IJourneyMap
       }))
     });
 
+    if (this._taskCompletionRefreshPending) {
+      this._showJourneyCompletePopup =
+        metrics.totalTasks > 0 && metrics.completedTasks >= metrics.totalTasks;
+      this._taskCompletionRefreshPending = false;
+    }
     this._streaks = streaks;
     this._clusterProgress = metrics.clusterProgress;
     this._error = undefined;
@@ -174,4 +189,11 @@ export default class JourneyMapWebPart extends BaseClientSideWebPart<IJourneyMap
       this.render();
     }
   }
+
+  private _dismissJourneyCompletePopup = (): void => {
+    this._showJourneyCompletePopup = false;
+    if (!this._isJourneyMapDisposed) {
+      this.render();
+    }
+  };
 }
