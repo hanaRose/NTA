@@ -3,7 +3,7 @@
   width: 100%;
   max-width: 1240px;
   margin: 0 auto;
-  padding: 44px 40px 40px;
+  padding: 0px 40px 40px;
   color: #0f1e41;
   background: #fff;
   font-family: "Open Sans", "Segoe UI", Arial, sans-serif;
@@ -1166,9 +1166,9 @@
 
 // Desktop map and heading share the same bounds in the reference layout.
 @media (min-width: 1101px) {
-  .journeyMap {
-    max-width: 1160px;
-  }
+  // .journeyMap {
+  //   max-width: 1160px;
+  // }
 
   .header,
   .legend,

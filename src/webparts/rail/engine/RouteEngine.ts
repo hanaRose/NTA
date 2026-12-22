@@ -359,14 +359,16 @@ export class RouteEngine {
     const cR = a.workWrap.r - g;
     const xL = Math.max(14, a.workWrap.x + Math.min(g, 14) - 44);
     const xR = Math.min(W - 56, cR + 70);
-    const rr = 50;
+    const rr = 60;
     const R0 = 32;
 
     const smalls: Array<{ x: number; y: number }> = [];
     const pts: Array<{ k: string; x: number; y: number }> = [];
     const runs: number[] = [];
 
-    const s0 = Math.max(a.hero.b - 112, a.side.b + 34);
+    console.log("a.hero.b - 112", a.hero.b - 112, "a.side.b + 100", a.side.b + 100);
+    const s0 = Math.max(a.hero.b - 112, a.side.b + 100);
+    console.log("s0", s0);
     smalls.push({ x: xL, y: s0 });
     let d = 'M' + xL + ' ' + s0;
 
@@ -384,7 +386,7 @@ export class RouteEngine {
     }
     secs.forEach((sc, i) => {
       if (i === 0) {
-        const y2 = a.map.y + 30;
+        const y2 = a.map.y - 35;
         d +=
           ' V' + (y2 - rr) + ' Q' + xL + ' ' + y2 + ' ' + (xL + rr) + ' ' + y2 +
           ' H' + (xR - rr) + ' Q' + xR + ' ' + y2 + ' ' + xR + ' ' + (y2 + rr);
