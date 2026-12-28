@@ -49,7 +49,7 @@ export async function load(client:SPHttpClient, web:string):Promise<IRow[]> {
       'items?$select=Id,StartDate,EndDate,IsActive,SPUser/Id,SPUser/Title,' +
       'SPUser/EMail,SPUser/Department,SPUser/JobTitle' +
       '&$expand=SPUser' +
-      '&$filter=IsActive eq 1 and SPUser/Id ne null'
+      '&$filter=SPUser/Id ne null'
     ),
     read<Item>('Tasks','items?$select=Id,Title,DayInJourney,'+daysOpen+','+status+','+cluster+'/Title&$expand='+cluster),
     read<Item>('TaskCompletions','items?$select='+journey+'Id,'+task+'Id'),

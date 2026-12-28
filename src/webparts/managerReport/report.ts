@@ -6,6 +6,7 @@ export interface IJourney {
   Id: number;
   StartDate: string;
   EndDate?: string | null;
+  IsActive?: boolean | number;
   SPUser?: { Title: string; Department?: string; JobTitle?: string; EMail?: string };
 }
 export interface IRow extends IOnboardingTaskMetrics {
@@ -31,6 +32,7 @@ export function report(journeys: IJourney[], tasks: ITaskMetricCandidate[],
     if (date > today) continue;
     const p = calculateOnboardingProgress(j.EndDate || undefined, j.StartDate, freezes.get(j.Id) || [], now);
     if (p.isComplete) continue;
+    if ((j.IsActive === false || j.IsActive === 0) && !p.isFrozen) continue;
     const m = calculateOnboardingTaskMetrics(tasks, done.get(j.Id) || [], p.currentDay);
     rows.push({...m, id:j.Id, email:j.SPUser?.EMail, name:j.SPUser?.Title || j.SPUser?.EMail || 'מסע ' + j.Id,
       unit:j.SPUser?.Department || 'ללא יחידה', role:j.SPUser?.JobTitle || '',
