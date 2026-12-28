@@ -278,7 +278,7 @@ export default class SharePointOnboardingTaskMetricsService implements
           task[taskContentTypeField],
           TASK_CONTENT_TYPE_FIELD_TITLE
         ),
-        url: readOnboardingTaskContentUrl(
+        url: readOptionalTaskContentUrl(
           task[TASK_CONTENT_URL_FIELD_NAME],
           this._webUrl
         ),

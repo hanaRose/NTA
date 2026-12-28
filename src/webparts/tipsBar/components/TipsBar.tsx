@@ -186,6 +186,7 @@ const TaskDialog: React.FC<ITaskDialogProps> = (props: ITaskDialogProps) => {
                 taskDetails.push(`יום ${task.journeyDay}`);
                 const isPending: boolean = props.pendingTaskIds.indexOf(task.id) >= 0;
                 const isOverdue = overdueIds.has(task.id);
+                const isComingSoon: boolean = !task.url;
                 return (
                   <li key={task.id}>
                     <span className={`${styles.openTaskIcon} ${isOverdue ? '' : styles.todayIcon}`} aria-hidden="true">
@@ -199,10 +200,14 @@ const TaskDialog: React.FC<ITaskDialogProps> = (props: ITaskDialogProps) => {
                       type="button"
                       className={styles.openTaskAction}
                       onClick={() => props.onTaskAction(task)}
-                      disabled={isPending}
-                      aria-label={`${getOnboardingTaskButtonLabel(task.taskContentType)}: ${task.title}`}
+                      disabled={isPending || isComingSoon}
+                      aria-label={isComingSoon
+                        ? `${task.title}, בקרוב`
+                        : `${getOnboardingTaskButtonLabel(task.taskContentType)}: ${task.title}`}
                     >
-                      {isPending ? 'שומר...' : getOnboardingTaskButtonLabel(task.taskContentType)}
+                      {isPending
+                        ? 'שומר...'
+                        : (isComingSoon ? 'בקרוב' : getOnboardingTaskButtonLabel(task.taskContentType))}
                     </button>
                   </li>
                 );
@@ -356,7 +361,8 @@ const TipsBar: React.FC<ITipsBarProps> = (props: ITipsBarProps) => {
   );
 
   const handleTaskAction = async (task: IOnboardingTask): Promise<void> => {
-    if (pendingTaskIdsRef.current.has(task.id)) {
+    const taskUrl: string | undefined = task.url;
+    if (!taskUrl || pendingTaskIdsRef.current.has(task.id)) {
       return;
     }
 
@@ -371,11 +377,11 @@ const TipsBar: React.FC<ITipsBarProps> = (props: ITipsBarProps) => {
     try {
       await props.onCompleteTask(task);
       if (reservedTab && !reservedTab.closed) {
-        reservedTab.location.replace(task.url);
+        reservedTab.location.replace(taskUrl);
       } else {
         setTaskActionMessage({
           text: `המשימה "${task.title}" סומנה כהסתיימה.`,
-          url: task.url,
+          url: taskUrl,
           isError: false
         });
       }

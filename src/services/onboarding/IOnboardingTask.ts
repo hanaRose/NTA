@@ -10,5 +10,5 @@ export interface IOnboardingTask {
   createdAt: Date;
   updatedAt: Date;
   scheduleChangedToday: boolean;
-  url: string;
+  url?: string;
 }

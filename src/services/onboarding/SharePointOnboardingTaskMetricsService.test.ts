@@ -168,6 +168,19 @@ describe('SharePointOnboardingTaskMetricsService completion methods', () => {
               ContentType: 'מסמך אינטראקטיבי',
               ContentUrl: '/tasks/driving',
               LongIconUrl: '/icons/driving.png'
+            },
+            {
+              Id: 36,
+              Title: 'הכנה להדרכה',
+              Created: '2026-11-30T08:00:00Z',
+              Modified: '2026-11-30T08:00:00Z',
+              DayInJourney: 5,
+              PublicationStatus: 'פורסם',
+              Duration: 5,
+              Cluster: { Title: 'חוקי הדרך' },
+              ContentType: 'מסמך אינטראקטיבי',
+              ContentUrl: null,
+              LongIconUrl: null
             }
           ]));
         }
@@ -193,8 +206,14 @@ describe('SharePointOnboardingTaskMetricsService completion methods', () => {
         id: 35,
         title: 'נהיגה בטוחה',
         iconUrl: 'https://contoso.sharepoint.com/icons/driving.png'
+      },
+      {
+        id: 36,
+        title: 'הכנה להדרכה',
+        url: undefined
       }
     ]);
+    expect(tasks[2].url).toBeUndefined();
 
     const requests = (spHttpClient.get as jest.Mock).mock.calls.map(
       (call: [string]) => call[0]
