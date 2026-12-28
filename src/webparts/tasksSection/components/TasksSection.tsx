@@ -313,7 +313,7 @@ const handleTaskClick = async (task: ITask): Promise<void> => {
     const daysUntil: number = task.journeyDay - currentDay;
     const statusClass: string = isUnavailable ? 'locked' : (isLate ? 'late' : 'today');
     const statusLabel: React.ReactNode = isComingSoon
-      ? 'בקרוב'
+      ? 'יעלה למסע בקרוב'
       : (isLate
         ? <span>באיחור<span className={styles.latePunctuation}>!</span></span>
         : (isNewToday ? 'חדש היום' : ''));
@@ -337,7 +337,7 @@ const handleTaskClick = async (task: ITask): Promise<void> => {
           disabled={isUnavailable || isPending}
           aria-label={locked
             ? `${task.title}, ${daysUntil === 1 ? 'נפתחת מחר' : `נפתחת בעוד ${daysUntil} ימים`}`
-            : (isComingSoon ? `${task.title}, בקרוב` : `${actionLabel}: ${task.title}`)}
+            : (isComingSoon ? `${task.title}, יעלה למסע בקרוב` : `${actionLabel}: ${task.title}`)}
         >
           <span className={styles.taskIconWrap}>
             <TaskImage color={task.color} iconUrl={task.iconUrl} />

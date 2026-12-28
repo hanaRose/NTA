@@ -64,4 +64,13 @@ describe('classifyOnboardingTask', () => {
       5
     )).toBe('upcoming');
   });
+
+  it('does not classify a task without a URL as late', () => {
+    const task = {
+      ...createTask(1, new Date(2026, 10, 23, 8)),
+      url: undefined
+    };
+
+    expect(classifyOnboardingTask(task, 5)).toBe('upcoming');
+  });
 });

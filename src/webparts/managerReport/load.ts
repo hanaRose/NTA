@@ -1,5 +1,6 @@
 import { SPHttpClient } from '@microsoft/sp-http';
 import { IJourney, IRow, report } from './report';
+import { readOptionalOnboardingTaskContentUrl } from '../../services/onboarding/readOnboardingTaskContentUrl';
 
 interface IField { Title:string; EntityPropertyName:string }
 interface IPage<T> { value:T[]; '@odata.nextLink'?:string; 'odata.nextLink'?:string }
@@ -51,13 +52,14 @@ export async function load(client:SPHttpClient, web:string):Promise<IRow[]> {
       '&$expand=SPUser' +
       '&$filter=SPUser/Id ne null'
     ),
-    read<Item>('Tasks','items?$select=Id,Title,DayInJourney,'+daysOpen+','+status+','+cluster+'/Title&$expand='+cluster),
+    read<Item>('Tasks','items?$select=Id,Title,DayInJourney,ContentUrl,'+daysOpen+','+status+','+cluster+'/Title&$expand='+cluster),
     read<Item>('TaskCompletions','items?$select='+journey+'Id,'+task+'Id'),
     read<Item>('FreezePeriods','items?$select='+user+'Id,'+start+','+end)
   ]);
   return report(journeys,tasks.map(t=>({
     id:Number(t.Id),title:String(t.Title || ''),isPublished:t[status]==='פורסם',
     clusterName:(t[cluster] as {Title?:string}|null)?.Title || 'ללא אשכול',
+    url:readOptionalOnboardingTaskContentUrl(t.ContentUrl,web),
     amountOfDaysOpen:
       typeof t[daysOpen] === 'number' && Number.isInteger(t[daysOpen]) && t[daysOpen] >= 0
         ? t[daysOpen] as number

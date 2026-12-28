@@ -202,12 +202,12 @@ const TaskDialog: React.FC<ITaskDialogProps> = (props: ITaskDialogProps) => {
                       onClick={() => props.onTaskAction(task)}
                       disabled={isPending || isComingSoon}
                       aria-label={isComingSoon
-                        ? `${task.title}, בקרוב`
+                        ? `${task.title}, יעלה למסע בקרוב`
                         : `${getOnboardingTaskButtonLabel(task.taskContentType)}: ${task.title}`}
                     >
                       {isPending
                         ? 'שומר...'
-                        : (isComingSoon ? 'בקרוב' : getOnboardingTaskButtonLabel(task.taskContentType))}
+                        : (isComingSoon ? 'יעלה למסע בקרוב' : getOnboardingTaskButtonLabel(task.taskContentType))}
                     </button>
                   </li>
                 );
@@ -259,6 +259,33 @@ const TipsBar: React.FC<ITipsBarProps> = (props: ITipsBarProps) => {
     .filter((tip: IOnboardingTip) => readIds.has(tip.id))
     .sort(sortByJourneyDay);
   const taskMetrics: IOnboardingTaskMetrics | undefined = props.taskMetrics;
+  const actionableOpenTasks: IOnboardingTask[] = props.openTasks.filter(
+    (task: IOnboardingTask) => Boolean(task.url)
+  );
+  const actionableOverdueTasks: IOnboardingTask[] = props.overdueTasks.filter(
+    (task: IOnboardingTask) => Boolean(task.url)
+  );
+  const actionableTaskTotals = taskMetrics?.clusterProgress.reduce(
+    (totals: { completed: number; total: number }, cluster) => {
+      (cluster.milestones || []).forEach((milestone) => {
+        if (!milestone.url) {
+          return;
+        }
+        totals.total++;
+        if (milestone.isCompleted) {
+          totals.completed++;
+        }
+      });
+      return totals;
+    },
+    { completed: 0, total: 0 }
+  ) || { completed: 0, total: 0 };
+  const openTaskCount: number = props.isOpenTasksLoading || props.openTasksLoadError
+    ? taskMetrics?.openTaskCount || 0
+    : actionableOpenTasks.length;
+  const overdueTaskCount: number = props.isOpenTasksLoading || props.openTasksLoadError
+    ? taskMetrics?.overdueTaskCount || 0
+    : actionableOverdueTasks.length;
   console.log("taskMetrics", taskMetrics);
   const isFeaturedRead: boolean = featuredTip !== undefined &&
     effectiveReadTipIds.indexOf(featuredTip.id) >= 0;
@@ -505,19 +532,22 @@ const TipsBar: React.FC<ITipsBarProps> = (props: ITipsBarProps) => {
           <a
             href="#journeyMap"
             className={styles.progressRow}
-            aria-label={`${taskMetrics.completedTasks} מתוך ${taskMetrics.totalTasks} משימות הסתיימו`}
+            aria-label={`${actionableTaskTotals.completed} מתוך ${actionableTaskTotals.total} משימות הסתיימו`}
           >
             <span className={`${styles.progressRing} ${styles.completedRing}`} aria-hidden="true">
               <ProgressRingTrack
-                arcStyle={getCompletedRingStyle(taskMetrics.completedTasks, taskMetrics.totalTasks)}
+                arcStyle={getCompletedRingStyle(
+                  actionableTaskTotals.completed,
+                  actionableTaskTotals.total
+                )}
               />
               <CheckIcon />
             </span>
 
             <div className={styles.metricText}>
               <div className={styles.metricCountLine}>
-                <strong>{taskMetrics.completedTasks}</strong>
-                <span>מתוך {taskMetrics.totalTasks}</span>
+                <strong>{actionableTaskTotals.completed}</strong>
+                <span>מתוך {actionableTaskTotals.total}</span>
               </div>
               <span>משימות הסתיימו</span>
             </div>
@@ -532,14 +562,14 @@ const TipsBar: React.FC<ITipsBarProps> = (props: ITipsBarProps) => {
             }}
             aria-haspopup="dialog"
             aria-expanded={isOpenTasksOpen}
-            aria-label={`הצגת ${taskMetrics.openTaskCount} משימות פתוחות`}
+            aria-label={`הצגת ${openTaskCount} משימות פתוחות`}
           >
             <span className={`${styles.progressRing} ${styles.openRing}`} aria-hidden="true">
-              <ProgressRingTrack arcStyle={getSegmentRingStyle(taskMetrics.openTaskCount)} />
+              <ProgressRingTrack arcStyle={getSegmentRingStyle(openTaskCount)} />
               <ClipboardIcon />
             </span>
             <div className={styles.metricText}>
-              <strong>{taskMetrics.openTaskCount}</strong>
+              <strong>{openTaskCount}</strong>
               <span>משימות פתוחות</span>
             </div>
           </button>
@@ -552,14 +582,14 @@ const TipsBar: React.FC<ITipsBarProps> = (props: ITipsBarProps) => {
             }}
             aria-haspopup="dialog"
             aria-expanded={isOverdueTasksOpen}
-            aria-label={`הצגת ${taskMetrics.overdueTaskCount} משימות באיחור`}
+            aria-label={`הצגת ${overdueTaskCount} משימות באיחור`}
           >
             <span className={`${styles.progressRing} ${styles.overdueRing}`} aria-hidden="true">
-              <ProgressRingTrack arcStyle={getSegmentRingStyle(taskMetrics.overdueTaskCount)} />
+              <ProgressRingTrack arcStyle={getSegmentRingStyle(overdueTaskCount)} />
               <TimerIcon />
             </span>
             <div className={styles.metricText}>
-              <strong>{taskMetrics.overdueTaskCount}</strong>
+              <strong>{overdueTaskCount}</strong>
               <span>משימות באיחור</span>
             </div>
           </button>
@@ -646,9 +676,9 @@ const TipsBar: React.FC<ITipsBarProps> = (props: ITipsBarProps) => {
         isOpen={isOpenTasksOpen}
         title="משימות פתוחות"
         subtitle="כל מה שפתוח לביצוע עכשיו."
-        overdueTasks={props.overdueTasks}
+        overdueTasks={actionableOverdueTasks}
         nextTaskDay={props.nextTaskDay}
-        tasks={props.openTasks}
+        tasks={actionableOpenTasks}
         isLoading={props.isOpenTasksLoading}
         loadError={props.openTasksLoadError}
         emptyMessage="אין כרגע משימות פתוחות."
@@ -663,8 +693,8 @@ const TipsBar: React.FC<ITipsBarProps> = (props: ITipsBarProps) => {
         isOpen={isOverdueTasksOpen}
         title="משימות באיחור"
         subtitle="כדאי להשלים אותן ראשונות."
-        overdueTasks={props.overdueTasks}
-        tasks={props.overdueTasks}
+        overdueTasks={actionableOverdueTasks}
+        tasks={actionableOverdueTasks}
         isLoading={props.isOpenTasksLoading}
         loadError={props.openTasksLoadError}
         emptyMessage="אין כרגע משימות באיחור."

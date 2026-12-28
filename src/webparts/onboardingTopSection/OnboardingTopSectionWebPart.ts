@@ -893,7 +893,8 @@ export default class OnboardingTopSectionWebPart extends BaseClientSideWebPart<I
           first.journeyDay - second.journeyDay || first.title.localeCompare(second.title)
         );
       this._overdueTasks = this._openTasks.filter(
-        (task: IOnboardingTask) => task.journeyDay < progress.currentDay
+        (task: IOnboardingTask) => Boolean(task.url) &&
+          task.journeyDay < progress.currentDay
       );
     } catch (error) {
       this._openTasksError = error instanceof Error ? error.message : String(error);

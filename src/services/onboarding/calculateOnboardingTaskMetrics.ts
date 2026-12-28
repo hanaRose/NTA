@@ -58,7 +58,8 @@ console.log('openTasks', openTasks);
 const overdueTaskCount: number = openTasks.filter(
   (task: ITaskMetricCandidate) => {
     // console.log('task.journeyDay', task.journeyDay, 'currentDay', currentDay, 'task.amountOfDaysOpen', task.amountOfDaysOpen,"task.journeyDay + (task.amountOfDaysOpen || 0", (task.amountOfDaysOpen || 0), task.journeyDay !== undefined && task.journeyDay < currentDay, task.journeyDay !== undefined && (task.journeyDay + (task.amountOfDaysOpen || 0)) < currentDay);
-    return (task.journeyDay !== undefined && task.journeyDay < currentDay) &&
+    return Boolean(task.url) &&
+      (task.journeyDay !== undefined && task.journeyDay < currentDay) &&
       (task.journeyDay !== undefined && (task.journeyDay + (task.amountOfDaysOpen || 0)) < currentDay);
   }
 ).length;

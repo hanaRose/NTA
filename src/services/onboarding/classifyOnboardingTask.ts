@@ -11,6 +11,9 @@ export function classifyOnboardingTask(
     console.log("upcoming");
     return 'upcoming';
   }
+  if (!task.url) {
+    return 'upcoming';
+  }
   if (task.scheduleChangedToday) {
     console.log("newToday");
     return 'newToday';

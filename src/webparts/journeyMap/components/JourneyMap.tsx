@@ -76,6 +76,9 @@ function getStatus(milestone: IMilestone, currentDay: number): MilestoneStatus {
   if (milestone.isCompleted) {
     return 'done';
   }
+  if (!milestone.url) {
+    return 'locked';
+  }
   if (milestone.day > currentDay) {
     return 'locked';
   }
@@ -90,7 +93,7 @@ function isAvailableMilestone(milestone: IMilestone, currentDay: number): boolea
   return status === 'open' || status === 'late';
 }
 
-function getStatusLabel(status: MilestoneStatus): string {
+function getStatusLabel(status: MilestoneStatus, milestone: IMilestone): string {
   switch (status) {
     case 'done':
       return 'הסתיימה';
@@ -99,7 +102,7 @@ function getStatusLabel(status: MilestoneStatus): string {
     case 'late':
       return 'באיחור';
     default:
-      return 'נעולה';
+      return milestone.url ? 'נעולה' : 'יעלה למסע בקרוב';
   }
 }
 
@@ -132,9 +135,9 @@ function getActionMilestone(
   currentDay: number
 ): IMilestone | undefined {
   return milestones.find((milestone: IMilestone) =>
-    isAvailableMilestone(milestone, currentDay)
+    Boolean(milestone.url) && isAvailableMilestone(milestone, currentDay)
   ) || milestones.find((milestone: IMilestone) =>
-    getStatus(milestone, currentDay) === 'done'
+    Boolean(milestone.url) && getStatus(milestone, currentDay) === 'done'
   );
 }
 
@@ -564,7 +567,8 @@ const JourneyMap: React.FC<IJourneyMapProps> = (props: IJourneyMapProps) => {
   const todayPosition: string = `${(layout.width - currentX) / layout.width * 100}%`;
 
   const activateMilestone = async (milestone: IMilestone): Promise<void> => {
-    if (pendingMilestoneIdsRef.current.has(milestone.id)) {
+    const milestoneUrl: string | undefined = milestone.url;
+    if (!milestoneUrl || pendingMilestoneIdsRef.current.has(milestone.id)) {
       return;
     }
     const status: MilestoneStatus = getStatus(milestone, currentDay);
@@ -572,9 +576,7 @@ const JourneyMap: React.FC<IJourneyMapProps> = (props: IJourneyMapProps) => {
       return;
     }
 
-    const reservedTab: Window | null = milestone.url
-      ? window.open('about:blank', '_blank')
-      : null;
+    const reservedTab: Window | null = window.open('about:blank', '_blank');
     if (reservedTab) {
       reservedTab.opener = null;
     }
@@ -586,34 +588,22 @@ const JourneyMap: React.FC<IJourneyMapProps> = (props: IJourneyMapProps) => {
       const completionId: number | undefined = status === 'done'
         ? undefined
         : await props.onCompleteTask(milestone);
-      if (milestone.url && reservedTab && !reservedTab.closed) {
-        reservedTab.location.replace(milestone.url);
+      if (reservedTab && !reservedTab.closed) {
+        reservedTab.location.replace(milestoneUrl);
       }
 
       if (status === 'done') {
-        if (!milestone.url) {
-          setTaskActionNotice({
-            title: 'לא ניתן לפתוח את המשימה',
-            body: 'לא הוגדר קישור למשימה זו.'
-          });
-        }
         return;
       }
 
-      const location: string | undefined = milestone.url
-        ? getSystemLocation(milestone.url)
-        : undefined;
+      const location: string = getSystemLocation(milestoneUrl);
       setTaskActionNotice({
         title: milestone.taskContentType === 'מפגש' && location
           ? `פרטי המפגש והזימון נמצאים ${location}`
-          : location
-            ? `המשימה נפתחת ${location} בלשונית חדשה`
-            : 'המשימה סומנה כהסתיימה',
-        body: milestone.url
-          ? 'המשימה סומנה כ״הסתיימה״.'
-          : 'המשימה סומנה כהסתיימה, אך לא הוגדר לה קישור.',
-        url: milestone.url && (!reservedTab || reservedTab.closed)
-          ? milestone.url
+          : `המשימה נפתחת ${location} בלשונית חדשה`,
+        body: 'המשימה סומנה כ״הסתיימה״.',
+        url: !reservedTab || reservedTab.closed
+          ? milestoneUrl
           : undefined,
         completionId
       });
@@ -1083,8 +1073,8 @@ const JourneyMap: React.FC<IJourneyMapProps> = (props: IJourneyMapProps) => {
                           <ul className={styles.stationTaskList}>
                             {group.milestones.map((milestone: IMilestone) => {
                               const status: MilestoneStatus = getStatus(milestone, currentDay);
-                              const canActivate: boolean = status === 'done' ||
-                                status === 'open' || status === 'late';
+                              const canActivate: boolean = Boolean(milestone.url) &&
+                                (status === 'done' || status === 'open' || status === 'late');
                               const isPending: boolean = pendingMilestoneIds.indexOf(milestone.id) >= 0;
                               return (
                                 <li
@@ -1095,7 +1085,7 @@ const JourneyMap: React.FC<IJourneyMapProps> = (props: IJourneyMapProps) => {
                                   tabIndex={canActivate ? 0 : undefined}
                                   aria-disabled={isPending ? true : undefined}
                                   aria-label={canActivate
-                                    ? `${milestone.title}: ${getStatusLabel(status)}. פתיחה ופעולה על המשימה`
+                                    ? `${milestone.title}: ${getStatusLabel(status, milestone)}. פתיחה ופעולה על המשימה`
                                     : undefined}
                                   style={{
                                     '--task-hover-color': getTintColor(station.color)
@@ -1125,7 +1115,7 @@ const JourneyMap: React.FC<IJourneyMapProps> = (props: IJourneyMapProps) => {
                                   />
                                   <span className={styles.stationTaskTitle}>{milestone.title}</span>
                                   <span className={styles.stationTaskStatusText}>
-                                    {getStatusLabel(status)}
+                                    {getStatusLabel(status, milestone)}
                                   </span>
                                 </li>
                               );

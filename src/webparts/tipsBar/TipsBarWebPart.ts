@@ -182,7 +182,9 @@ export default class TipsBarWebPart extends BaseClientSideWebPart<Record<string,
         );
         console.log('openTasks', this._openTasks);
       this._overdueTasks = this._openTasks.filter(
-        (task: IOnboardingTask) => task.journeyDay < progress.currentDay && (task.journeyDay + task.amountOfDaysOpen) < progress.currentDay
+        (task: IOnboardingTask) => Boolean(task.url) &&
+          task.journeyDay < progress.currentDay &&
+          (task.journeyDay + task.amountOfDaysOpen) < progress.currentDay
       );
       console.log('overdueTasks', this._overdueTasks);
     } catch (error) {

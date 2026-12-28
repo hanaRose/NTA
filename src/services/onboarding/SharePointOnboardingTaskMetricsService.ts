@@ -3,7 +3,10 @@ import { IOnboardingTask } from './IOnboardingTask';
 import { IOnboardingTaskMetrics } from './IOnboardingTaskMetrics';
 import { IOnboardingTaskMetricsService } from './IOnboardingTaskMetricsService';
 import { IOnboardingTasksService } from './IOnboardingTasksService';
-import { readOnboardingTaskContentUrl } from './readOnboardingTaskContentUrl';
+import {
+  readOnboardingTaskContentUrl,
+  readOptionalOnboardingTaskContentUrl
+} from './readOnboardingTaskContentUrl';
 import { resolveSharePointImageUrl } from '../sharepoint/resolveSharePointImageUrl';
 import {
   calculateOnboardingTaskMetrics,
@@ -132,16 +135,6 @@ function readOptionalTaskIconUrl(value: unknown, baseUrl: string): string | unde
   return readOnboardingTaskContentUrl(value, baseUrl);
 }
 
-function readOptionalTaskContentUrl(value: unknown, baseUrl: string): string | undefined {
-  const rawUrl: unknown = typeof value === 'object' && value !== null && 'Url' in value
-    ? value.Url
-    : value;
-  if (rawUrl === null || rawUrl === undefined || (typeof rawUrl === 'string' && !rawUrl.trim())) {
-    return undefined;
-  }
-  return readOnboardingTaskContentUrl(value, baseUrl);
-}
-
 function readCreatedDate(value: unknown): Date {
   if (typeof value !== 'string') {
     throw new Error('A task item has no valid SharePoint Created date.');
@@ -208,7 +201,10 @@ export default class SharePointOnboardingTaskMetricsService implements
       ) ?? 0,
       duration: readOptionalNumber(task[journeyData.taskDurationField], TASK_DURATION_FIELD_TITLE),
       url: task[journeyData.taskStatusField] === PUBLISHED_STATUS
-        ? readOptionalTaskContentUrl(task[TASK_CONTENT_URL_FIELD_NAME], this._webUrl)
+        ? readOptionalOnboardingTaskContentUrl(
+          task[TASK_CONTENT_URL_FIELD_NAME],
+          this._webUrl
+        )
         : undefined
     }));
     const completedTaskIds: Set<number> = this._readCompletedTaskIds(
@@ -278,7 +274,7 @@ export default class SharePointOnboardingTaskMetricsService implements
           task[taskContentTypeField],
           TASK_CONTENT_TYPE_FIELD_TITLE
         ),
-        url: readOptionalTaskContentUrl(
+        url: readOptionalOnboardingTaskContentUrl(
           task[TASK_CONTENT_URL_FIELD_NAME],
           this._webUrl
         ),
