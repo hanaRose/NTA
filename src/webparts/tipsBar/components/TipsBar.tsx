@@ -512,7 +512,7 @@ const TipsBar: React.FC<ITipsBarProps> = (props: ITipsBarProps) => {
             onClick={() => featuredTip && openTip(featuredTip)}
             disabled={!featuredTip || props.isLoading}
           >
-            {isFeaturedRead ? 'לקריאה שוב' : 'לקריאת הטיפ'}
+            {isFeaturedRead ? 'לצפיה בטיפ' : 'לקריאת הטיפ'}
           </button>
           <button
             type="button"
