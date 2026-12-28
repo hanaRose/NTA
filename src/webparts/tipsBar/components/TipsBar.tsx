@@ -5,6 +5,7 @@ import { IOnboardingTip } from '../../../services/tips/IOnboardingTip';
 import { IOnboardingTask } from '../../../services/onboarding/IOnboardingTask';
 import { IOnboardingTaskMetrics } from '../../../services/onboarding/IOnboardingTaskMetrics';
 import { getOnboardingTaskButtonLabel } from '../../../services/onboarding/getOnboardingTaskButtonLabel';
+import { selectClosestUnreadTip } from '../../../services/tips/selectClosestUnreadTip';
 import { ITipsBarProps } from './ITipsBarProps';
 
 const LightbulbIcon: React.FC = () => (
@@ -223,6 +224,7 @@ const TipsBar: React.FC<ITipsBarProps> = (props: ITipsBarProps) => {
   const [readTipIds, setReadTipIds] = React.useState<number[]>([]);
   const [hasInitializedAutomaticTip, setHasInitializedAutomaticTip] = React.useState<boolean>(false);
   const [isListOpen, setIsListOpen] = React.useState<boolean>(false);
+  const [isReadTipsExpanded, setIsReadTipsExpanded] = React.useState<boolean>(false);
   const [isOpenTasksOpen, setIsOpenTasksOpen] = React.useState<boolean>(false);
   const [isOverdueTasksOpen, setIsOverdueTasksOpen] = React.useState<boolean>(false);
   const [pendingTaskIds, setPendingTaskIds] = React.useState<number[]>([]);
@@ -235,11 +237,26 @@ const TipsBar: React.FC<ITipsBarProps> = (props: ITipsBarProps) => {
   const [tipLinkError, setTipLinkError] = React.useState<string | undefined>();
   const isRecordingTipReadRef = React.useRef<boolean>(false);
   const tips: IOnboardingTip[] = props.tips;
-  const featuredTip: IOnboardingTip | undefined = tips.length > 0 ? tips[0] : undefined;
+  const effectiveReadTipIds: number[] = hasInitializedAutomaticTip
+    ? readTipIds
+    : props.readTipIds;
+  const closestUnreadTip: IOnboardingTip | undefined =
+    selectClosestUnreadTip(tips, effectiveReadTipIds);
+  const featuredTip: IOnboardingTip | undefined = closestUnreadTip ||
+    (tips.length > 0 ? tips[0] : undefined);
+  const readIds: Set<number> = new Set<number>(effectiveReadTipIds);
+  const sortByJourneyDay = (first: IOnboardingTip, second: IOnboardingTip): number =>
+    second.day - first.day;
+  const unreadTips: IOnboardingTip[] = tips
+    .filter((tip: IOnboardingTip) => !readIds.has(tip.id))
+    .sort(sortByJourneyDay);
+  const readTips: IOnboardingTip[] = tips
+    .filter((tip: IOnboardingTip) => readIds.has(tip.id))
+    .sort(sortByJourneyDay);
   const taskMetrics: IOnboardingTaskMetrics | undefined = props.taskMetrics;
   console.log("taskMetrics", taskMetrics);
   const isFeaturedRead: boolean = featuredTip !== undefined &&
-    readTipIds.indexOf(featuredTip.id) >= 0;
+    effectiveReadTipIds.indexOf(featuredTip.id) >= 0;
   const isActiveTipRead: boolean = activeTip !== undefined &&
     readTipIds.indexOf(activeTip.id) >= 0;
   const listLabel: string = props.isLoading
@@ -271,11 +288,14 @@ const TipsBar: React.FC<ITipsBarProps> = (props: ITipsBarProps) => {
       return;
     }
 
-    const readIds: Set<number> = new Set<number>(props.readTipIds);
-    const newestTip: IOnboardingTip | undefined = props.tips[0];
+    const closestUnreadTip: IOnboardingTip | undefined =
+      selectClosestUnreadTip(props.tips, props.readTipIds);
     setReadTipIds(props.readTipIds);
-    if (newestTip && !readIds.has(newestTip.id)) {
-      setActiveTip((currentTip: IOnboardingTip | undefined) => currentTip || newestTip);
+    if (closestUnreadTip) {
+      const tipToOpen: IOnboardingTip = closestUnreadTip;
+      setActiveTip((currentTip: IOnboardingTip | undefined) =>
+        currentTip || tipToOpen
+      );
     }
     setHasInitializedAutomaticTip(true);
   }, [hasInitializedAutomaticTip, props.isLoading, props.readTipIds, props.tips]);
@@ -286,6 +306,54 @@ const TipsBar: React.FC<ITipsBarProps> = (props: ITipsBarProps) => {
     setIsListOpen(false);
     setActiveTip(tip);
   };
+
+  const renderTipList = (tipsToRender: IOnboardingTip[]): React.ReactElement => (
+    <ul className={styles.tipList}>
+      {tipsToRender.map((tip: IOnboardingTip) => {
+        const isRead: boolean = readIds.has(tip.id);
+        return (
+          <li key={tip.id}>
+            <span
+              className={`${styles.listIcon} ${isRead ? '' : styles.featuredListIcon}`}
+              aria-hidden="true"
+            >
+              <LightbulbIcon />
+            </span>
+            <span className={styles.listText}>
+              <b>{tip.title}</b>
+              <span>
+                {formatJourneyDay(tip.day)} · {isRead ? 'נקרא' : 'עוד לא נקרא'}
+              </span>
+            </span>
+            <button
+              type="button"
+              className={`${styles.listReadButton} ${isRead ? '' : styles.featuredListReadButton}`}
+              onClick={() => openTip(tip)}
+            >
+              לקריאה
+            </button>
+          </li>
+        );
+      })}
+    </ul>
+  );
+
+  const renderReadTipsToggle = (): React.ReactElement => (
+    <button
+      type="button"
+      className={styles.readTipsToggle}
+      aria-expanded={isReadTipsExpanded}
+      aria-controls="read-tips-list"
+      onClick={() => setIsReadTipsExpanded((isExpanded: boolean) => !isExpanded)}
+    >
+      <span>
+        {isReadTipsExpanded
+          ? 'הסתרת טיפים שנקראו'
+          : `הצגת טיפים שנקראו (${readTips.length})`}
+      </span>
+      <span aria-hidden="true">{isReadTipsExpanded ? '−' : '+'}</span>
+    </button>
+  );
 
   const handleTaskAction = async (task: IOnboardingTask): Promise<void> => {
     if (pendingTaskIdsRef.current.has(task.id)) {
@@ -416,7 +484,10 @@ const TipsBar: React.FC<ITipsBarProps> = (props: ITipsBarProps) => {
           <button
             type="button"
             className={styles.allTipsButton}
-            onClick={() => setIsListOpen(true)}
+            onClick={() => {
+              setIsReadTipsExpanded(false);
+              setIsListOpen(true);
+            }}
           >
             <span>כל הטיפים ({tips.length})</span>
           </button>
@@ -539,36 +610,24 @@ const TipsBar: React.FC<ITipsBarProps> = (props: ITipsBarProps) => {
                 ) : tips.length === 0 ? (
                   <div className={styles.dialogMessage}>אין כרגע טיפים שפורסמו.</div>
                 ) : (
-                  <ul className={styles.tipList}>
-                    {tips.map((tip: IOnboardingTip) => {
-                      const isRead = readTipIds.indexOf(tip.id) >= 0;
-                      return (
-                        <li key={tip.id}>
-                          <span
-                            className={`${styles.listIcon} ${isRead ? '' : styles.featuredListIcon}`}
-                            aria-hidden="true"
-                          >
-                            <LightbulbIcon />
-                          </span>
-                          <span className={styles.listText}>
-                            <b>{tip.title}</b>
-                            <span>
-                              {formatJourneyDay(tip.day)} · 
-                              {/* {tip.category} · */}
-                              {' '}{isRead ? 'נקרא' : 'עוד לא נקרא'}
-                            </span>
-                          </span>
-                          <button
-                            type="button"
-                            className={`${styles.listReadButton} ${isRead ? '' : styles.featuredListReadButton}`}
-                            onClick={() => openTip(tip)}
-                          >
-                            לקריאה
-                          </button>
-                        </li>
-                      );
-                    })}
-                  </ul>
+                  <div className={styles.tipSections}>
+                    <section className={styles.tipSections} aria-labelledby="unread-tips-heading">
+                      <h3 className={styles.tipSectionHeading} id="unread-tips-heading">
+                        טיפים שלא נקראו ({unreadTips.length})
+                      </h3>
+                      {unreadTips.length > 0
+                        ? renderTipList(unreadTips)
+                        : <div className={styles.dialogMessage}>אין טיפים שלא נקראו.</div>}
+                    </section>
+                    {readTips.length > 0 && (
+                      <section className={styles.readTipsSection}>
+                        {renderReadTipsToggle()}
+                        <div id="read-tips-list" hidden={!isReadTipsExpanded}>
+                          {isReadTipsExpanded && renderTipList(readTips)}
+                        </div>
+                      </section>
+                    )}
+                  </div>
                 )}
               </div>
             </section>

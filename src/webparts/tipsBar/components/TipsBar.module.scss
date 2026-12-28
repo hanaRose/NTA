@@ -541,6 +541,46 @@
   list-style: none;
 }
 
+.tipSections {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.tipSectionHeading {
+  margin: 0 0 12px;
+  color: #0f1e41;
+  font-size: 18px;
+  font-weight: 800;
+}
+
+.readTipsSection {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.readTipsToggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 46px;
+  padding: 8px 14px;
+  border: 1px solid #dce1ea;
+  border-radius: 12px;
+  color: #0f1e41;
+  background: #f4f7fc;
+  font: inherit;
+  font-weight: 700;
+  text-align: right;
+  cursor: pointer;
+}
+
+.readTipsToggle:hover {
+  border-color: #2d7dc3;
+}
+
 .openTaskList {
   display: flex;
   flex-direction: column;
