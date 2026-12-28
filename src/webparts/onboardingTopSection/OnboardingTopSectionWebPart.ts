@@ -743,6 +743,7 @@ export default class OnboardingTopSectionWebPart extends BaseClientSideWebPart<I
   private _root: Root | undefined;
   private _stationEditorItems: IStoryStation[] = [];
   private _profilePhotoUrl: string | undefined;
+  private _profileHebrewName: string | undefined;
   private _profileRole: string | undefined;
   private _isTopSectionDisposed: boolean = false;
   private _progress: IOnboardingProgress | undefined;
@@ -977,7 +978,7 @@ export default class OnboardingTopSectionWebPart extends BaseClientSideWebPart<I
         storyTitle: this.properties.storyTitle || 'הסיפור שלנו',
         stations: this._getStations(),
         panoramaImageUrl: this.properties.panoramaImageUrl,
-        displayName: this.context.pageContext.user.displayName,
+        displayName: this._profileHebrewName || this.context.pageContext.user.displayName,
         userRole: this._profileRole || this.properties.userRole || 'עובד/ת חדשה',
         profilePhotoUrl: this._profilePhotoUrl,
         userDepartment: this._profileDepartment || '',
@@ -991,7 +992,7 @@ export default class OnboardingTopSectionWebPart extends BaseClientSideWebPart<I
         welcomeParagraph2: this._progress?.gender === 'male'
           ? this.properties.welcomeParagraph2Male || DEFAULT_WELCOME_PARAGRAPH_2_MALE
           : this.properties.welcomeParagraph2Female || DEFAULT_WELCOME_PARAGRAPH_2_FEMALE,
-        userName: this.context.pageContext.user.displayName,
+        userName: this._profileHebrewName || this.context.pageContext.user.displayName,
         taskMetrics: this._taskMetrics,
         isMetricsLoading: this._isMetricsLoading,
         metricsLoadError: this._metricsError,
@@ -1154,8 +1155,13 @@ export default class OnboardingTopSectionWebPart extends BaseClientSideWebPart<I
         : undefined;
 
       const title: string = this._getProfileProperty(profile, 'Title');
-      const department: string = this._getProfileProperty(profile, 'Department');
+      const department: string = this._getProfileProperty(profile, 'Department')
+        .replace(/\s*\([^)]*\)/g, '')
+        .replace(/\s{2,}/g, ' ')
+        .trim();
+      const hebrewName: string = this._getProfileProperty(profile, 'NTAHebrewName');
       this._profileDepartment = department || undefined;
+      this._profileHebrewName = hebrewName || undefined;
       this._profileRole = title || undefined;
 
       if (!this._isTopSectionDisposed) {
@@ -1168,6 +1174,7 @@ export default class OnboardingTopSectionWebPart extends BaseClientSideWebPart<I
 
   private _getProfileProperty(profile: ICurrentUserProfile, propertyName: string): string {
     const rawProperties = profile.UserProfileProperties;
+    console.log('rawProperties', rawProperties);
     const properties: IUserProfileProperty[] = Array.isArray(rawProperties)
       ? rawProperties
       : rawProperties?.results || [];
