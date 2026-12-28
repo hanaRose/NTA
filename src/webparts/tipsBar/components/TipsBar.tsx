@@ -229,8 +229,10 @@ const TipsBar: React.FC<ITipsBarProps> = (props: ITipsBarProps) => {
   const [taskActionMessage, setTaskActionMessage] = React.useState<ITaskActionMessage | undefined>();
   const pendingTaskIdsRef = React.useRef<Set<number>>(new Set<number>());
   const [activeTip, setActiveTip] = React.useState<IOnboardingTip | undefined>();
+  const [failedQrTipIds, setFailedQrTipIds] = React.useState<number[]>([]);
   const [isRecordingTipRead, setIsRecordingTipRead] = React.useState<boolean>(false);
   const [tipReadError, setTipReadError] = React.useState<string | undefined>();
+  const [tipLinkError, setTipLinkError] = React.useState<string | undefined>();
   const isRecordingTipReadRef = React.useRef<boolean>(false);
   const tips: IOnboardingTip[] = props.tips;
   const featuredTip: IOnboardingTip | undefined = tips.length > 0 ? tips[0] : undefined;
@@ -280,6 +282,7 @@ const TipsBar: React.FC<ITipsBarProps> = (props: ITipsBarProps) => {
 
   const openTip = (tip: IOnboardingTip): void => {
     setTipReadError(undefined);
+    setTipLinkError(undefined);
     setIsListOpen(false);
     setActiveTip(tip);
   };
@@ -357,6 +360,23 @@ const TipsBar: React.FC<ITipsBarProps> = (props: ITipsBarProps) => {
         isRecordingTipReadRef.current = false;
         setIsRecordingTipRead(false);
       });
+  };
+
+  const handleTipLinkClick = (event: React.MouseEvent<HTMLAnchorElement>): void => {
+    event.preventDefault();
+    setTipLinkError(undefined);
+    const url: string = event.currentTarget.href;
+    const newTab: Window | null = window.open('about:blank', '_blank');
+    if (!newTab) {
+      setTipLinkError('הדפדפן חסם פתיחת לשונית חדשה. אפשר חלונות קופצים ונסו שוב.');
+      return;
+    }
+    newTab.opener = null;
+    newTab.location.replace(url);
+
+    if (!isActiveTipRead) {
+      void markTipRead();
+    }
   };
 
   return (
@@ -624,22 +644,35 @@ const TipsBar: React.FC<ITipsBarProps> = (props: ITipsBarProps) => {
                 <p className={styles.dialogTipText}>{activeTip.text}</p>
                 {activeTip.showQr ? (
                   <div className={styles.tipQr}>
-                    {activeTip.qrImageUrl ? (
+                    {activeTip.qrImageUrl && failedQrTipIds.indexOf(activeTip.id) < 0 ? (
                       <img
                         className={styles.tipQrImage}
                         src={activeTip.qrImageUrl}
                         alt="קוד QR לפתיחת הקישור"
+                        onError={() => setFailedQrTipIds((tipIds: number[]) =>
+                          tipIds.indexOf(activeTip.id) >= 0 ? tipIds : [...tipIds, activeTip.id]
+                        )}
                       />
                     ) : (
                       <div className={styles.tipQrMissing} role="alert">
-                        לא הוגדרה תמונת QR לטיפ הזה.
+                        {activeTip.qrImageError ||
+                          (activeTip.qrImageUrl
+                            ? 'לא ניתן לטעון את תמונת ה-QR.'
+                            : 'לא הוגדרה תמונת QR לטיפ הזה.')}
                       </div>
                     )}
                     <div className={styles.tipQrText}>
                       <strong>סורקים את הקוד בטלפון</strong>
                       <span>הקוד פותח את הקישור ישירות בנייד.</span>
                       {activeTip.link && (
-                        <a className={styles.tipLink} href={activeTip.link} target="_blank" rel="noopener noreferrer">
+                        <a
+                          className={styles.tipLink}
+                          href={activeTip.link}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          data-interception="off"
+                          onClick={handleTipLinkClick}
+                        >
                           <ExternalLinkIcon />
                           {activeTip.linkLabel || 'לפתיחת הקישור'}
                         </a>
@@ -647,11 +680,21 @@ const TipsBar: React.FC<ITipsBarProps> = (props: ITipsBarProps) => {
                     </div>
                   </div>
                 ) : activeTip.link ? (
-                  <a className={styles.tipLink} href={activeTip.link} target="_blank" rel="noopener noreferrer">
+                  <a
+                    className={styles.tipLink}
+                    href={activeTip.link}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    data-interception="off"
+                    onClick={handleTipLinkClick}
+                  >
                     <ExternalLinkIcon />
                     {activeTip.linkLabel || 'לפתיחת הקישור'}
                   </a>
                 ) : null}
+                {tipLinkError && (
+                  <p className={styles.tipError} role="alert">{tipLinkError}</p>
+                )}
                 {tipReadError && (
                   <p className={styles.tipError} role="alert">
                     לא ניתן לשמור שקראת את הטיפ: {tipReadError}

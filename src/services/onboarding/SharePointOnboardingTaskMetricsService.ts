@@ -4,6 +4,7 @@ import { IOnboardingTaskMetrics } from './IOnboardingTaskMetrics';
 import { IOnboardingTaskMetricsService } from './IOnboardingTaskMetricsService';
 import { IOnboardingTasksService } from './IOnboardingTasksService';
 import { readOnboardingTaskContentUrl } from './readOnboardingTaskContentUrl';
+import { resolveSharePointImageUrl } from '../sharepoint/resolveSharePointImageUrl';
 import {
   calculateOnboardingTaskMetrics,
   ICompletedTaskReference,
@@ -248,13 +249,26 @@ export default class SharePointOnboardingTaskMetricsService implements
         .map((result: { taskId: number; changedToday: boolean }) => result.taskId)
     );
 
-    return incompleteTasks.map((task: ITaskListItem) => {
+    return Promise.all(incompleteTasks.map(async (task: ITaskListItem) => {
       const duration: number | undefined = readOptionalNumber(
         task[journeyData.taskDurationField],
         TASK_DURATION_FIELD_TITLE
       );
       if (duration !== undefined && duration < 0) {
         throw new Error('The משך field cannot contain a negative value.');
+      }
+
+      let iconUrl: string | undefined = readOptionalTaskIconUrl(
+        task[TASK_ICON_URL_FIELD_NAME],
+        this._webUrl
+      );
+      if (iconUrl) {
+        try {
+          iconUrl = await resolveSharePointImageUrl(this._spHttpClient, iconUrl, this._webUrl);
+        } catch (error) {
+          iconUrl = undefined;
+          console.error(`Could not resolve the icon image for onboarding task ${task.Id}.`, error);
+        }
       }
 
       return {
@@ -278,12 +292,12 @@ export default class SharePointOnboardingTaskMetricsService implements
           task[journeyData.taskClusterField],
           TASK_CLUSTER_FIELD_TITLE
         ),
-        iconUrl: readOptionalTaskIconUrl(task[TASK_ICON_URL_FIELD_NAME], this._webUrl),
+        iconUrl,
         createdAt: readCreatedDate(task.Created),
         updatedAt: readCreatedDate(task['Modified']),
         scheduleChangedToday: scheduleChangedTodayIds.has(task.Id)
       };
-    });
+    }));
   }
 
   private async _didScheduleChangeToday(

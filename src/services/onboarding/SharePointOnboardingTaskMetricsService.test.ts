@@ -103,7 +103,7 @@ describe('SharePointOnboardingTaskMetricsService completion methods', () => {
     expect(requests.some((url: string) => url.indexOf('JourneyId%20eq%2012') > -1)).toBe(true);
   });
 
-  it('loads the LongIconUrl field for incomplete task cards', async () => {
+  it('supports sharing links and direct URLs for incomplete task card icons', async () => {
     const response = (value: unknown[]): {
       ok: boolean;
       status: number;
@@ -131,20 +131,45 @@ describe('SharePointOnboardingTaskMetricsService completion methods', () => {
             { Title: 'Task', EntityPropertyName: 'Task' }
           ]));
         }
+        if (url.indexOf('/_api/v2.0/shares/') > -1) {
+          return Promise.resolve({
+            ok: true,
+            status: 200,
+            statusText: 'OK',
+            json: jest.fn().mockResolvedValue({
+              webUrl: 'https://contoso.sharepoint.com/sites/onboarding/SiteAssets/safety.png'
+            })
+          });
+        }
         if (url.indexOf('GetByTitle(\'NTA_OB_Tasks\')/items?') > -1) {
-          return Promise.resolve(response([{
-            Id: 34,
-            Title: 'הדרכת בטיחות',
-            Created: '2026-11-30T08:00:00Z',
-            Modified: '2026-11-30T08:00:00Z',
-            DayInJourney: 3,
-            PublicationStatus: 'פורסם',
-            Duration: 5,
-            Cluster: { Title: 'חוקי הדרך' },
-            ContentType: 'מסמך אינטראקטיבי',
-            ContentUrl: '/tasks/safety',
-            LongIconUrl: '/icons/safety.png'
-          }]));
+          return Promise.resolve(response([
+            {
+              Id: 34,
+              Title: 'הדרכת בטיחות',
+              Created: '2026-11-30T08:00:00Z',
+              Modified: '2026-11-30T08:00:00Z',
+              DayInJourney: 3,
+              PublicationStatus: 'פורסם',
+              Duration: 5,
+              Cluster: { Title: 'חוקי הדרך' },
+              ContentType: 'מסמך אינטראקטיבי',
+              ContentUrl: '/tasks/safety',
+              LongIconUrl: 'https://contoso.sharepoint.com/:i:/r/sites/onboarding/SiteAssets/safety.png?d=abc&web=1'
+            },
+            {
+              Id: 35,
+              Title: 'נהיגה בטוחה',
+              Created: '2026-11-30T08:00:00Z',
+              Modified: '2026-11-30T08:00:00Z',
+              DayInJourney: 4,
+              PublicationStatus: 'פורסם',
+              Duration: 5,
+              Cluster: { Title: 'חוקי הדרך' },
+              ContentType: 'מסמך אינטראקטיבי',
+              ContentUrl: '/tasks/driving',
+              LongIconUrl: '/icons/driving.png'
+            }
+          ]));
         }
         if (url.indexOf('GetByTitle(\'NTA_OB_TaskCompletions\')/items?') > -1) {
           return Promise.resolve(response([]));
@@ -157,11 +182,17 @@ describe('SharePointOnboardingTaskMetricsService completion methods', () => {
       'https://contoso.sharepoint.com/sites/onboarding'
     );
 
-    await expect(service.getIncompleteForJourney(12)).resolves.toMatchObject([
+    const tasks = await service.getIncompleteForJourney(12);
+    expect(tasks).toMatchObject([
       {
         id: 34,
         title: 'הדרכת בטיחות',
-        iconUrl: 'https://contoso.sharepoint.com/icons/safety.png'
+        iconUrl: 'https://contoso.sharepoint.com/sites/onboarding/SiteAssets/safety.png'
+      },
+      {
+        id: 35,
+        title: 'נהיגה בטוחה',
+        iconUrl: 'https://contoso.sharepoint.com/icons/driving.png'
       }
     ]);
 
@@ -169,6 +200,9 @@ describe('SharePointOnboardingTaskMetricsService completion methods', () => {
       (call: [string]) => call[0]
     );
     expect(requests.some((url: string) => url.indexOf('LongIconUrl') > -1)).toBe(true);
+    expect(requests.some((url: string) =>
+      /\/_api\/v2\.0\/shares\/u![A-Za-z0-9_-]+\/driveItem$/.test(url)
+    )).toBe(true);
   });
 
   it.each([

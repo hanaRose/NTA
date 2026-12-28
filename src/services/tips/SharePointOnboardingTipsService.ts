@@ -1,6 +1,7 @@
 import { SPHttpClient } from '@microsoft/sp-http';
 import { IOnboardingTip } from './IOnboardingTip';
 import { IOnboardingTipsService } from './IOnboardingTipsService';
+import { resolveSharePointImageUrl } from '../sharepoint/resolveSharePointImageUrl';
 
 interface IListField {
   Title: string;
@@ -262,15 +263,29 @@ export default class SharePointOnboardingTipsService implements IOnboardingTipsS
       TIPS_LIST_TITLE
     );
 
-    const resolvedTips: IResolvedTip[] = items
+    const resolvedTips: IResolvedTip[] = (await Promise.all(items
       .filter((item: IListItem) =>
         item[statusField] === PUBLISHED_STATUS && readDay(item[dayField]) <= currentDay
       )
-      .map((item: IListItem) => {
+      .map(async (item: IListItem) => {
         const showQr: boolean = readShowQr(item[showQrField]);
-        const qrImageUrl: string | undefined = showQr
+        let qrImageUrl: string | undefined = showQr
           ? readQrImageUrl(item[qrImageField], this._webUrl)
           : undefined;
+        let qrImageError: string | undefined;
+        if (qrImageUrl) {
+          try {
+            qrImageUrl = await resolveSharePointImageUrl(
+              this._spHttpClient,
+              qrImageUrl,
+              this._webUrl
+            );
+          } catch (error) {
+            qrImageUrl = undefined;
+            qrImageError = 'לא ניתן לטעון את תמונת ה-QR. בדקו את הקישור ואת הרשאות הגישה.';
+            console.error(`Could not resolve the QR image for tip ${String(item.Id)}.`, error);
+          }
+        }
         const linkLabel: string | undefined = readOptionalText(
           item[linkLabelField],
           LINK_LABEL_FIELD_TITLE
@@ -287,11 +302,12 @@ export default class SharePointOnboardingTipsService implements IOnboardingTipsS
             link,
             linkLabel,
             showQr,
-            qrImageUrl
+            qrImageUrl,
+            qrImageError
           },
           createdAt: readCreatedDate(item.Created)
         };
-      })
+      })))
       .sort((first: IResolvedTip, second: IResolvedTip) =>
         second.createdAt.getTime() - first.createdAt.getTime() ||
         second.tip.id - first.tip.id
