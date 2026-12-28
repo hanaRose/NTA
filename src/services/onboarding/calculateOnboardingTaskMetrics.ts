@@ -13,6 +13,8 @@ export interface ITaskMetricCandidate {
   journeyDay?: number;
   amountOfDaysOpen?: number;
   duration?: number;
+  taskContentType?: string;
+  url?: string;
 }
 
 export interface ICompletedTaskReference {
@@ -78,13 +80,20 @@ const clusterProgress: IOnboardingClusterMetrics[] = clusterNames.map(
     const milestones: IOnboardingTaskMilestone[] = [];
     clusterTasks.forEach((task: ITaskMetricCandidate) => {
       if (task.journeyDay !== undefined) {
-        milestones.push({
+        const milestone: IOnboardingTaskMilestone = {
           id: task.id,
           title: task.title,
           day: task.journeyDay,
           amountOfDaysOpen: task.amountOfDaysOpen || 0,
           isCompleted: completedTaskIds.has(task.id)
-        });
+        };
+        if (task.url) {
+          milestone.url = task.url;
+        }
+        if (task.taskContentType) {
+          milestone.taskContentType = task.taskContentType;
+        }
+        milestones.push(milestone);
       }
     });
     return {

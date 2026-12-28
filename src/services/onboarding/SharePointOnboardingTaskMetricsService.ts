@@ -105,6 +105,16 @@ function readRequiredText(value: unknown, fieldTitle: string): string {
   return value.trim();
 }
 
+function readOptionalText(value: unknown, fieldTitle: string): string | undefined {
+  if (value === null || value === undefined) {
+    return undefined;
+  }
+  if (typeof value !== 'string') {
+    throw new Error(`The ${fieldTitle} field contains an invalid value.`);
+  }
+  return value.trim() || undefined;
+}
+
 function readOptionalTaskIconUrl(value: unknown, baseUrl: string): string | undefined {
   if (value === null || value === undefined || value === '') {
     return undefined;
@@ -116,6 +126,16 @@ function readOptionalTaskIconUrl(value: unknown, baseUrl: string): string | unde
     typeof value.Url === 'string' &&
     !value.Url.trim()
   ) {
+    return undefined;
+  }
+  return readOnboardingTaskContentUrl(value, baseUrl);
+}
+
+function readOptionalTaskContentUrl(value: unknown, baseUrl: string): string | undefined {
+  const rawUrl: unknown = typeof value === 'object' && value !== null && 'Url' in value
+    ? value.Url
+    : value;
+  if (rawUrl === null || rawUrl === undefined || (typeof rawUrl === 'string' && !rawUrl.trim())) {
     return undefined;
   }
   return readOnboardingTaskContentUrl(value, baseUrl);
@@ -166,10 +186,18 @@ export default class SharePointOnboardingTaskMetricsService implements
       throw new Error('The current onboarding journey day is invalid.');
     }
 
-    const journeyData: IOnboardingJourneyData = await this._getJourneyData(journeyId);
+    const journeyData: IOnboardingJourneyData = await this._getJourneyData(journeyId, true);
+    if (!journeyData.taskContentTypeField) {
+      throw new Error(`The SharePoint field "${TASK_CONTENT_TYPE_FIELD_TITLE}" was not resolved.`);
+    }
+    const taskContentTypeField: string = journeyData.taskContentTypeField;
     const tasks: ITaskMetricCandidate[] = journeyData.tasks.map((task: ITaskListItem) => ({
       id: task.Id,
       title: readRequiredText(task.Title, 'Title'),
+      taskContentType: readOptionalText(
+        task[taskContentTypeField],
+        TASK_CONTENT_TYPE_FIELD_TITLE
+      ),
       isPublished: task[journeyData.taskStatusField] === PUBLISHED_STATUS,
       clusterName: readLookupTitle(task[journeyData.taskClusterField], TASK_CLUSTER_FIELD_TITLE),
       journeyDay: readOptionalWholeNumber(task[journeyData.taskDayField], TASK_DAY_FIELD_NAME),
@@ -177,7 +205,10 @@ export default class SharePointOnboardingTaskMetricsService implements
         task[journeyData.taskAmountOfDaysOpenField],
         TASK_AMOUNT_OF_DAYS_OPEN
       ) ?? 0,
-      duration: readOptionalNumber(task[journeyData.taskDurationField], TASK_DURATION_FIELD_TITLE)
+      duration: readOptionalNumber(task[journeyData.taskDurationField], TASK_DURATION_FIELD_TITLE),
+      url: task[journeyData.taskStatusField] === PUBLISHED_STATUS
+        ? readOptionalTaskContentUrl(task[TASK_CONTENT_URL_FIELD_NAME], this._webUrl)
+        : undefined
     }));
     const completedTaskIds: Set<number> = this._readCompletedTaskIds(
       journeyData.completions,
@@ -459,11 +490,11 @@ export default class SharePointOnboardingTaskMetricsService implements
       taskStatusField,
       taskAmountOfDaysOpenField,
       taskDurationField,
+      TASK_CONTENT_URL_FIELD_NAME,
       `${taskClusterField}/Title`
     ];
     if (taskContentTypeField) {
       selectedTaskFields.push(taskContentTypeField);
-      selectedTaskFields.push(TASK_CONTENT_URL_FIELD_NAME);
       selectedTaskFields.push(TASK_ICON_URL_FIELD_NAME);
       selectedTaskFields.push(taskAmountOfDaysOpenField);
     }

@@ -11,6 +11,8 @@ export interface IOnboardingTaskMilestone {
   day: number;
   amountOfDaysOpen: number;
   isCompleted: boolean;
+  taskContentType?: string;
+  url?: string;
 }
 
 export interface IOnboardingTaskMetrics {

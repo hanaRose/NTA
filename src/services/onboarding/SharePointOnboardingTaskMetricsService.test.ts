@@ -26,7 +26,8 @@ describe('SharePointOnboardingTaskMetricsService completion methods', () => {
           return Promise.resolve(response([
             { Title: 'מצב פרסום', EntityPropertyName: 'PublicationStatus' },
             { Title: 'משך', EntityPropertyName: 'Duration' },
-            { Title: 'אשכול', EntityPropertyName: 'Cluster' }
+            { Title: 'אשכול', EntityPropertyName: 'Cluster' },
+            { Title: 'סיווג התוכן', EntityPropertyName: 'ContentType' }
           ]));
         }
         if (url.indexOf('/fields?') > -1) {
@@ -43,7 +44,9 @@ describe('SharePointOnboardingTaskMetricsService completion methods', () => {
               DayInJourney: 3,
               PublicationStatus: 'פורסם',
               Duration: 0,
-              Cluster: { Title: 'תחנת מוצא' }
+              Cluster: { Title: 'תחנת מוצא' },
+              ContentType: 'מסמך אינטראקטיבי',
+              ContentUrl: '/tasks/task-34'
             },
             {
               Id: 35,
@@ -51,7 +54,8 @@ describe('SharePointOnboardingTaskMetricsService completion methods', () => {
               DayInJourney: 3,
               PublicationStatus: 'פורסם',
               Duration: 0,
-              Cluster: { Title: 'תחנת מוצא' }
+              Cluster: { Title: 'תחנת מוצא' },
+              ContentType: 'מסמך אינטראקטיבי'
             }
           ]));
         }
@@ -73,8 +77,23 @@ describe('SharePointOnboardingTaskMetricsService completion methods', () => {
       totalTasks: 2,
       completedTasks: 1,
       milestones: [
-        { id: 34, title: 'Task 34', day: 3, amountOfDaysOpen: 0, isCompleted: true },
-        { id: 35, title: 'Task 35', day: 3, amountOfDaysOpen: 0, isCompleted: false }
+        {
+          id: 34,
+          title: 'Task 34',
+          day: 3,
+          amountOfDaysOpen: 0,
+          isCompleted: true,
+          taskContentType: 'מסמך אינטראקטיבי',
+          url: 'https://contoso.sharepoint.com/sites/onboarding/tasks/task-34'
+        },
+        {
+          id: 35,
+          title: 'Task 35',
+          day: 3,
+          amountOfDaysOpen: 0,
+          isCompleted: false,
+          taskContentType: 'מסמך אינטראקטיבי'
+        }
       ]
     });
     const requests = (spHttpClient.get as jest.Mock).mock.calls.map(

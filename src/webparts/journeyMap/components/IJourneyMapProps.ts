@@ -1,4 +1,7 @@
-import { IOnboardingClusterMetrics } from '../../../services/onboarding/IOnboardingTaskMetrics';
+import {
+  IOnboardingClusterMetrics,
+  IOnboardingTaskMilestone
+} from '../../../services/onboarding/IOnboardingTaskMetrics';
 import { IJourneyStreak } from '../../../services/journeyStreaks/IJourneyStreak';
 
 export interface IJourneyMapProps {
@@ -10,4 +13,6 @@ export interface IJourneyMapProps {
   isLoading: boolean;
   error?: string;
   onDismissJourneyCompletePopup: () => void;
+  onCompleteTask: (milestone: IOnboardingTaskMilestone) => Promise<number>;
+  onUndoCompletion: (completionId: number) => Promise<void>;
 }

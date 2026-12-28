@@ -56,4 +56,23 @@ describe('calculateOnboardingTaskMetrics', () => {
     expect(calculateOnboardingTaskMetrics(tasks, [], 6).overdueTaskCount).toBe(0);
     expect(calculateOnboardingTaskMetrics(tasks, [], 7).overdueTaskCount).toBe(1);
   });
+
+  it('preserves task URLs in map milestones', () => {
+    const tasks: ITaskMetricCandidate[] = [
+      {
+        id: 9,
+        title: 'Task 9',
+        isPublished: true,
+        clusterName: 'תחנת מוצא',
+        journeyDay: 4,
+        url: 'https://contoso.com/task-9'
+      }
+    ];
+
+    expect(
+      calculateOnboardingTaskMetrics(tasks, [], 4)
+        .clusterProgress.find((cluster) => cluster.name === 'תחנת מוצא')
+        ?.milestones?.[0].url
+    ).toBe('https://contoso.com/task-9');
+  });
 });
