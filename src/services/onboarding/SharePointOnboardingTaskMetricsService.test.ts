@@ -84,7 +84,7 @@ describe('SharePointOnboardingTaskMetricsService completion methods', () => {
     expect(requests.some((url: string) => url.indexOf('JourneyId%20eq%2012') > -1)).toBe(true);
   });
 
-  it('loads the IconUrl field for incomplete task cards', async () => {
+  it('loads the LongIconUrl field for incomplete task cards', async () => {
     const response = (value: unknown[]): {
       ok: boolean;
       status: number;
@@ -124,7 +124,7 @@ describe('SharePointOnboardingTaskMetricsService completion methods', () => {
             Cluster: { Title: 'חוקי הדרך' },
             ContentType: 'מסמך אינטראקטיבי',
             ContentUrl: '/tasks/safety',
-            IconUrl: { Url: '/icons/safety.png' }
+            LongIconUrl: '/icons/safety.png'
           }]));
         }
         if (url.indexOf('GetByTitle(\'NTA_OB_TaskCompletions\')/items?') > -1) {
@@ -149,7 +149,7 @@ describe('SharePointOnboardingTaskMetricsService completion methods', () => {
     const requests = (spHttpClient.get as jest.Mock).mock.calls.map(
       (call: [string]) => call[0]
     );
-    expect(requests.some((url: string) => url.indexOf('IconUrl') > -1)).toBe(true);
+    expect(requests.some((url: string) => url.indexOf('LongIconUrl') > -1)).toBe(true);
   });
 
   it.each([
@@ -217,7 +217,7 @@ describe('SharePointOnboardingTaskMetricsService completion methods', () => {
             Cluster: { Title: 'חוקי הדרך' },
             ContentType: 'מסמך אינטראקטיבי',
             ContentUrl: '/tasks/safety',
-            IconUrl: null
+            LongIconUrl: null
           }]));
         }
         if (url.indexOf('GetByTitle(\'NTA_OB_TaskCompletions\')/items?') > -1) {

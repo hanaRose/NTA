@@ -33,6 +33,12 @@
       }
     ]
   },
+  "webApiPermissionRequests": [
+    {
+      "resource": "Microsoft Graph",
+      "scope": "User.Read"
+    }
+  ],
   "paths": {
     "zippedPackage": "solution/nta-admin.sppkg"
   }

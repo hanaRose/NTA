@@ -641,7 +641,7 @@ import {
   PropertyPaneFieldType,
   PropertyPaneTextField
 } from '@microsoft/sp-property-pane';
-import { SPHttpClient } from '@microsoft/sp-http';
+import { MSGraphClientV3, SPHttpClient } from '@microsoft/sp-http';
 import { SPComponentLoader } from '@microsoft/sp-loader';
 import { BaseClientSideWebPart } from '@microsoft/sp-webpart-base';
 
@@ -686,6 +686,12 @@ interface ICurrentUserProfile {
     results?: IUserProfileProperty[];
   };
   d?: ICurrentUserProfile;
+}
+
+interface IEntraUserProfile {
+  onPremisesExtensionAttributes?: {
+    extensionAttribute7?: unknown;
+  };
 }
 
 const TODAY_HEADING: string = 'הקווים הירוק והסגול בבנייה, ואת מצטרפת';
@@ -1160,9 +1166,25 @@ export default class OnboardingTopSectionWebPart extends BaseClientSideWebPart<I
         .replace(/\s{2,}/g, ' ')
         .trim();
       const hebrewName: string = this._getProfileProperty(profile, 'NTAHebrewName');
+      let extensionAttribute7: string = '';
+      try {
+        const graphClient: MSGraphClientV3 = await this.context.msGraphClientFactory.getClient('3');
+        const entraProfile: IEntraUserProfile = await graphClient
+          .api('/me')
+          .select('onPremisesExtensionAttributes')
+          .get() as IEntraUserProfile;
+        const value: unknown = entraProfile.onPremisesExtensionAttributes?.extensionAttribute7;
+        extensionAttribute7 = typeof value === 'string' ? value.trim() : '';
+      } catch (error) {
+        console.warn(
+          'Unable to read extensionAttribute7 from Microsoft Graph; using the SharePoint profile title instead.',
+          error
+        );
+      }
+      console.log('title', title, 'department', department, 'hebrewName', hebrewName, 'extensionAttribute7', extensionAttribute7);
       this._profileDepartment = department || undefined;
       this._profileHebrewName = hebrewName || undefined;
-      this._profileRole = title || undefined;
+      this._profileRole = extensionAttribute7 || title || undefined;
 
       if (!this._isTopSectionDisposed) {
         this.render();
