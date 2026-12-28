@@ -200,7 +200,8 @@ const TasksSection: React.FC<ITasksSectionProps> = (props: ITasksSectionProps) =
 
 
 const handleTaskClick = async (task: ITask): Promise<void> => {
-  if (pendingTaskIdsRef.current.has(task.id)) {
+  const taskUrl: string | undefined = task.url;
+  if (!taskUrl || pendingTaskIdsRef.current.has(task.id)) {
     return;
   }
 
@@ -220,17 +221,17 @@ const handleTaskClick = async (task: ITask): Promise<void> => {
     const completionId: number = await props.onCompleteTask(task);
 
     if (reservedTab && !reservedTab.closed) {
-      reservedTab.location.replace(task.url);
+      reservedTab.location.replace(taskUrl);
     }
 
     const showToast = (): void => {
       setToast({
         title: task.taskContentType === 'מפגש'
-          ? `פרטי המפגש והזימון נמצאים ${getSystemLocation(task.url)}`
-          : `המשימה נפתחת ${getSystemLocation(task.url)} בלשונית חדשה`,
+          ? `פרטי המפגש והזימון נמצאים ${getSystemLocation(taskUrl)}`
+          : `המשימה נפתחת ${getSystemLocation(taskUrl)} בלשונית חדשה`,
         body: 'המשימה סומנה כ״הסתיימה״.',
         completionId,
-        url: reservedTab ? undefined : task.url
+        url: reservedTab ? undefined : taskUrl
       });
     };
 
@@ -305,13 +306,17 @@ const handleTaskClick = async (task: ITask): Promise<void> => {
 
   const renderTask = (task: ITask, locked: boolean): React.ReactElement => {
     const status: string = classifyOnboardingTask(task, currentDay);
-    const isLate: boolean = !locked && status === 'overdue';
-    const isNewToday: boolean = !locked && status === 'newToday';
+    const isComingSoon: boolean = !task.url;
+    const isUnavailable: boolean = locked || isComingSoon;
+    const isLate: boolean = !isUnavailable && status === 'overdue';
+    const isNewToday: boolean = !isUnavailable && status === 'newToday';
     const daysUntil: number = task.journeyDay - currentDay;
-    const statusClass: string = locked ? 'locked' : (isLate ? 'late' : 'today');
-    const statusLabel: React.ReactNode = isLate
-      ? <span>באיחור<span className={styles.latePunctuation}>!</span></span>
-      : (isNewToday ? 'חדש היום' : '');
+    const statusClass: string = isUnavailable ? 'locked' : (isLate ? 'late' : 'today');
+    const statusLabel: React.ReactNode = isComingSoon
+      ? 'יעלה למסע בקרוב'
+      : (isLate
+        ? <span>באיחור<span className={styles.latePunctuation}>!</span></span>
+        : (isNewToday ? 'חדש היום' : ''));
     const durationLabel: string = task.duration === undefined
       ? ` · יום ${task.journeyDay}`
       : ` · ${task.duration} דק׳ · יום ${task.journeyDay}`;
@@ -329,14 +334,14 @@ const handleTaskClick = async (task: ITask): Promise<void> => {
           type="button"
           className={styles.taskCardButton}
           onClick={() => handleTaskClick(task)}
-          disabled={locked || isPending}
+          disabled={isUnavailable || isPending}
           aria-label={locked
             ? `${task.title}, ${daysUntil === 1 ? 'נפתחת מחר' : `נפתחת בעוד ${daysUntil} ימים`}`
-            : `${actionLabel}: ${task.title}`}
+            : (isComingSoon ? `${task.title}, יעלה למסע בקרוב` : `${actionLabel}: ${task.title}`)}
         >
           <span className={styles.taskIconWrap}>
             <TaskImage color={task.color} iconUrl={task.iconUrl} />
-            {locked && (
+            {isUnavailable && (
               <span className={styles.lockBadge} aria-hidden="true">
                 <LockIcon />
               </span>
@@ -351,7 +356,7 @@ const handleTaskClick = async (task: ITask): Promise<void> => {
               <span className={styles.taskTitle} role="heading" aria-level={4}>
                 {task.title}
               </span>
-              {locked && (
+              {locked && !isComingSoon && (
                 <span className={styles.unlockText}>
                   {daysUntil === 1 && <span>נפתחת מחר</span>}
 

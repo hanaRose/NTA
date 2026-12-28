@@ -8,4 +8,5 @@ export interface IOnboardingTip {
   linkLabel?: string;
   showQr: boolean;
   qrImageUrl?: string;
+  qrImageError?: string;
 }

@@ -127,13 +127,7 @@ describe('SharePointOnboardingTipsService', () => {
             TipLink: null,
             ButtonLabel: null,
             ShowQR: true,
-            TipImage: JSON.stringify({
-              type: 'thumbnail',
-              thumbnail: {
-                serverUrl: 'https://contoso.sharepoint.com',
-                serverRelativeUrl: '/sites/onboarding/SiteAssets/tip-thumbnail.png'
-              }
-            })
+            TipImage: 'https://contoso.sharepoint.com/:i:/r/sites/onboarding/SiteAssets/tip-thumbnail.png?d=abc&web=1'
           },
           {
             Id: 4,
@@ -151,10 +145,19 @@ describe('SharePointOnboardingTipsService', () => {
         ]
       })
     };
+    const resolvedShareResponse = {
+      ok: true,
+      status: 200,
+      statusText: 'OK',
+      json: jest.fn().mockResolvedValue({
+        webUrl: 'https://contoso.sharepoint.com/sites/onboarding/SiteAssets/tip-thumbnail.png'
+      })
+    };
     const spHttpClient = {
       get: jest.fn()
         .mockResolvedValueOnce(fieldsResponse)
         .mockResolvedValueOnce(tipsResponse)
+        .mockResolvedValueOnce(resolvedShareResponse)
     } as unknown as SPHttpClient;
     const service = new SharePointOnboardingTipsService(
       spHttpClient,
@@ -168,6 +171,7 @@ describe('SharePointOnboardingTipsService', () => {
     expect(tips[1].qrImageUrl).toBe(
       'https://contoso.sharepoint.com/sites/onboarding/SiteAssets/tip-thumbnail.png'
     );
+    expect(tips[1].qrImageError).toBeUndefined();
     expect(tips.every((tip) => tip.day <= 3)).toBe(true);
 
     const itemsUrl = (spHttpClient.get as jest.Mock).mock.calls[1][0] as string;
@@ -175,5 +179,8 @@ describe('SharePointOnboardingTipsService', () => {
       "$filter=PublicationStatus eq 'פורסם' and JourneyDay le 3"
     );
     expect(decodeURIComponent(itemsUrl)).toContain('$orderby=Created desc');
+    expect((spHttpClient.get as jest.Mock).mock.calls[2][0]).toMatch(
+      /^https:\/\/contoso\.sharepoint\.com\/_api\/v2\.0\/shares\/u![A-Za-z0-9_-]+\/driveItem$/
+    );
   });
 });

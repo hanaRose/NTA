@@ -731,6 +731,20 @@
   transition: background-color .15s ease;
 }
 
+.stationTaskList li[role="button"] {
+  cursor: pointer;
+}
+
+.stationTaskList li[role="button"]:focus-visible {
+  outline: 2px solid #2d7dc3;
+  outline-offset: 1px;
+}
+
+.stationTaskList li[data-pending="true"] {
+  cursor: progress;
+  opacity: .7;
+}
+
 .stationTaskList li[data-status="open"]:hover,
 .stationTaskList li[data-status="late"]:hover,
 .stationTaskList li[data-status="open"]:focus-within,
@@ -790,6 +804,114 @@
 
 .stationTaskStatusText {
   white-space: nowrap;
+}
+
+.taskToastContainer {
+  position: fixed;
+  right: 16px;
+  bottom: 24px;
+  left: 16px;
+  z-index: 10001;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.taskToast {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: min(680px, 100%);
+  padding: 14px 18px;
+  border: 1px solid rgba(255, 255, 255, .12);
+  border-radius: 18px;
+  color: #fff;
+  background: #232a5c;
+  box-shadow: 0 16px 42px rgba(14, 18, 54, .3);
+  text-align: right;
+  pointer-events: auto;
+}
+
+.taskToastIcon {
+  display: inline-flex;
+  flex: 0 0 42px;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 13px;
+  color: #232a5c;
+  background: #fce7b8;
+}
+
+.taskToastIcon svg {
+  width: 21px;
+  height: 21px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2;
+}
+
+.taskToastText {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  flex-direction: column;
+  gap: 3px;
+  line-height: 1.4;
+}
+
+.taskToastText strong {
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.taskToastText span {
+  color: rgba(255, 255, 255, .78);
+  font-size: 13px;
+}
+
+.taskToastUndo,
+.taskToastOpenLink {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 0 12px;
+  border: 1px solid rgba(255, 255, 255, .28);
+  border-radius: 11px;
+  color: #fff;
+  background: transparent;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.taskToastUndo:hover,
+.taskToastOpenLink:hover {
+  background: rgba(255, 255, 255, .12);
+}
+
+.taskToastUndo:disabled {
+  opacity: .7;
+  cursor: default;
+}
+
+.taskToastUndo svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2;
 }
 
 .stationTaskStatus[data-status="late"]~.stationTaskStatusText,
@@ -1161,6 +1283,40 @@
   .trainIcon {
     width: 16px;
     height: 16px;
+  }
+}
+
+@media (max-width: 520px) {
+  .taskToastContainer {
+    right: 10px;
+    bottom: 14px;
+    left: 10px;
+  }
+
+  .taskToast {
+    gap: 10px;
+    padding: 12px;
+  }
+
+  .taskToastIcon {
+    flex-basis: 34px;
+    width: 34px;
+    height: 34px;
+  }
+
+  .taskToastText strong {
+    font-size: 13px;
+  }
+
+  .taskToastText span {
+    font-size: 11px;
+  }
+
+  .taskToastUndo,
+  .taskToastOpenLink {
+    min-height: 34px;
+    padding: 0 8px;
+    font-size: 11px;
   }
 }
 

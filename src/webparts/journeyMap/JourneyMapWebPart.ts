@@ -9,12 +9,15 @@ import { IOnboardingProgressService } from '../../services/onboarding/IOnboardin
 import SharePointOnboardingProgressService from '../../services/onboarding/SharePointOnboardingProgressService';
 import {
   IOnboardingClusterMetrics,
-  IOnboardingTaskMetrics
+  IOnboardingTaskMetrics,
+  IOnboardingTaskMilestone
 } from '../../services/onboarding/IOnboardingTaskMetrics';
 import { IOnboardingTaskMetricsService } from '../../services/onboarding/IOnboardingTaskMetricsService';
+import { IOnboardingTasksService } from '../../services/onboarding/IOnboardingTasksService';
 import SharePointOnboardingTaskMetricsService from '../../services/onboarding/SharePointOnboardingTaskMetricsService';
 import {
-  ONBOARDING_TASK_COMPLETIONS_CHANGED
+  ONBOARDING_TASK_COMPLETIONS_CHANGED,
+  notifyOnboardingTaskCompletionsChanged
 } from '../../services/onboarding/onboardingTaskEvents';
 import { subscribeToIsraelMidnight } from '../../services/onboarding/onboardingIsraelDay';
 import { IJourneyStreak } from '../../services/journeyStreaks/IJourneyStreak';
@@ -32,12 +35,15 @@ export default class JourneyMapWebPart extends BaseClientSideWebPart<IJourneyMap
   private _clusterProgress: IOnboardingClusterMetrics[] = [];
   private _currentDay: number = 1;
   private _isMale: boolean = false;
+  private _journeyId: number | undefined;
   private _isLoading: boolean = true;
   private _error: string | undefined;
   private _showJourneyCompletePopup: boolean = false;
   private _taskCompletionRefreshPending: boolean = false;
   private _isJourneyMapDisposed: boolean = false;
   private _unsubscribeFromIsraelMidnight: (() => void) | undefined;
+  private _taskMetricsService: IOnboardingTaskMetricsService | undefined;
+  private _tasksService: IOnboardingTasksService | undefined;
 
   public render(): void {
     const element: React.ReactElement<IJourneyMapProps> = React.createElement(
@@ -50,7 +56,9 @@ export default class JourneyMapWebPart extends BaseClientSideWebPart<IJourneyMap
         showJourneyCompletePopup: this._showJourneyCompletePopup,
         isLoading: this._isLoading,
         error: this._error,
-        onDismissJourneyCompletePopup: this._dismissJourneyCompletePopup
+        onDismissJourneyCompletePopup: this._dismissJourneyCompletePopup,
+        onCompleteTask: this._completeTask,
+        onUndoCompletion: this._undoCompletion
       }
     );
 
@@ -66,6 +74,13 @@ export default class JourneyMapWebPart extends BaseClientSideWebPart<IJourneyMap
       ONBOARDING_TASK_COMPLETIONS_CHANGED,
       this._onTaskCompletionsChanged
     );
+    const taskService: SharePointOnboardingTaskMetricsService =
+      new SharePointOnboardingTaskMetricsService(
+        this.context.spHttpClient,
+        this.context.pageContext.web.absoluteUrl
+      );
+    this._taskMetricsService = taskService;
+    this._tasksService = taskService;
     this._loadJourneyMapData().catch((error: unknown) => {
       if (this._isJourneyMapDisposed) {
         return;
@@ -144,8 +159,9 @@ export default class JourneyMapWebPart extends BaseClientSideWebPart<IJourneyMap
       this.context.spHttpClient,
       webUrl
     );
-    const taskMetricsService: IOnboardingTaskMetricsService =
-      new SharePointOnboardingTaskMetricsService(this.context.spHttpClient, webUrl);
+    if (!this._taskMetricsService) {
+      throw new Error('The onboarding task metrics service is not available.');
+    }
     const [progress, streaks]: [IOnboardingProgress, IJourneyStreak[]] = await Promise.all([
       progressService.getForUser(this.context.pageContext.user.email),
       streaksService.getAll()
@@ -161,8 +177,9 @@ export default class JourneyMapWebPart extends BaseClientSideWebPart<IJourneyMap
       }))
     });
     this._currentDay = Math.max(1, Math.min(100, Math.floor(progress.currentDay)));
+    this._journeyId = progress.journeyId;
     this._isMale = progress.gender === 'male';
-    const metrics: IOnboardingTaskMetrics = await taskMetricsService.getForJourney(
+    const metrics: IOnboardingTaskMetrics = await this._taskMetricsService.getForJourney(
       progress.journeyId,
       this._currentDay
     );
@@ -195,5 +212,29 @@ export default class JourneyMapWebPart extends BaseClientSideWebPart<IJourneyMap
     if (!this._isJourneyMapDisposed) {
       this.render();
     }
+  };
+
+  private _completeTask = async (
+    milestone: IOnboardingTaskMilestone
+  ): Promise<number> => {
+    if (!this._tasksService || this._journeyId === undefined) {
+      throw new Error('The current onboarding journey is not available.');
+    }
+    const completionId: number = await this._tasksService.createCompletion(
+      this._journeyId,
+      milestone.id,
+      milestone.title,
+      this._currentDay
+    );
+    notifyOnboardingTaskCompletionsChanged();
+    return completionId;
+  };
+
+  private _undoCompletion = async (completionId: number): Promise<void> => {
+    if (!this._tasksService) {
+      throw new Error('The onboarding task service is not available.');
+    }
+    await this._tasksService.deleteCompletion(completionId);
+    notifyOnboardingTaskCompletionsChanged();
   };
 }

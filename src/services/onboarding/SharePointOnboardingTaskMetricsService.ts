@@ -3,7 +3,11 @@ import { IOnboardingTask } from './IOnboardingTask';
 import { IOnboardingTaskMetrics } from './IOnboardingTaskMetrics';
 import { IOnboardingTaskMetricsService } from './IOnboardingTaskMetricsService';
 import { IOnboardingTasksService } from './IOnboardingTasksService';
-import { readOnboardingTaskContentUrl } from './readOnboardingTaskContentUrl';
+import {
+  readOnboardingTaskContentUrl,
+  readOptionalOnboardingTaskContentUrl
+} from './readOnboardingTaskContentUrl';
+import { resolveSharePointImageUrl } from '../sharepoint/resolveSharePointImageUrl';
 import {
   calculateOnboardingTaskMetrics,
   ICompletedTaskReference,
@@ -65,7 +69,7 @@ const TASK_DURATION_FIELD_TITLE: string = 'משך';
 const TASK_CLUSTER_FIELD_TITLE: string = 'אשכול';
 const TASK_CONTENT_TYPE_FIELD_TITLE: string = 'סיווג התוכן';
 const TASK_CONTENT_URL_FIELD_NAME: string = 'ContentUrl';
-const TASK_ICON_URL_FIELD_NAME: string = 'IconUrl';
+const TASK_ICON_URL_FIELD_NAME: string = 'LongIconUrl';
 const COMPLETION_JOURNEY_FIELD_TITLE: string = 'Journey';
 const COMPLETION_TASK_FIELD_TITLE: string = 'Task';
 const COMPLETION_JOURNEY_DAY_FIELD_TITLE: string = 'JourneyDayAtComplete';
@@ -103,6 +107,16 @@ function readRequiredText(value: unknown, fieldTitle: string): string {
     throw new Error(`The ${fieldTitle} field is empty or invalid.`);
   }
   return value.trim();
+}
+
+function readOptionalText(value: unknown, fieldTitle: string): string | undefined {
+  if (value === null || value === undefined) {
+    return undefined;
+  }
+  if (typeof value !== 'string') {
+    throw new Error(`The ${fieldTitle} field contains an invalid value.`);
+  }
+  return value.trim() || undefined;
 }
 
 function readOptionalTaskIconUrl(value: unknown, baseUrl: string): string | undefined {
@@ -166,10 +180,18 @@ export default class SharePointOnboardingTaskMetricsService implements
       throw new Error('The current onboarding journey day is invalid.');
     }
 
-    const journeyData: IOnboardingJourneyData = await this._getJourneyData(journeyId);
+    const journeyData: IOnboardingJourneyData = await this._getJourneyData(journeyId, true);
+    if (!journeyData.taskContentTypeField) {
+      throw new Error(`The SharePoint field "${TASK_CONTENT_TYPE_FIELD_TITLE}" was not resolved.`);
+    }
+    const taskContentTypeField: string = journeyData.taskContentTypeField;
     const tasks: ITaskMetricCandidate[] = journeyData.tasks.map((task: ITaskListItem) => ({
       id: task.Id,
       title: readRequiredText(task.Title, 'Title'),
+      taskContentType: readOptionalText(
+        task[taskContentTypeField],
+        TASK_CONTENT_TYPE_FIELD_TITLE
+      ),
       isPublished: task[journeyData.taskStatusField] === PUBLISHED_STATUS,
       clusterName: readLookupTitle(task[journeyData.taskClusterField], TASK_CLUSTER_FIELD_TITLE),
       journeyDay: readOptionalWholeNumber(task[journeyData.taskDayField], TASK_DAY_FIELD_NAME),
@@ -177,7 +199,13 @@ export default class SharePointOnboardingTaskMetricsService implements
         task[journeyData.taskAmountOfDaysOpenField],
         TASK_AMOUNT_OF_DAYS_OPEN
       ) ?? 0,
-      duration: readOptionalNumber(task[journeyData.taskDurationField], TASK_DURATION_FIELD_TITLE)
+      duration: readOptionalNumber(task[journeyData.taskDurationField], TASK_DURATION_FIELD_TITLE),
+      url: task[journeyData.taskStatusField] === PUBLISHED_STATUS
+        ? readOptionalOnboardingTaskContentUrl(
+          task[TASK_CONTENT_URL_FIELD_NAME],
+          this._webUrl
+        )
+        : undefined
     }));
     const completedTaskIds: Set<number> = this._readCompletedTaskIds(
       journeyData.completions,
@@ -217,13 +245,26 @@ export default class SharePointOnboardingTaskMetricsService implements
         .map((result: { taskId: number; changedToday: boolean }) => result.taskId)
     );
 
-    return incompleteTasks.map((task: ITaskListItem) => {
+    return Promise.all(incompleteTasks.map(async (task: ITaskListItem) => {
       const duration: number | undefined = readOptionalNumber(
         task[journeyData.taskDurationField],
         TASK_DURATION_FIELD_TITLE
       );
       if (duration !== undefined && duration < 0) {
         throw new Error('The משך field cannot contain a negative value.');
+      }
+
+      let iconUrl: string | undefined = readOptionalTaskIconUrl(
+        task[TASK_ICON_URL_FIELD_NAME],
+        this._webUrl
+      );
+      if (iconUrl) {
+        try {
+          iconUrl = await resolveSharePointImageUrl(this._spHttpClient, iconUrl, this._webUrl);
+        } catch (error) {
+          iconUrl = undefined;
+          console.error(`Could not resolve the icon image for onboarding task ${task.Id}.`, error);
+        }
       }
 
       return {
@@ -233,7 +274,7 @@ export default class SharePointOnboardingTaskMetricsService implements
           task[taskContentTypeField],
           TASK_CONTENT_TYPE_FIELD_TITLE
         ),
-        url: readOnboardingTaskContentUrl(
+        url: readOptionalOnboardingTaskContentUrl(
           task[TASK_CONTENT_URL_FIELD_NAME],
           this._webUrl
         ),
@@ -247,12 +288,12 @@ export default class SharePointOnboardingTaskMetricsService implements
           task[journeyData.taskClusterField],
           TASK_CLUSTER_FIELD_TITLE
         ),
-        iconUrl: readOptionalTaskIconUrl(task[TASK_ICON_URL_FIELD_NAME], this._webUrl),
+        iconUrl,
         createdAt: readCreatedDate(task.Created),
         updatedAt: readCreatedDate(task['Modified']),
         scheduleChangedToday: scheduleChangedTodayIds.has(task.Id)
       };
-    });
+    }));
   }
 
   private async _didScheduleChangeToday(
@@ -459,11 +500,11 @@ export default class SharePointOnboardingTaskMetricsService implements
       taskStatusField,
       taskAmountOfDaysOpenField,
       taskDurationField,
+      TASK_CONTENT_URL_FIELD_NAME,
       `${taskClusterField}/Title`
     ];
     if (taskContentTypeField) {
       selectedTaskFields.push(taskContentTypeField);
-      selectedTaskFields.push(TASK_CONTENT_URL_FIELD_NAME);
       selectedTaskFields.push(TASK_ICON_URL_FIELD_NAME);
       selectedTaskFields.push(taskAmountOfDaysOpenField);
     }

@@ -19,3 +19,20 @@ export function readOnboardingTaskContentUrl(value: unknown, baseUrl: string): s
 
   return parsedUrl.toString();
 }
+
+export function readOptionalOnboardingTaskContentUrl(
+  value: unknown,
+  baseUrl: string
+): string | undefined {
+  const rawUrl: unknown = typeof value === 'object' && value !== null && 'Url' in value
+    ? value.Url
+    : value;
+  if (
+    rawUrl === null ||
+    rawUrl === undefined ||
+    (typeof rawUrl === 'string' && !rawUrl.trim())
+  ) {
+    return undefined;
+  }
+  return readOnboardingTaskContentUrl(value, baseUrl);
+}

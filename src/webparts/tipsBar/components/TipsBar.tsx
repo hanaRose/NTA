@@ -5,6 +5,7 @@ import { IOnboardingTip } from '../../../services/tips/IOnboardingTip';
 import { IOnboardingTask } from '../../../services/onboarding/IOnboardingTask';
 import { IOnboardingTaskMetrics } from '../../../services/onboarding/IOnboardingTaskMetrics';
 import { getOnboardingTaskButtonLabel } from '../../../services/onboarding/getOnboardingTaskButtonLabel';
+import { selectClosestUnreadTip } from '../../../services/tips/selectClosestUnreadTip';
 import { ITipsBarProps } from './ITipsBarProps';
 
 const LightbulbIcon: React.FC = () => (
@@ -185,6 +186,7 @@ const TaskDialog: React.FC<ITaskDialogProps> = (props: ITaskDialogProps) => {
                 taskDetails.push(`יום ${task.journeyDay}`);
                 const isPending: boolean = props.pendingTaskIds.indexOf(task.id) >= 0;
                 const isOverdue = overdueIds.has(task.id);
+                const isComingSoon: boolean = !task.url;
                 return (
                   <li key={task.id}>
                     <span className={`${styles.openTaskIcon} ${isOverdue ? '' : styles.todayIcon}`} aria-hidden="true">
@@ -198,10 +200,14 @@ const TaskDialog: React.FC<ITaskDialogProps> = (props: ITaskDialogProps) => {
                       type="button"
                       className={styles.openTaskAction}
                       onClick={() => props.onTaskAction(task)}
-                      disabled={isPending}
-                      aria-label={`${getOnboardingTaskButtonLabel(task.taskContentType)}: ${task.title}`}
+                      disabled={isPending || isComingSoon}
+                      aria-label={isComingSoon
+                        ? `${task.title}, יעלה למסע בקרוב`
+                        : `${getOnboardingTaskButtonLabel(task.taskContentType)}: ${task.title}`}
                     >
-                      {isPending ? 'שומר...' : getOnboardingTaskButtonLabel(task.taskContentType)}
+                      {isPending
+                        ? 'שומר...'
+                        : (isComingSoon ? 'יעלה למסע בקרוב' : getOnboardingTaskButtonLabel(task.taskContentType))}
                     </button>
                   </li>
                 );
@@ -223,21 +229,66 @@ const TipsBar: React.FC<ITipsBarProps> = (props: ITipsBarProps) => {
   const [readTipIds, setReadTipIds] = React.useState<number[]>([]);
   const [hasInitializedAutomaticTip, setHasInitializedAutomaticTip] = React.useState<boolean>(false);
   const [isListOpen, setIsListOpen] = React.useState<boolean>(false);
+  const [isReadTipsExpanded, setIsReadTipsExpanded] = React.useState<boolean>(false);
   const [isOpenTasksOpen, setIsOpenTasksOpen] = React.useState<boolean>(false);
   const [isOverdueTasksOpen, setIsOverdueTasksOpen] = React.useState<boolean>(false);
   const [pendingTaskIds, setPendingTaskIds] = React.useState<number[]>([]);
   const [taskActionMessage, setTaskActionMessage] = React.useState<ITaskActionMessage | undefined>();
   const pendingTaskIdsRef = React.useRef<Set<number>>(new Set<number>());
   const [activeTip, setActiveTip] = React.useState<IOnboardingTip | undefined>();
+  const [failedQrTipIds, setFailedQrTipIds] = React.useState<number[]>([]);
   const [isRecordingTipRead, setIsRecordingTipRead] = React.useState<boolean>(false);
   const [tipReadError, setTipReadError] = React.useState<string | undefined>();
+  const [tipLinkError, setTipLinkError] = React.useState<string | undefined>();
   const isRecordingTipReadRef = React.useRef<boolean>(false);
   const tips: IOnboardingTip[] = props.tips;
-  const featuredTip: IOnboardingTip | undefined = tips.length > 0 ? tips[0] : undefined;
+  const effectiveReadTipIds: number[] = hasInitializedAutomaticTip
+    ? readTipIds
+    : props.readTipIds;
+  const closestUnreadTip: IOnboardingTip | undefined =
+    selectClosestUnreadTip(tips, effectiveReadTipIds);
+  const featuredTip: IOnboardingTip | undefined = closestUnreadTip ||
+    (tips.length > 0 ? tips[0] : undefined);
+  const readIds: Set<number> = new Set<number>(effectiveReadTipIds);
+  const sortByJourneyDay = (first: IOnboardingTip, second: IOnboardingTip): number =>
+    second.day - first.day;
+  const unreadTips: IOnboardingTip[] = tips
+    .filter((tip: IOnboardingTip) => !readIds.has(tip.id))
+    .sort(sortByJourneyDay);
+  const readTips: IOnboardingTip[] = tips
+    .filter((tip: IOnboardingTip) => readIds.has(tip.id))
+    .sort(sortByJourneyDay);
   const taskMetrics: IOnboardingTaskMetrics | undefined = props.taskMetrics;
+  const actionableOpenTasks: IOnboardingTask[] = props.openTasks.filter(
+    (task: IOnboardingTask) => Boolean(task.url)
+  );
+  const actionableOverdueTasks: IOnboardingTask[] = props.overdueTasks.filter(
+    (task: IOnboardingTask) => Boolean(task.url)
+  );
+  const actionableTaskTotals = taskMetrics?.clusterProgress.reduce(
+    (totals: { completed: number; total: number }, cluster) => {
+      (cluster.milestones || []).forEach((milestone) => {
+        if (!milestone.url) {
+          return;
+        }
+        totals.total++;
+        if (milestone.isCompleted) {
+          totals.completed++;
+        }
+      });
+      return totals;
+    },
+    { completed: 0, total: 0 }
+  ) || { completed: 0, total: 0 };
+  const openTaskCount: number = props.isOpenTasksLoading || props.openTasksLoadError
+    ? taskMetrics?.openTaskCount || 0
+    : actionableOpenTasks.length;
+  const overdueTaskCount: number = props.isOpenTasksLoading || props.openTasksLoadError
+    ? taskMetrics?.overdueTaskCount || 0
+    : actionableOverdueTasks.length;
   console.log("taskMetrics", taskMetrics);
   const isFeaturedRead: boolean = featuredTip !== undefined &&
-    readTipIds.indexOf(featuredTip.id) >= 0;
+    effectiveReadTipIds.indexOf(featuredTip.id) >= 0;
   const isActiveTipRead: boolean = activeTip !== undefined &&
     readTipIds.indexOf(activeTip.id) >= 0;
   const listLabel: string = props.isLoading
@@ -269,23 +320,76 @@ const TipsBar: React.FC<ITipsBarProps> = (props: ITipsBarProps) => {
       return;
     }
 
-    const readIds: Set<number> = new Set<number>(props.readTipIds);
-    const newestTip: IOnboardingTip | undefined = props.tips[0];
+    const closestUnreadTip: IOnboardingTip | undefined =
+      selectClosestUnreadTip(props.tips, props.readTipIds);
     setReadTipIds(props.readTipIds);
-    if (newestTip && !readIds.has(newestTip.id)) {
-      setActiveTip((currentTip: IOnboardingTip | undefined) => currentTip || newestTip);
+    if (closestUnreadTip) {
+      const tipToOpen: IOnboardingTip = closestUnreadTip;
+      setActiveTip((currentTip: IOnboardingTip | undefined) =>
+        currentTip || tipToOpen
+      );
     }
     setHasInitializedAutomaticTip(true);
   }, [hasInitializedAutomaticTip, props.isLoading, props.readTipIds, props.tips]);
 
   const openTip = (tip: IOnboardingTip): void => {
     setTipReadError(undefined);
+    setTipLinkError(undefined);
     setIsListOpen(false);
     setActiveTip(tip);
   };
 
+  const renderTipList = (tipsToRender: IOnboardingTip[]): React.ReactElement => (
+    <ul className={styles.tipList}>
+      {tipsToRender.map((tip: IOnboardingTip) => {
+        const isRead: boolean = readIds.has(tip.id);
+        return (
+          <li key={tip.id}>
+            <span
+              className={`${styles.listIcon} ${isRead ? '' : styles.featuredListIcon}`}
+              aria-hidden="true"
+            >
+              <LightbulbIcon />
+            </span>
+            <span className={styles.listText}>
+              <b>{tip.title}</b>
+              <span>
+                {formatJourneyDay(tip.day)} · {isRead ? 'נקרא' : 'עוד לא נקרא'}
+              </span>
+            </span>
+            <button
+              type="button"
+              className={`${styles.listReadButton} ${isRead ? '' : styles.featuredListReadButton}`}
+              onClick={() => openTip(tip)}
+            >
+              לקריאה
+            </button>
+          </li>
+        );
+      })}
+    </ul>
+  );
+
+  const renderReadTipsToggle = (): React.ReactElement => (
+    <button
+      type="button"
+      className={styles.readTipsToggle}
+      aria-expanded={isReadTipsExpanded}
+      aria-controls="read-tips-list"
+      onClick={() => setIsReadTipsExpanded((isExpanded: boolean) => !isExpanded)}
+    >
+      <span>
+        {isReadTipsExpanded
+          ? 'הסתרת טיפים שנקראו'
+          : `הצגת טיפים שנקראו (${readTips.length})`}
+      </span>
+      <span aria-hidden="true">{isReadTipsExpanded ? '−' : '+'}</span>
+    </button>
+  );
+
   const handleTaskAction = async (task: IOnboardingTask): Promise<void> => {
-    if (pendingTaskIdsRef.current.has(task.id)) {
+    const taskUrl: string | undefined = task.url;
+    if (!taskUrl || pendingTaskIdsRef.current.has(task.id)) {
       return;
     }
 
@@ -300,11 +404,11 @@ const TipsBar: React.FC<ITipsBarProps> = (props: ITipsBarProps) => {
     try {
       await props.onCompleteTask(task);
       if (reservedTab && !reservedTab.closed) {
-        reservedTab.location.replace(task.url);
+        reservedTab.location.replace(taskUrl);
       } else {
         setTaskActionMessage({
           text: `המשימה "${task.title}" סומנה כהסתיימה.`,
-          url: task.url,
+          url: taskUrl,
           isError: false
         });
       }
@@ -359,6 +463,23 @@ const TipsBar: React.FC<ITipsBarProps> = (props: ITipsBarProps) => {
       });
   };
 
+  const handleTipLinkClick = (event: React.MouseEvent<HTMLAnchorElement>): void => {
+    event.preventDefault();
+    setTipLinkError(undefined);
+    const url: string = event.currentTarget.href;
+    const newTab: Window | null = window.open('about:blank', '_blank');
+    if (!newTab) {
+      setTipLinkError('הדפדפן חסם פתיחת לשונית חדשה. אפשר חלונות קופצים ונסו שוב.');
+      return;
+    }
+    newTab.opener = null;
+    newTab.location.replace(url);
+
+    if (!isActiveTipRead) {
+      void markTipRead();
+    }
+  };
+
   return (
     <div className={`${styles.tipBar} ${isFeaturedRead ? styles.read : ''}`} dir="rtl">
       <div className={styles.featuredTip}>
@@ -391,12 +512,15 @@ const TipsBar: React.FC<ITipsBarProps> = (props: ITipsBarProps) => {
             onClick={() => featuredTip && openTip(featuredTip)}
             disabled={!featuredTip || props.isLoading}
           >
-            {isFeaturedRead ? 'לקריאה שוב' : 'לקריאת הטיפ'}
+            {isFeaturedRead ? 'לצפיה בטיפ' : 'לקריאת הטיפ'}
           </button>
           <button
             type="button"
             className={styles.allTipsButton}
-            onClick={() => setIsListOpen(true)}
+            onClick={() => {
+              setIsReadTipsExpanded(false);
+              setIsListOpen(true);
+            }}
           >
             <span>כל הטיפים ({tips.length})</span>
           </button>
@@ -408,19 +532,22 @@ const TipsBar: React.FC<ITipsBarProps> = (props: ITipsBarProps) => {
           <a
             href="#journeyMap"
             className={styles.progressRow}
-            aria-label={`${taskMetrics.completedTasks} מתוך ${taskMetrics.totalTasks} משימות הסתיימו`}
+            aria-label={`${actionableTaskTotals.completed} מתוך ${actionableTaskTotals.total} משימות הסתיימו`}
           >
             <span className={`${styles.progressRing} ${styles.completedRing}`} aria-hidden="true">
               <ProgressRingTrack
-                arcStyle={getCompletedRingStyle(taskMetrics.completedTasks, taskMetrics.totalTasks)}
+                arcStyle={getCompletedRingStyle(
+                  actionableTaskTotals.completed,
+                  actionableTaskTotals.total
+                )}
               />
               <CheckIcon />
             </span>
 
             <div className={styles.metricText}>
               <div className={styles.metricCountLine}>
-                <strong>{taskMetrics.completedTasks}</strong>
-                <span>מתוך {taskMetrics.totalTasks}</span>
+                <strong>{actionableTaskTotals.completed}</strong>
+                <span>מתוך {actionableTaskTotals.total}</span>
               </div>
               <span>משימות הסתיימו</span>
             </div>
@@ -435,14 +562,14 @@ const TipsBar: React.FC<ITipsBarProps> = (props: ITipsBarProps) => {
             }}
             aria-haspopup="dialog"
             aria-expanded={isOpenTasksOpen}
-            aria-label={`הצגת ${taskMetrics.openTaskCount} משימות פתוחות`}
+            aria-label={`הצגת ${openTaskCount} משימות פתוחות`}
           >
             <span className={`${styles.progressRing} ${styles.openRing}`} aria-hidden="true">
-              <ProgressRingTrack arcStyle={getSegmentRingStyle(taskMetrics.openTaskCount)} />
+              <ProgressRingTrack arcStyle={getSegmentRingStyle(openTaskCount)} />
               <ClipboardIcon />
             </span>
             <div className={styles.metricText}>
-              <strong>{taskMetrics.openTaskCount}</strong>
+              <strong>{openTaskCount}</strong>
               <span>משימות פתוחות</span>
             </div>
           </button>
@@ -455,14 +582,14 @@ const TipsBar: React.FC<ITipsBarProps> = (props: ITipsBarProps) => {
             }}
             aria-haspopup="dialog"
             aria-expanded={isOverdueTasksOpen}
-            aria-label={`הצגת ${taskMetrics.overdueTaskCount} משימות באיחור`}
+            aria-label={`הצגת ${overdueTaskCount} משימות באיחור`}
           >
             <span className={`${styles.progressRing} ${styles.overdueRing}`} aria-hidden="true">
-              <ProgressRingTrack arcStyle={getSegmentRingStyle(taskMetrics.overdueTaskCount)} />
+              <ProgressRingTrack arcStyle={getSegmentRingStyle(overdueTaskCount)} />
               <TimerIcon />
             </span>
             <div className={styles.metricText}>
-              <strong>{taskMetrics.overdueTaskCount}</strong>
+              <strong>{overdueTaskCount}</strong>
               <span>משימות באיחור</span>
             </div>
           </button>
@@ -519,36 +646,24 @@ const TipsBar: React.FC<ITipsBarProps> = (props: ITipsBarProps) => {
                 ) : tips.length === 0 ? (
                   <div className={styles.dialogMessage}>אין כרגע טיפים שפורסמו.</div>
                 ) : (
-                  <ul className={styles.tipList}>
-                    {tips.map((tip: IOnboardingTip) => {
-                      const isRead = readTipIds.indexOf(tip.id) >= 0;
-                      return (
-                        <li key={tip.id}>
-                          <span
-                            className={`${styles.listIcon} ${isRead ? '' : styles.featuredListIcon}`}
-                            aria-hidden="true"
-                          >
-                            <LightbulbIcon />
-                          </span>
-                          <span className={styles.listText}>
-                            <b>{tip.title}</b>
-                            <span>
-                              {formatJourneyDay(tip.day)} · 
-                              {/* {tip.category} · */}
-                              {' '}{isRead ? 'נקרא' : 'עוד לא נקרא'}
-                            </span>
-                          </span>
-                          <button
-                            type="button"
-                            className={`${styles.listReadButton} ${isRead ? '' : styles.featuredListReadButton}`}
-                            onClick={() => openTip(tip)}
-                          >
-                            לקריאה
-                          </button>
-                        </li>
-                      );
-                    })}
-                  </ul>
+                  <div className={styles.tipSections}>
+                    <section className={styles.tipSections} aria-labelledby="unread-tips-heading">
+                      <h3 className={styles.tipSectionHeading} id="unread-tips-heading">
+                        טיפים שלא נקראו ({unreadTips.length})
+                      </h3>
+                      {unreadTips.length > 0
+                        ? renderTipList(unreadTips)
+                        : <div className={styles.dialogMessage}>אין טיפים שלא נקראו.</div>}
+                    </section>
+                    {readTips.length > 0 && (
+                      <section className={styles.readTipsSection}>
+                        {renderReadTipsToggle()}
+                        <div id="read-tips-list" hidden={!isReadTipsExpanded}>
+                          {isReadTipsExpanded && renderTipList(readTips)}
+                        </div>
+                      </section>
+                    )}
+                  </div>
                 )}
               </div>
             </section>
@@ -561,9 +676,9 @@ const TipsBar: React.FC<ITipsBarProps> = (props: ITipsBarProps) => {
         isOpen={isOpenTasksOpen}
         title="משימות פתוחות"
         subtitle="כל מה שפתוח לביצוע עכשיו."
-        overdueTasks={props.overdueTasks}
+        overdueTasks={actionableOverdueTasks}
         nextTaskDay={props.nextTaskDay}
-        tasks={props.openTasks}
+        tasks={actionableOpenTasks}
         isLoading={props.isOpenTasksLoading}
         loadError={props.openTasksLoadError}
         emptyMessage="אין כרגע משימות פתוחות."
@@ -578,8 +693,8 @@ const TipsBar: React.FC<ITipsBarProps> = (props: ITipsBarProps) => {
         isOpen={isOverdueTasksOpen}
         title="משימות באיחור"
         subtitle="כדאי להשלים אותן ראשונות."
-        overdueTasks={props.overdueTasks}
-        tasks={props.overdueTasks}
+        overdueTasks={actionableOverdueTasks}
+        tasks={actionableOverdueTasks}
         isLoading={props.isOpenTasksLoading}
         loadError={props.openTasksLoadError}
         emptyMessage="אין כרגע משימות באיחור."
@@ -624,22 +739,35 @@ const TipsBar: React.FC<ITipsBarProps> = (props: ITipsBarProps) => {
                 <p className={styles.dialogTipText}>{activeTip.text}</p>
                 {activeTip.showQr ? (
                   <div className={styles.tipQr}>
-                    {activeTip.qrImageUrl ? (
+                    {activeTip.qrImageUrl && failedQrTipIds.indexOf(activeTip.id) < 0 ? (
                       <img
                         className={styles.tipQrImage}
                         src={activeTip.qrImageUrl}
                         alt="קוד QR לפתיחת הקישור"
+                        onError={() => setFailedQrTipIds((tipIds: number[]) =>
+                          tipIds.indexOf(activeTip.id) >= 0 ? tipIds : [...tipIds, activeTip.id]
+                        )}
                       />
                     ) : (
                       <div className={styles.tipQrMissing} role="alert">
-                        לא הוגדרה תמונת QR לטיפ הזה.
+                        {activeTip.qrImageError ||
+                          (activeTip.qrImageUrl
+                            ? 'לא ניתן לטעון את תמונת ה-QR.'
+                            : 'לא הוגדרה תמונת QR לטיפ הזה.')}
                       </div>
                     )}
                     <div className={styles.tipQrText}>
                       <strong>סורקים את הקוד בטלפון</strong>
                       <span>הקוד פותח את הקישור ישירות בנייד.</span>
                       {activeTip.link && (
-                        <a className={styles.tipLink} href={activeTip.link} target="_blank" rel="noopener noreferrer">
+                        <a
+                          className={styles.tipLink}
+                          href={activeTip.link}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          data-interception="off"
+                          onClick={handleTipLinkClick}
+                        >
                           <ExternalLinkIcon />
                           {activeTip.linkLabel || 'לפתיחת הקישור'}
                         </a>
@@ -647,11 +775,21 @@ const TipsBar: React.FC<ITipsBarProps> = (props: ITipsBarProps) => {
                     </div>
                   </div>
                 ) : activeTip.link ? (
-                  <a className={styles.tipLink} href={activeTip.link} target="_blank" rel="noopener noreferrer">
+                  <a
+                    className={styles.tipLink}
+                    href={activeTip.link}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    data-interception="off"
+                    onClick={handleTipLinkClick}
+                  >
                     <ExternalLinkIcon />
                     {activeTip.linkLabel || 'לפתיחת הקישור'}
                   </a>
                 ) : null}
+                {tipLinkError && (
+                  <p className={styles.tipError} role="alert">{tipLinkError}</p>
+                )}
                 {tipReadError && (
                   <p className={styles.tipError} role="alert">
                     לא ניתן לשמור שקראת את הטיפ: {tipReadError}

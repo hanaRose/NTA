@@ -13,6 +13,8 @@ interface IMilestone {
   day: number;
   amountOfDaysOpen: number;
   isCompleted: boolean;
+  taskContentType?: string;
+  url?: string;
 }
 
 interface IStation {
@@ -45,6 +47,13 @@ interface IConfettiPiece {
   wave: number;
 }
 
+interface ITaskActionNotice {
+  title: string;
+  body: string;
+  url?: string;
+  completionId?: number;
+}
+
 // The wide mockup has a 360-unit label column within a 1150-unit drawing area.
 const WIDE_MAP = { width: 1150, right: 790, left: 0, firstRowY: 114, axisY: 30 };
 const COMPACT_MAP = { width: 1050, right: 690, left: 40, firstRowY: 132, axisY: 48 };
@@ -67,6 +76,9 @@ function getStatus(milestone: IMilestone, currentDay: number): MilestoneStatus {
   if (milestone.isCompleted) {
     return 'done';
   }
+  if (!milestone.url) {
+    return 'locked';
+  }
   if (milestone.day > currentDay) {
     return 'locked';
   }
@@ -81,16 +93,7 @@ function isAvailableMilestone(milestone: IMilestone, currentDay: number): boolea
   return status === 'open' || status === 'late';
 }
 
-function scrollToTaskCard(taskId: number): void {
-  const taskCard: HTMLElement | null = document.getElementById(`onboarding-task-card-${taskId}`);
-  const taskSection: HTMLElement | null = document.getElementById('tasksSection');
-  const target: HTMLElement | null = taskCard || taskSection;
-  if (target) {
-    target.scrollIntoView();
-  }
-}
-
-function getStatusLabel(status: MilestoneStatus): string {
+function getStatusLabel(status: MilestoneStatus, milestone: IMilestone): string {
   switch (status) {
     case 'done':
       return 'הסתיימה';
@@ -99,7 +102,7 @@ function getStatusLabel(status: MilestoneStatus): string {
     case 'late':
       return 'באיחור';
     default:
-      return 'נעולה';
+      return milestone.url ? 'נעולה' : 'יעלה למסע בקרוב';
   }
 }
 
@@ -127,11 +130,39 @@ function isStationComplete(station: IStation): boolean {
   return station.totalTasks > 0 && station.completedTasks >= station.totalTasks;
 }
 
+function getActionMilestone(
+  milestones: IMilestone[],
+  currentDay: number
+): IMilestone | undefined {
+  return milestones.find((milestone: IMilestone) =>
+    Boolean(milestone.url) && isAvailableMilestone(milestone, currentDay)
+  ) || milestones.find((milestone: IMilestone) =>
+    Boolean(milestone.url) && getStatus(milestone, currentDay) === 'done'
+  );
+}
+
 function getFinishStationX(lastX: number): number {
   const stationOffset: number = 95;
   return lastX >= stationOffset * 2
     ? lastX - stationOffset
     : lastX + stationOffset;
+}
+
+function getSystemLocation(url: string): string {
+  const lowerCaseUrl: string = url.toLowerCase();
+  if (lowerCaseUrl.indexOf('luma') > -1) {
+    return 'בלומה';
+  }
+  if (lowerCaseUrl.indexOf('sharepoint') > -1) {
+    return 'ב-SharePoint';
+  }
+  if (lowerCaseUrl.indexOf('outlook') > -1) {
+    return 'ביומן Outlook';
+  }
+  if (lowerCaseUrl.indexOf('whatsapp') > -1) {
+    return 'בוואטסאפ';
+  }
+  return `ב-${new URL(url).hostname}`;
 }
 
 function mixColors(foreground: string, background: string, weight: number): string {
@@ -228,7 +259,9 @@ function toStations(
         title: milestone.title,
         day: milestone.day,
         amountOfDaysOpen: milestone.amountOfDaysOpen,
-        isCompleted: milestone.isCompleted
+        isCompleted: milestone.isCompleted,
+        taskContentType: milestone.taskContentType,
+        url: milestone.url
       }));
     return {
       id: streak.id,
@@ -260,6 +293,20 @@ const TrainIcon: React.FC = () => (
     <path d="M4.5 11h15M9 2.5h6M8.5 18l-2 3.5M15.5 18l2 3.5" />
     <circle cx="8.5" cy="14.5" r=".6" fill="currentColor" />
     <circle cx="15.5" cy="14.5" r=".6" fill="currentColor" />
+  </svg>
+);
+
+const ExternalIcon: React.FC = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M14 4h6v6M20 4l-9 9" />
+    <path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" />
+  </svg>
+);
+
+const UndoIcon: React.FC = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M9 14 4 9l5-5" />
+    <path d="M4 9h9a7 7 0 0 1 0 14h-2" />
   </svg>
 );
 
@@ -452,6 +499,18 @@ const JourneyCompleteDialog: React.FC<{ onClose: () => void }> = (
 const JourneyMap: React.FC<IJourneyMapProps> = (props: IJourneyMapProps) => {
   const [hoveredMilestoneId, setHoveredMilestoneId] = React.useState<string | undefined>();
   const [isMapRevealed, setIsMapRevealed] = React.useState<boolean>(false);
+  const [pendingMilestoneIds, setPendingMilestoneIds] = React.useState<number[]>([]);
+  const pendingMilestoneIdsRef: React.MutableRefObject<Set<number>> =
+    React.useRef<Set<number>>(new Set<number>());
+  const [taskActionNotice, setTaskActionNotice] = React.useState<ITaskActionNotice | undefined>();
+  const [isUndoing, setIsUndoing] = React.useState<boolean>(false);
+  React.useEffect(() => {
+    if (!taskActionNotice) {
+      return undefined;
+    }
+    const timeout: number = window.setTimeout(() => setTaskActionNotice(undefined), 6500);
+    return () => window.clearTimeout(timeout);
+  }, [taskActionNotice]);
   React.useEffect(() => {
     if (!hoveredMilestoneId) return;
     const dismiss = (event: KeyboardEvent): void => {
@@ -506,6 +565,88 @@ const JourneyMap: React.FC<IJourneyMapProps> = (props: IJourneyMapProps) => {
   const stations: IStation[] = toStations(props.streaks, props.clusterProgress).reverse();
   const mapHeight: number = layout.firstRowY + Math.max(0, stations.length - 1) * rowGap + (phone ? 34 : 44);
   const todayPosition: string = `${(layout.width - currentX) / layout.width * 100}%`;
+
+  const activateMilestone = async (milestone: IMilestone): Promise<void> => {
+    const milestoneUrl: string | undefined = milestone.url;
+    if (!milestoneUrl || pendingMilestoneIdsRef.current.has(milestone.id)) {
+      return;
+    }
+    const status: MilestoneStatus = getStatus(milestone, currentDay);
+    if (status !== 'done' && status !== 'open' && status !== 'late') {
+      return;
+    }
+
+    const reservedTab: Window | null = window.open('about:blank', '_blank');
+    if (reservedTab) {
+      reservedTab.opener = null;
+    }
+    pendingMilestoneIdsRef.current.add(milestone.id);
+    setTaskActionNotice(undefined);
+    setPendingMilestoneIds((ids: number[]) => ids.concat(milestone.id));
+
+    try {
+      const completionId: number | undefined = status === 'done'
+        ? undefined
+        : await props.onCompleteTask(milestone);
+      if (reservedTab && !reservedTab.closed) {
+        reservedTab.location.replace(milestoneUrl);
+      }
+
+      if (status === 'done') {
+        return;
+      }
+
+      const location: string = getSystemLocation(milestoneUrl);
+      setTaskActionNotice({
+        title: milestone.taskContentType === 'מפגש' && location
+          ? `פרטי המפגש והזימון נמצאים ${location}`
+          : `המשימה נפתחת ${location} בלשונית חדשה`,
+        body: 'המשימה סומנה כ״הסתיימה״.',
+        url: !reservedTab || reservedTab.closed
+          ? milestoneUrl
+          : undefined,
+        completionId
+      });
+    } catch (error) {
+      if (reservedTab && !reservedTab.closed) {
+        reservedTab.close();
+      }
+      const message: string = error instanceof Error ? error.message : String(error);
+      console.error('Could not complete the onboarding task from the journey map.', error);
+      setTaskActionNotice({
+        title: 'לא ניתן לסמן את המשימה כהסתיימה',
+        body: message
+      });
+    } finally {
+      pendingMilestoneIdsRef.current.delete(milestone.id);
+      setPendingMilestoneIds((ids: number[]) =>
+        ids.filter((id: number) => id !== milestone.id)
+      );
+    }
+  };
+
+  const undoTaskCompletion = async (completionId: number): Promise<void> => {
+    if (isUndoing) {
+      return;
+    }
+    setIsUndoing(true);
+    try {
+      await props.onUndoCompletion(completionId);
+      setTaskActionNotice({
+        title: 'הפעולה בוטלה',
+        body: 'המשימה חזרה לרשימת המשימות הפתוחות.'
+      });
+    } catch (error) {
+      const message: string = error instanceof Error ? error.message : String(error);
+      console.error('Could not undo the journey map task completion.', error);
+      setTaskActionNotice({
+        title: 'לא ניתן לבטל את השלמת המשימה',
+        body: message
+      });
+    } finally {
+      setIsUndoing(false);
+    }
+  };
 
   React.useEffect(() => {
     if (isMapRevealed || props.isLoading || props.error || stations.length === 0 || !mapHost) {
@@ -856,44 +997,60 @@ const JourneyMap: React.FC<IJourneyMapProps> = (props: IJourneyMapProps) => {
                   } else if (group.x > layout.width - 170) {
                     tooltipClasses.push(styles.milestoneTooltipNearRight);
                   }
-                  const availableMilestone: IMilestone | undefined = group.milestones.find(
-                    (milestone: IMilestone) => isAvailableMilestone(milestone, currentDay)
+                  const actionMilestone: IMilestone | undefined = getActionMilestone(
+                    group.milestones,
+                    currentDay
                   );
                   return (
                     <div
                       key={tooltipId}
                       data-marker={group.milestones.length > 1 ? 'group' : getStatus(group.milestones[0], currentDay)}
-                      data-actionable={availableMilestone ? 'true' : undefined}
+                      data-actionable={actionMilestone ? 'true' : undefined}
+                      data-pending={group.milestones.some((milestone: IMilestone) =>
+                        pendingMilestoneIds.indexOf(milestone.id) >= 0
+                      ) ? 'true' : undefined}
                       className={`${styles.milestoneTrigger} ${isHovered ? styles.milestoneTriggerActive : ''}`}
                       style={{
                         left: `${group.x / layout.width * 100}%`,
                         top: y
                       }}
-                      tabIndex={0}
-                      role={availableMilestone ? 'button' : 'group'}
-                      aria-label={`${station.name}, יום ${group.day}, ${group.milestones.length} משימות${availableMilestone ? ', לחיצה תגלול למשימה הפתוחה או שבאיחור' : ''
-                        }`}
+                      tabIndex={actionMilestone ? 0 : undefined}
+                      role="group"
+                      aria-label={`${station.name}, יום ${group.day}, ${group.milestones.length} משימות${
+                        actionMilestone ? ', לחיצה תפתח את המשימה או תסמן אותה כהסתיימה' : ''
+                      }`}
                       aria-describedby={isHovered ? tooltipId : undefined}
                       onMouseEnter={() => setHoveredMilestoneId(tooltipId)}
                       onMouseLeave={() => setHoveredMilestoneId((currentId: string | undefined) =>
                         currentId === tooltipId ? undefined : currentId
                       )}
                       onFocus={() => setHoveredMilestoneId(tooltipId)}
-                      onBlur={() => setHoveredMilestoneId((currentId: string | undefined) =>
-                        currentId === tooltipId ? undefined : currentId
-                      )}
-                      onClick={() => {
-                        if (availableMilestone) {
-                          scrollToTaskCard(availableMilestone.id);
+                      onBlur={(event: React.FocusEvent<HTMLDivElement>) => {
+                        if (
+                          event.relatedTarget instanceof Node &&
+                          event.currentTarget.contains(event.relatedTarget)
+                        ) {
+                          return;
+                        }
+                        setHoveredMilestoneId((currentId: string | undefined) =>
+                          currentId === tooltipId ? undefined : currentId
+                        );
+                      }}
+                      onClick={(event: React.MouseEvent<HTMLDivElement>) => {
+                        if (event.target === event.currentTarget && actionMilestone) {
+                          void activateMilestone(actionMilestone);
                         }
                       }}
                       onKeyDown={(event: React.KeyboardEvent<HTMLDivElement>) => {
-                        if (event.key !== 'Enter' && event.key !== ' ') {
+                        if (
+                          event.target !== event.currentTarget ||
+                          (event.key !== 'Enter' && event.key !== ' ')
+                        ) {
                           return;
                         }
-                        if (availableMilestone) {
+                        if (actionMilestone) {
                           event.preventDefault();
-                          scrollToTaskCard(availableMilestone.id);
+                          void activateMilestone(actionMilestone);
                         }
                       }}
                     >
@@ -901,7 +1058,8 @@ const JourneyMap: React.FC<IJourneyMapProps> = (props: IJourneyMapProps) => {
                         <div
                           id={tooltipId}
                           className={tooltipClasses.join(' ')}
-                          role="tooltip"
+                          role="group"
+                          aria-label={`${station.name}, משימות ליום ${group.day}`}
                         >
                           <div className={styles.stationTooltipHeading}>
                             <span
@@ -915,13 +1073,39 @@ const JourneyMap: React.FC<IJourneyMapProps> = (props: IJourneyMapProps) => {
                           <ul className={styles.stationTaskList}>
                             {group.milestones.map((milestone: IMilestone) => {
                               const status: MilestoneStatus = getStatus(milestone, currentDay);
+                              const canActivate: boolean = Boolean(milestone.url) &&
+                                (status === 'done' || status === 'open' || status === 'late');
+                              const isPending: boolean = pendingMilestoneIds.indexOf(milestone.id) >= 0;
                               return (
                                 <li
                                   key={milestone.id}
                                   data-status={status}
+                                  data-pending={isPending ? 'true' : undefined}
+                                  role={canActivate ? 'button' : undefined}
+                                  tabIndex={canActivate ? 0 : undefined}
+                                  aria-disabled={isPending ? true : undefined}
+                                  aria-label={canActivate
+                                    ? `${milestone.title}: ${getStatusLabel(status, milestone)}. פתיחה ופעולה על המשימה`
+                                    : undefined}
                                   style={{
                                     '--task-hover-color': getTintColor(station.color)
                                   } as React.CSSProperties & { '--task-hover-color': string }}
+                                  onClick={(event: React.MouseEvent<HTMLLIElement>) => {
+                                    event.stopPropagation();
+                                    if (canActivate) {
+                                      void activateMilestone(milestone);
+                                    }
+                                  }}
+                                  onKeyDown={(event: React.KeyboardEvent<HTMLLIElement>) => {
+                                    if (event.key !== 'Enter' && event.key !== ' ') {
+                                      return;
+                                    }
+                                    event.preventDefault();
+                                    event.stopPropagation();
+                                    if (canActivate) {
+                                      void activateMilestone(milestone);
+                                    }
+                                  }}
                                 >
                                   <span
                                     className={styles.stationTaskStatus}
@@ -931,7 +1115,7 @@ const JourneyMap: React.FC<IJourneyMapProps> = (props: IJourneyMapProps) => {
                                   />
                                   <span className={styles.stationTaskTitle}>{milestone.title}</span>
                                   <span className={styles.stationTaskStatusText}>
-                                    {getStatusLabel(status)}
+                                    {getStatusLabel(status, milestone)}
                                   </span>
                                 </li>
                               );
@@ -976,6 +1160,45 @@ const JourneyMap: React.FC<IJourneyMapProps> = (props: IJourneyMapProps) => {
           </div>
         )}
       </div>
+      {taskActionNotice && (
+        <div className={styles.taskToastContainer} aria-live="polite">
+          <div className={styles.taskToast} role="status" dir="rtl">
+            <span className={styles.taskToastIcon} aria-hidden="true">
+              <ExternalIcon />
+            </span>
+            <div className={styles.taskToastText}>
+              <strong>{taskActionNotice.title}</strong>
+              <span>{taskActionNotice.body}</span>
+            </div>
+            {taskActionNotice.url && (
+              <a
+                className={styles.taskToastOpenLink}
+                href={taskActionNotice.url}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                פתיחת המשימה
+              </a>
+            )}
+            {taskActionNotice.completionId !== undefined && (
+              <button
+                type="button"
+                className={styles.taskToastUndo}
+                onClick={() => {
+                  const completionId: number | undefined = taskActionNotice.completionId;
+                  if (completionId !== undefined) {
+                    void undoTaskCompletion(completionId);
+                  }
+                }}
+                disabled={isUndoing}
+              >
+                <UndoIcon />
+                {isUndoing ? 'מבטל...' : 'ביטול'}
+              </button>
+            )}
+          </div>
+        </div>
+      )}
       {props.showJourneyCompletePopup && (
         <JourneyCompleteDialog onClose={props.onDismissJourneyCompletePopup} />
       )}
