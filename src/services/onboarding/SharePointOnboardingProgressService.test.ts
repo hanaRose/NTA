@@ -32,7 +32,10 @@ describe('SharePointOnboardingProgressService gender', () => {
           return Promise.resolve(response([{
             Id: 12,
             StartDate: '2026-01-01T00:00:00Z',
-            Gender: gender
+            Gender: gender,
+            EmployeeType: 'Type A',
+            HasACar: true,
+            SensitiveRole: false
           }]));
         }
         if (url.indexOf('GetByTitle(\'NTA_OB_FreezePeriods\')/fields?') > -1) {
@@ -56,9 +59,15 @@ describe('SharePointOnboardingProgressService gender', () => {
     const progress = await service.getForUser('new.employee@contoso.com');
 
     expect(progress.gender).toBe(expectedGender);
+    expect(progress.employeeType).toBe('Type A');
+    expect(progress.hasACar).toBe(true);
+    expect(progress.sensitiveRole).toBe(false);
     const journeyRequest = (spHttpClient.get as jest.Mock).mock.calls
       .map((call: [string]) => call[0])
       .find((url: string) => url.indexOf('NTA_OB_Journeys') > -1);
     expect(journeyRequest).toContain('Gender');
+    expect(journeyRequest).toContain('EmployeeType');
+    expect(journeyRequest).toContain('HasACar');
+    expect(journeyRequest).toContain('SensitiveRole');
   });
 });

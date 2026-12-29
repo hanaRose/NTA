@@ -7,10 +7,13 @@ import ntaLogo from '../../../images/nta-logo-dark.svg';
 const MOBILE_PANORAMA_STOPS: readonly number[] = [100, 64, 44, 0];
 
 const IMMERSIVE_MODE_CLASS: string = 'nta-onboarding-immersive';
+const DEFAULT_STATION_INTERVAL_SECONDS: number = 8;
 
 const OnboardingTopSection: React.FC<IOnboardingTopSectionProps> = (props: IOnboardingTopSectionProps) => {
   const [position, setPosition] = React.useState(0);
   const [dragging, setDragging] = React.useState(false);
+  const [isStationAutoPlayPaused, setIsStationAutoPlayPaused] = React.useState<boolean>(false);
+  const [stationTimerRevision, setStationTimerRevision] = React.useState<number>(0);
   const gesture = React.useRef<{ id: number; startX: number; moved: boolean } | null>(null);
   const [hasInteracted, setHasInteracted] = React.useState<boolean>(false);
   const [failedPhotoUrl, setFailedPhotoUrl] = React.useState<string | undefined>();
@@ -39,6 +42,7 @@ const OnboardingTopSection: React.FC<IOnboardingTopSectionProps> = (props: IOnbo
   const selectStation = (index: number): void => {
     setPosition(index);
     setHasInteracted(true);
+    setStationTimerRevision((revision: number) => revision + 1);
   };
 
   const positionAtPointer = (event: React.PointerEvent<HTMLDivElement>): number => {
@@ -54,6 +58,7 @@ const OnboardingTopSection: React.FC<IOnboardingTopSectionProps> = (props: IOnbo
     event.currentTarget.setPointerCapture(event.pointerId);
     gesture.current = { id: event.pointerId, startX: event.clientX, moved: false };
     setHasInteracted(true);
+    setStationTimerRevision((revision: number) => revision + 1);
   };
 
   const movePointer = (event: React.PointerEvent<HTMLDivElement>): void => {
@@ -126,6 +131,29 @@ const OnboardingTopSection: React.FC<IOnboardingTopSectionProps> = (props: IOnbo
     root.classList.toggle(IMMERSIVE_MODE_CLASS, isImmersive);
     return () => root.classList.remove(IMMERSIVE_MODE_CLASS);
   }, [isImmersive]);
+
+  React.useEffect(() => {
+    if (stations.length < 2 || isStationAutoPlayPaused || dragging) {
+      return undefined;
+    }
+
+    const intervalSeconds: number = Number.isFinite(props.stationIntervalSeconds)
+      ? Math.max(1, props.stationIntervalSeconds)
+      : DEFAULT_STATION_INTERVAL_SECONDS;
+    const timer: number = window.setTimeout(() => {
+      setHasInteracted(true);
+      setPosition(activeIndex >= lastIndex ? 0 : activeIndex + 1);
+    }, intervalSeconds * 1000);
+    return () => window.clearTimeout(timer);
+  }, [
+    activeIndex,
+    dragging,
+    isStationAutoPlayPaused,
+    lastIndex,
+    props.stationIntervalSeconds,
+    stationTimerRevision,
+    stations.length
+  ]);
 
   if (!activeStation) {
     return null;
@@ -283,6 +311,15 @@ const OnboardingTopSection: React.FC<IOnboardingTopSectionProps> = (props: IOnbo
 
         <div className={styles.storyContent}>
           <h2 className={styles.storyTitle}>{props.storyTitle}</h2>
+          <button
+            type="button"
+            className={styles.stationAutoPlayToggle}
+            aria-pressed={isStationAutoPlayPaused}
+            disabled={stations.length < 2}
+            onClick={() => setIsStationAutoPlayPaused((paused: boolean) => !paused)}
+          >
+            {isStationAutoPlayPaused ? 'הפעלת מעבר אוטומטי' : 'השהיית מעבר אוטומטי'}
+          </button>
           <div className={styles.timeline} aria-label="תחנות הסיפור">
             <div
               className={styles.rail}

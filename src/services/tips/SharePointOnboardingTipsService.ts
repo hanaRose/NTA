@@ -2,6 +2,12 @@ import { SPHttpClient } from '@microsoft/sp-http';
 import { IOnboardingTip } from './IOnboardingTip';
 import { IOnboardingTipsService } from './IOnboardingTipsService';
 import { resolveSharePointImageUrl } from '../sharepoint/resolveSharePointImageUrl';
+import {
+  IJourneyTaskEligibility,
+  readEligibilityFlag,
+  readTaskEmployeeTypeOptions,
+  taskMatchesJourneyEligibility
+} from '../onboarding/employeeTypeEligibility';
 
 interface IListField {
   Title: string;
@@ -44,6 +50,9 @@ const LINK_FIELD_TITLE: string = 'קישור';
 const LINK_LABEL_FIELD_TITLE: string = 'מלל הכפתור';
 const SHOW_QR_FIELD_TITLE: string = 'הצגת QR';
 const QR_IMAGE_FIELD_TITLE: string = 'קישור לתמונה';
+const EMPLOYEE_TYPE_FIELD_NAME: string = 'EmployeeType';
+const HAS_A_CAR_FIELD_NAME: string = 'HasACar';
+const SENSITIVE_ROLE_FIELD_NAME: string = 'SensitiveRoleOnly';
 const PUBLISHED_STATUS: string = 'פורסם';
 const ACCEPT_HEADER: string = 'application/json;odata=nometadata';
 
@@ -224,7 +233,10 @@ export default class SharePointOnboardingTipsService implements IOnboardingTipsS
     this._webUrl = webUrl.replace(/\/$/, '');
   }
 
-  public async getPublishedTips(currentDay: number): Promise<IOnboardingTip[]> {
+  public async getPublishedTips(
+    currentDay: number,
+    eligibility: IJourneyTaskEligibility
+  ): Promise<IOnboardingTip[]> {
     if (!Number.isInteger(currentDay) || currentDay < 0) {
       throw new Error('The current onboarding journey day is invalid.');
     }
@@ -238,6 +250,9 @@ export default class SharePointOnboardingTipsService implements IOnboardingTipsS
     const linkLabelField: string = readRequiredFieldName(fields, LINK_LABEL_FIELD_TITLE);
     const showQrField: string = readRequiredFieldName(fields, SHOW_QR_FIELD_TITLE);
     const qrImageField: string = readRequiredFieldName(fields, QR_IMAGE_FIELD_TITLE);
+    const employeeTypeField: string = readRequiredFieldName(fields, EMPLOYEE_TYPE_FIELD_NAME);
+    const hasACarField: string = readRequiredFieldName(fields, HAS_A_CAR_FIELD_NAME);
+    const sensitiveRoleField: string = readRequiredFieldName(fields, SENSITIVE_ROLE_FIELD_NAME);
     const selectedFields: string[] = [
       'Id',
       'Title',
@@ -249,7 +264,10 @@ export default class SharePointOnboardingTipsService implements IOnboardingTipsS
       linkField,
       linkLabelField,
       showQrField,
-      qrImageField
+      qrImageField,
+      employeeTypeField,
+      hasACarField,
+      sensitiveRoleField
     ];
     const filter: string = encodeURIComponent(
       `${statusField} eq '${PUBLISHED_STATUS}' and ${dayField} le ${currentDay}`
@@ -265,7 +283,13 @@ export default class SharePointOnboardingTipsService implements IOnboardingTipsS
 
     const resolvedTips: IResolvedTip[] = (await Promise.all(items
       .filter((item: IListItem) =>
-        item[statusField] === PUBLISHED_STATUS && readDay(item[dayField]) <= currentDay
+        item[statusField] === PUBLISHED_STATUS &&
+        readDay(item[dayField]) <= currentDay &&
+        taskMatchesJourneyEligibility(eligibility, {
+          employeeTypeOptions: readTaskEmployeeTypeOptions(item[employeeTypeField]),
+          hasACar: readEligibilityFlag(item[hasACarField], HAS_A_CAR_FIELD_NAME),
+          sensitiveRole: readEligibilityFlag(item[sensitiveRoleField], SENSITIVE_ROLE_FIELD_NAME)
+        })
       )
       .map(async (item: IListItem) => {
         const showQr: boolean = readShowQr(item[showQrField]);
@@ -391,12 +415,17 @@ export default class SharePointOnboardingTipsService implements IOnboardingTipsS
       LINK_FIELD_TITLE,
       LINK_LABEL_FIELD_TITLE,
       SHOW_QR_FIELD_TITLE,
-      QR_IMAGE_FIELD_TITLE
+      QR_IMAGE_FIELD_TITLE,
+      EMPLOYEE_TYPE_FIELD_NAME,
+      HAS_A_CAR_FIELD_NAME,
+      SENSITIVE_ROLE_FIELD_NAME
     ];
     const fieldNames: Map<string, string> = new Map<string, string>();
 
     titles.forEach((title: string) => {
-      const matches: IListField[] = fields.filter((field: IListField) => field.Title === title);
+      const matches: IListField[] = fields.filter(
+        (field: IListField) => field.Title === title || field.EntityPropertyName === title
+      );
       if (matches.length !== 1 || !matches[0].EntityPropertyName) {
         throw new Error(`Could not uniquely resolve the "${title}" field in ${TIPS_LIST_TITLE}.`);
       }

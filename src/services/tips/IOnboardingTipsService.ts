@@ -1,7 +1,11 @@
 import { IOnboardingTip } from './IOnboardingTip';
+import { IJourneyTaskEligibility } from '../onboarding/employeeTypeEligibility';
 
 export interface IOnboardingTipsService {
-  getPublishedTips(currentDay: number): Promise<IOnboardingTip[]>;
+  getPublishedTips(
+    currentDay: number,
+    eligibility: IJourneyTaskEligibility
+  ): Promise<IOnboardingTip[]>;
   getReadTipIds(journeyId: number): Promise<number[]>;
   recordTipRead(
     journeyId: number,

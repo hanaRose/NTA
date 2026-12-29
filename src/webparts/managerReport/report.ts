@@ -1,12 +1,21 @@
 import { calculateOnboardingProgress, IOnboardingFreezePeriod } from '../../services/onboarding/calculateOnboardingProgress';
 import { calculateOnboardingTaskMetrics, ITaskMetricCandidate, ICompletedTaskReference } from '../../services/onboarding/calculateOnboardingTaskMetrics';
 import { IOnboardingTaskMetrics } from '../../services/onboarding/IOnboardingTaskMetrics';
+import {
+  IJourneyTaskEligibility,
+  readEligibilityFlag,
+  readJourneyEmployeeType
+} from '../../services/onboarding/employeeTypeEligibility';
 
 export interface IJourney {
   Id: number;
   StartDate: string;
   EndDate?: string | null;
   IsActive?: boolean | number;
+  EmployeeType?: unknown;
+  HasACar?: unknown;
+  SensitiveRole?: unknown;
+  extensionAttribute7?: string;
   SPUser?: { Title: string; Department?: string; JobTitle?: string; EMail?: string };
 }
 export interface IRow extends IOnboardingTaskMetrics {
@@ -33,9 +42,20 @@ export function report(journeys: IJourney[], tasks: ITaskMetricCandidate[],
     const p = calculateOnboardingProgress(j.EndDate || undefined, j.StartDate, freezes.get(j.Id) || [], now);
     if (p.isComplete) continue;
     if ((j.IsActive === false || j.IsActive === 0) && !p.isFrozen) continue;
-    const m = calculateOnboardingTaskMetrics(tasks, done.get(j.Id) || [], p.currentDay);
+    const journeyEligibility: IJourneyTaskEligibility = {
+      employeeType: readJourneyEmployeeType(j.EmployeeType),
+      hasACar: readEligibilityFlag(j.HasACar, 'HasACar'),
+      sensitiveRole: readEligibilityFlag(j.SensitiveRole, 'SensitiveRole')
+    };
+    const m = calculateOnboardingTaskMetrics(
+      tasks,
+      done.get(j.Id) || [],
+      p.currentDay,
+      journeyEligibility
+    );
     rows.push({...m, id:j.Id, email:j.SPUser?.EMail, name:j.SPUser?.Title || j.SPUser?.EMail || 'מסע ' + j.Id,
-      unit:j.SPUser?.Department || 'ללא יחידה', role:j.SPUser?.JobTitle || '',
+      unit:j.SPUser?.Department || 'ללא יחידה',
+      role:j.extensionAttribute7 || j.SPUser?.JobTitle || '',
       date:date.split('-').reverse().join('.'), day:p.currentDay,
       status:p.isFrozen ? 'מוקפא' : m.overdueTaskCount ? 'באיחור' : 'בזמן',
       percent:m.totalTasks ? 100*m.completedTasks/m.totalTasks : 0});

@@ -15,6 +15,7 @@ export interface IStoryStation {
 export interface IOnboardingTopSectionProps {
   storyTitle: string;
   stations: IStoryStation[];
+  stationIntervalSeconds: number;
   panoramaImageUrl?: string;
   displayName: string;
   userRole?: string;

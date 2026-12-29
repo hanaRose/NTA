@@ -13,6 +13,12 @@ import {
   ICompletedTaskReference,
   ITaskMetricCandidate
 } from './calculateOnboardingTaskMetrics';
+import {
+  readTaskEmployeeTypeOptions,
+  readEligibilityFlag,
+  taskMatchesJourneyEligibility,
+  IJourneyTaskEligibility
+} from './employeeTypeEligibility';
 
 interface IListField {
   Title: string;
@@ -70,6 +76,9 @@ const TASK_CLUSTER_FIELD_TITLE: string = 'אשכול';
 const TASK_CONTENT_TYPE_FIELD_TITLE: string = 'סיווג התוכן';
 const TASK_CONTENT_URL_FIELD_NAME: string = 'ContentUrl';
 const TASK_ICON_URL_FIELD_NAME: string = 'LongIconUrl';
+const TASK_EMPLOYEE_TYPE_FIELD_NAME: string = 'EmployeeType';
+const TASK_HAS_A_CAR_FIELD_NAME: string = 'HasACar';
+const TASK_SENSITIVE_ROLE_FIELD_NAME: string = 'SensitiveRoleOnly';
 const COMPLETION_JOURNEY_FIELD_TITLE: string = 'Journey';
 const COMPLETION_TASK_FIELD_TITLE: string = 'Task';
 const COMPLETION_JOURNEY_DAY_FIELD_TITLE: string = 'JourneyDayAtComplete';
@@ -173,7 +182,8 @@ export default class SharePointOnboardingTaskMetricsService implements
 
   public async getForJourney(
     journeyId: number,
-    currentDay: number
+    currentDay: number,
+    eligibility: IJourneyTaskEligibility
   ): Promise<IOnboardingTaskMetrics> {
     console.log(`Fetching onboarding task metrics for journey: ${journeyId}, currentDay: ${currentDay}`);
     if (!Number.isFinite(currentDay) || currentDay < 1) {
@@ -200,6 +210,14 @@ export default class SharePointOnboardingTaskMetricsService implements
         TASK_AMOUNT_OF_DAYS_OPEN
       ) ?? 0,
       duration: readOptionalNumber(task[journeyData.taskDurationField], TASK_DURATION_FIELD_TITLE),
+      employeeTypeOptions: readTaskEmployeeTypeOptions(
+        task[TASK_EMPLOYEE_TYPE_FIELD_NAME]
+      ),
+      hasACar: readEligibilityFlag(task[TASK_HAS_A_CAR_FIELD_NAME], 'HasACar'),
+      sensitiveRole: readEligibilityFlag(
+        task[TASK_SENSITIVE_ROLE_FIELD_NAME],
+        'SensitiveRoleOnly'
+      ),
       url: task[journeyData.taskStatusField] === PUBLISHED_STATUS
         ? readOptionalOnboardingTaskContentUrl(
           task[TASK_CONTENT_URL_FIELD_NAME],
@@ -215,10 +233,13 @@ export default class SharePointOnboardingTaskMetricsService implements
       (taskId: number) => ({ taskId })
     );
 
-    return calculateOnboardingTaskMetrics(tasks, completions, currentDay);
+    return calculateOnboardingTaskMetrics(tasks, completions, currentDay, eligibility);
   }
 
-  public async getIncompleteForJourney(journeyId: number): Promise<IOnboardingTask[]> {
+  public async getIncompleteForJourney(
+    journeyId: number,
+    eligibility: IJourneyTaskEligibility
+  ): Promise<IOnboardingTask[]> {
     const journeyData: IOnboardingJourneyData = await this._getJourneyData(journeyId, true);
     if (!journeyData.taskContentTypeField) {
       throw new Error(`The SharePoint field "${TASK_CONTENT_TYPE_FIELD_TITLE}" was not resolved.`);
@@ -232,7 +253,17 @@ export default class SharePointOnboardingTaskMetricsService implements
     const incompleteTasks: ITaskListItem[] = journeyData.tasks
       .filter((task: ITaskListItem) =>
         task[journeyData.taskStatusField] === PUBLISHED_STATUS &&
-        !completedTaskIds.has(task.Id)
+        !completedTaskIds.has(task.Id) &&
+        taskMatchesJourneyEligibility(eligibility, {
+          employeeTypeOptions: readTaskEmployeeTypeOptions(
+            task[TASK_EMPLOYEE_TYPE_FIELD_NAME]
+          ),
+          hasACar: readEligibilityFlag(task[TASK_HAS_A_CAR_FIELD_NAME], 'HasACar'),
+          sensitiveRole: readEligibilityFlag(
+            task[TASK_SENSITIVE_ROLE_FIELD_NAME],
+            'SensitiveRoleOnly'
+          )
+        })
       );
     const scheduleChangeResults: Array<{ taskId: number; changedToday: boolean }> =
       await Promise.all(incompleteTasks.map(async (task: ITaskListItem) => ({
@@ -501,6 +532,9 @@ export default class SharePointOnboardingTaskMetricsService implements
       taskAmountOfDaysOpenField,
       taskDurationField,
       TASK_CONTENT_URL_FIELD_NAME,
+      TASK_EMPLOYEE_TYPE_FIELD_NAME,
+      TASK_HAS_A_CAR_FIELD_NAME,
+      TASK_SENSITIVE_ROLE_FIELD_NAME,
       `${taskClusterField}/Title`
     ];
     if (taskContentTypeField) {

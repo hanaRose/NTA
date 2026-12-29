@@ -3,13 +3,17 @@
   "solution": {
     "name": "nta-admin-client-side-solution",
     "id": "f330220d-d919-4f52-8df2-f9d02e1d17d3",
-    "version": "1.0.24.2",
+    "version": "1.0.24.3",
     "includeClientSideAssets": true,
     "skipFeatureDeployment": true,
     "webApiPermissionRequests": [
       {
         "resource": "Microsoft Graph",
         "scope": "User.Read"
+      },
+      {
+        "resource": "Microsoft Graph",
+        "scope": "User.Read.All"
       }
     ],
     "developer": {

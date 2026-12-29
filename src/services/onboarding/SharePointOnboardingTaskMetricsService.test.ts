@@ -46,6 +46,7 @@ describe('SharePointOnboardingTaskMetricsService completion methods', () => {
               Duration: 0,
               Cluster: { Title: 'תחנת מוצא' },
               ContentType: 'מסמך אינטראקטיבי',
+              EmployeeType: ['Type A'],
               ContentUrl: '/tasks/task-34'
             },
             {
@@ -55,7 +56,8 @@ describe('SharePointOnboardingTaskMetricsService completion methods', () => {
               PublicationStatus: 'פורסם',
               Duration: 0,
               Cluster: { Title: 'תחנת מוצא' },
-              ContentType: 'מסמך אינטראקטיבי'
+              ContentType: 'מסמך אינטראקטיבי',
+              EmployeeType: ['Type A']
             }
           ]));
         }
@@ -70,7 +72,11 @@ describe('SharePointOnboardingTaskMetricsService completion methods', () => {
       'https://contoso.sharepoint.com/sites/onboarding'
     );
 
-    const metrics = await service.getForJourney(12, 3);
+    const metrics = await service.getForJourney(12, 3, {
+      employeeType: 'Type A',
+      hasACar: false,
+      sensitiveRole: false
+    });
 
     expect(metrics.clusterProgress.find((cluster) => cluster.name === 'תחנת מוצא')).toEqual({
       name: 'תחנת מוצא',
@@ -101,6 +107,7 @@ describe('SharePointOnboardingTaskMetricsService completion methods', () => {
     );
     expect(requests.some((url: string) => url.indexOf('DayInJourney') > -1)).toBe(true);
     expect(requests.some((url: string) => url.indexOf('JourneyId%20eq%2012') > -1)).toBe(true);
+    expect(requests.some((url: string) => url.indexOf('EmployeeType') > -1)).toBe(true);
   });
 
   it('supports sharing links and direct URLs for incomplete task card icons', async () => {
@@ -153,6 +160,7 @@ describe('SharePointOnboardingTaskMetricsService completion methods', () => {
               Duration: 5,
               Cluster: { Title: 'חוקי הדרך' },
               ContentType: 'מסמך אינטראקטיבי',
+              EmployeeType: ['Type A'],
               ContentUrl: '/tasks/safety',
               LongIconUrl: 'https://contoso.sharepoint.com/:i:/r/sites/onboarding/SiteAssets/safety.png?d=abc&web=1'
             },
@@ -166,6 +174,7 @@ describe('SharePointOnboardingTaskMetricsService completion methods', () => {
               Duration: 5,
               Cluster: { Title: 'חוקי הדרך' },
               ContentType: 'מסמך אינטראקטיבי',
+              EmployeeType: { results: ['Type A'] },
               ContentUrl: '/tasks/driving',
               LongIconUrl: '/icons/driving.png'
             },
@@ -179,7 +188,54 @@ describe('SharePointOnboardingTaskMetricsService completion methods', () => {
               Duration: 5,
               Cluster: { Title: 'חוקי הדרך' },
               ContentType: 'מסמך אינטראקטיבי',
+              EmployeeType: ['Type A'],
               ContentUrl: null,
+              LongIconUrl: null
+            },
+            {
+              Id: 37,
+              Title: 'משימה לעובד מסוג אחר',
+              Created: '2026-11-30T08:00:00Z',
+              Modified: '2026-11-30T08:00:00Z',
+              DayInJourney: 5,
+              PublicationStatus: 'פורסם',
+              Duration: 5,
+              Cluster: { Title: 'חוקי הדרך' },
+              ContentType: 'מסמך אינטראקטיבי',
+              EmployeeType: ['Type B'],
+              ContentUrl: '/tasks/other-type',
+              LongIconUrl: null
+            },
+            {
+              Id: 38,
+              Title: 'משימה לבעלי רכב',
+              Created: '2026-11-30T08:00:00Z',
+              Modified: '2026-11-30T08:00:00Z',
+              DayInJourney: 5,
+              PublicationStatus: 'פורסם',
+              Duration: 5,
+              Cluster: { Title: 'חוקי הדרך' },
+              ContentType: 'מסמך אינטראקטיבי',
+              EmployeeType: ['Type A'],
+              HasACar: true,
+              SensitiveRoleOnly: false,
+              ContentUrl: '/tasks/car',
+              LongIconUrl: null
+            },
+            {
+              Id: 39,
+              Title: 'משימה לבעלי תפקיד רגיש',
+              Created: '2026-11-30T08:00:00Z',
+              Modified: '2026-11-30T08:00:00Z',
+              DayInJourney: 5,
+              PublicationStatus: 'פורסם',
+              Duration: 5,
+              Cluster: { Title: 'חוקי הדרך' },
+              ContentType: 'מסמך אינטראקטיבי',
+              EmployeeType: ['Type A'],
+              HasACar: false,
+              SensitiveRoleOnly: true,
+              ContentUrl: '/tasks/sensitive',
               LongIconUrl: null
             }
           ]));
@@ -195,7 +251,11 @@ describe('SharePointOnboardingTaskMetricsService completion methods', () => {
       'https://contoso.sharepoint.com/sites/onboarding'
     );
 
-    const tasks = await service.getIncompleteForJourney(12);
+    const tasks = await service.getIncompleteForJourney(12, {
+      employeeType: 'Type A',
+      hasACar: false,
+      sensitiveRole: false
+    });
     expect(tasks).toMatchObject([
       {
         id: 34,
@@ -214,6 +274,9 @@ describe('SharePointOnboardingTaskMetricsService completion methods', () => {
       }
     ]);
     expect(tasks[2].url).toBeUndefined();
+    expect(tasks.map((task) => task.id)).not.toContain(37);
+    expect(tasks.map((task) => task.id)).not.toContain(38);
+    expect(tasks.map((task) => task.id)).not.toContain(39);
 
     const requests = (spHttpClient.get as jest.Mock).mock.calls.map(
       (call: [string]) => call[0]
@@ -288,6 +351,7 @@ describe('SharePointOnboardingTaskMetricsService completion methods', () => {
             Duration: 5,
             Cluster: { Title: 'חוקי הדרך' },
             ContentType: 'מסמך אינטראקטיבי',
+            EmployeeType: ['Type A'],
             ContentUrl: '/tasks/safety',
             LongIconUrl: null
           }]));
@@ -303,7 +367,11 @@ describe('SharePointOnboardingTaskMetricsService completion methods', () => {
       'https://contoso.sharepoint.com/sites/onboarding'
     );
 
-    const tasks = await service.getIncompleteForJourney(12);
+    const tasks = await service.getIncompleteForJourney(12, {
+      employeeType: 'Type A',
+      hasACar: false,
+      sensitiveRole: false
+    });
 
     expect(tasks[0].scheduleChangedToday).toBe(expectedChangedToday);
   });

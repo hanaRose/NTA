@@ -95,7 +95,12 @@ export default class TasksSectionWebPart extends BaseClientSideWebPart<Record<st
       this._currentDay = progress.currentDay;
       this._isFrozen = progress.isFrozen;
       this._isComplete = progress.isComplete;
-      this._tasks = await this._tasksService.getIncompleteForJourney(progress.journeyId);
+      const incompleteTasks: IOnboardingTask[] =
+        await this._tasksService.getIncompleteForJourney(
+          progress.journeyId,
+          progress
+        );
+      this._tasks = incompleteTasks.filter((task: IOnboardingTask) => Boolean(task.url));
       const futureTaskDays: number[] = this._tasks
         .filter((task: IOnboardingTask) => task.journeyDay > progress.currentDay)
         .map((task: IOnboardingTask) => task.journeyDay);

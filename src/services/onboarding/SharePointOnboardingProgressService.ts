@@ -5,12 +5,19 @@ import {
   calculateOnboardingProgress,
   IOnboardingFreezePeriod
 } from './calculateOnboardingProgress';
+import {
+  readEligibilityFlag,
+  readJourneyEmployeeType
+} from './employeeTypeEligibility';
 
 interface IProgressListItem {
   Id: number;
   StartDate?: string;
   EndDate?: string;
   Gender?: unknown;
+  EmployeeType?: unknown;
+  HasACar?: unknown;
+  SensitiveRole?: unknown;
 }
 
 interface ISharePointCollection<T> {
@@ -61,7 +68,8 @@ export default class SharePointOnboardingProgressService implements IOnboardingP
     const escapedEmail: string = normalizedEmail.replace(/'/g, "''");
     const filter: string = encodeURIComponent(`SPUser/EMail eq '${escapedEmail}'`);
     const url: string = `${this._webUrl}/_api/web/lists/GetByTitle('${LIST_TITLE}')/items` +
-      `?$select=Id,StartDate,EndDate,Gender,SPUser/EMail&$expand=SPUser&$filter=${filter}&$top=2`;
+      `?$select=Id,StartDate,EndDate,Gender,EmployeeType,HasACar,SensitiveRole,SPUser/EMail` +
+      `&$expand=SPUser&$filter=${filter}&$top=2`;
     const response = await this._spHttpClient.get(
       url,
       SPHttpClient.configurations.v1,
@@ -112,7 +120,10 @@ export default class SharePointOnboardingProgressService implements IOnboardingP
       currentDay: calculatedProgress.currentDay,
       isFrozen: calculatedProgress.isFrozen,
       isComplete: calculatedProgress.isComplete,
-      gender: normalizeGender(result.value[0].Gender)
+      gender: normalizeGender(result.value[0].Gender),
+      employeeType: readJourneyEmployeeType(result.value[0].EmployeeType),
+      hasACar: readEligibilityFlag(result.value[0].HasACar, 'HasACar'),
+      sensitiveRole: readEligibilityFlag(result.value[0].SensitiveRole, 'SensitiveRole')
     };
   }
 

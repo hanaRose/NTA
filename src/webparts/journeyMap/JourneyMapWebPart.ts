@@ -181,7 +181,8 @@ export default class JourneyMapWebPart extends BaseClientSideWebPart<IJourneyMap
     this._isMale = progress.gender === 'male';
     const metrics: IOnboardingTaskMetrics = await this._taskMetricsService.getForJourney(
       progress.journeyId,
-      this._currentDay
+      this._currentDay,
+      progress
     );
     console.info('[JourneyMap] Task metrics loaded.', {
       clusterCount: metrics.clusterProgress.length,

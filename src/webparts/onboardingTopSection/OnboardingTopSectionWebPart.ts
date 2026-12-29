@@ -639,6 +639,7 @@ import {
   type IPropertyPaneConfiguration,
   type IPropertyPaneCustomFieldProps,
   PropertyPaneFieldType,
+  PropertyPaneSlider,
   PropertyPaneTextField
 } from '@microsoft/sp-property-pane';
 import { MSGraphClientV3, SPHttpClient } from '@microsoft/sp-http';
@@ -652,6 +653,7 @@ import { IOnboardingProgressService } from '../../services/onboarding/IOnboardin
 import SharePointOnboardingProgressService from '../../services/onboarding/SharePointOnboardingProgressService';
 import { IOnboardingTask } from '../../services/onboarding/IOnboardingTask';
 import { IOnboardingTasksService } from '../../services/onboarding/IOnboardingTasksService';
+import { classifyOnboardingTask } from '../../services/onboarding/classifyOnboardingTask';
 import { IOnboardingTaskMetrics } from '../../services/onboarding/IOnboardingTaskMetrics';
 import { IOnboardingTaskMetricsService } from '../../services/onboarding/IOnboardingTaskMetricsService';
 import SharePointOnboardingTaskMetricsService from '../../services/onboarding/SharePointOnboardingTaskMetricsService';
@@ -667,6 +669,7 @@ import SharePointOnboardingTipsService from '../../services/tips/SharePointOnboa
 export interface IOnboardingTopSectionWebPartProps {
   storyTitle: string;
   storyStations: string;
+  stationIntervalSeconds?: number;
   panoramaImageUrl?: string;
   userRole?: string;
   welcomeParagraph1Female?: string;
@@ -699,6 +702,19 @@ const DEFAULT_WELCOME_PARAGRAPH_1_FEMALE: string = 'ברוכה הבאה לנת״
 const DEFAULT_WELCOME_PARAGRAPH_1_MALE: string = 'ברוך הבא לנת״ע. החלום על רכבת קלה בתל אביב נולד ב-1925. ב-2023 נפתח הקו האדום, הקווים הירוק והסגול בבנייה, והמטרו בדרך. אתה מצטרף בדיוק עכשיו, לדור שיבנה את ההמשך.';
 const DEFAULT_WELCOME_PARAGRAPH_2_FEMALE: string = 'גם המסע שלך מתחיל: 100 ימי קליטה בשישה אשכולות תוכן. בכל יום ייפתחו לך רק המשימות שמתאימות לשלב שלך, כך שתדעי תמיד איפה את ומה מחכה לך.';
 const DEFAULT_WELCOME_PARAGRAPH_2_MALE: string = 'גם המסע שלך מתחיל: 100 ימי קליטה בשישה אשכולות תוכן. בכל יום ייפתחו לך רק המשימות שמתאימות לשלב שלך, כך שתדע תמיד איפה אתה ומה מחכה לך.';
+const DEFAULT_STATION_INTERVAL_SECONDS: number = 8;
+const MIN_STATION_INTERVAL_SECONDS: number = 1;
+const MAX_STATION_INTERVAL_SECONDS: number = 60;
+
+function normalizeStationIntervalSeconds(value: number | undefined): number {
+  if (typeof value !== 'number' || !Number.isFinite(value)) {
+    return DEFAULT_STATION_INTERVAL_SECONDS;
+  }
+  return Math.max(
+    MIN_STATION_INTERVAL_SECONDS,
+    Math.min(MAX_STATION_INTERVAL_SECONDS, Math.floor(value))
+  );
+}
 
 const DEFAULT_STATIONS: IStoryStation[] = [
   {
@@ -837,7 +853,8 @@ export default class OnboardingTopSectionWebPart extends BaseClientSideWebPart<I
         }
         this._taskMetrics = await this._taskMetricsService.getForJourney(
           this._progress.journeyId,
-          this._progress.currentDay
+          this._progress.currentDay,
+          this._progress
         );
       } catch (error) {
         this._metricsError = error instanceof Error ? error.message : String(error);
@@ -857,7 +874,10 @@ export default class OnboardingTopSectionWebPart extends BaseClientSideWebPart<I
         throw new Error('The onboarding tips service is not available.');
       }
       const progress: IOnboardingProgress = this._progress || await this.getProgress();
-      const tips: IOnboardingTip[] = await this._tipsService.getPublishedTips(progress.currentDay);
+      const tips: IOnboardingTip[] = await this._tipsService.getPublishedTips(
+        progress.currentDay,
+        progress
+      );
       this._progress = progress;
       this._readTipIds = await this._tipsService.getReadTipIds(progress.journeyId);
       this._tips = tips;
@@ -882,7 +902,10 @@ export default class OnboardingTopSectionWebPart extends BaseClientSideWebPart<I
       const progress: IOnboardingProgress = this._progress || await this.getProgress();
       this._progress = progress;
       const incompleteTasks: IOnboardingTask[] =
-        await this._tasksService.getIncompleteForJourney(progress.journeyId);
+        await this._tasksService.getIncompleteForJourney(
+          progress.journeyId,
+          progress
+        );
       const futureTaskDays: number[] = incompleteTasks
         .filter((task: IOnboardingTask) => task.journeyDay > progress.currentDay)
         .map((task: IOnboardingTask) => task.journeyDay);
@@ -893,8 +916,8 @@ export default class OnboardingTopSectionWebPart extends BaseClientSideWebPart<I
           first.journeyDay - second.journeyDay || first.title.localeCompare(second.title)
         );
       this._overdueTasks = this._openTasks.filter(
-        (task: IOnboardingTask) => Boolean(task.url) &&
-          task.journeyDay < progress.currentDay
+        (task: IOnboardingTask) =>
+          classifyOnboardingTask(task, progress.currentDay) === 'overdue'
       );
     } catch (error) {
       this._openTasksError = error instanceof Error ? error.message : String(error);
@@ -984,6 +1007,9 @@ export default class OnboardingTopSectionWebPart extends BaseClientSideWebPart<I
       {
         storyTitle: this.properties.storyTitle || 'הסיפור שלנו',
         stations: this._getStations(),
+        stationIntervalSeconds: normalizeStationIntervalSeconds(
+          this.properties.stationIntervalSeconds
+        ),
         panoramaImageUrl: this.properties.panoramaImageUrl,
         displayName: this._profileHebrewName || this.context.pageContext.user.displayName,
         userRole: this._profileRole || this.properties.userRole || 'עובד/ת חדשה',
@@ -1083,6 +1109,14 @@ export default class OnboardingTopSectionWebPart extends BaseClientSideWebPart<I
               groupFields: [
                 PropertyPaneTextField('storyTitle', {
                   label: 'כותרת'
+                }),
+                PropertyPaneSlider('stationIntervalSeconds', {
+                  label: 'זמן בין תחנות (בשניות)',
+                  min: MIN_STATION_INTERVAL_SECONDS,
+                  max: MAX_STATION_INTERVAL_SECONDS,
+                  step: 1,
+                  value: normalizeStationIntervalSeconds(this.properties.stationIntervalSeconds),
+                  showValue: true
                 }),
                 PropertyPaneTextField('userRole', {
                   label: 'תפקיד ברירת מחדל (אם לא מוגדר בפרופיל)'
