@@ -1,6 +1,7 @@
 import * as React from 'react';
 import { DisplayMode } from '@microsoft/sp-core-library';
 import * as ReactDom from 'react-dom';
+import { MSGraphClientV3 } from '@microsoft/sp-http';
 import { BaseClientSideWebPart } from '@microsoft/sp-webpart-base';
 import { ONBOARDING_CLUSTER_COLORS } from '../../services/onboarding/IOnboardingTaskMetrics';
 import { load } from './load';
@@ -129,6 +130,15 @@ function Dashboard({fetchRows}:{fetchRows:()=>Promise<IRow[]>}):React.ReactEleme
 }
 
 export default class ManagerReportWebPart extends BaseClientSideWebPart<Record<string,never>> {
+  private _loadRows = async (): Promise<IRow[]> => {
+    const graphClient: MSGraphClientV3 = await this.context.msGraphClientFactory.getClient('3');
+    return load(
+      this.context.spHttpClient,
+      this.context.pageContext.web.absoluteUrl,
+      graphClient
+    );
+  };
+
   private _syncReportLayout(mode: DisplayMode): void {
     const page = window.location.pathname;
     const params = new URLSearchParams(window.location.search);
@@ -150,7 +160,7 @@ export default class ManagerReportWebPart extends BaseClientSideWebPart<Record<s
 
   public render():void {
     this._syncReportLayout(this.displayMode);
-    ReactDom.render(<Dashboard fetchRows={()=>load(this.context.spHttpClient,this.context.pageContext.web.absoluteUrl)}/>,this.domElement);
+    ReactDom.render(<Dashboard fetchRows={this._loadRows}/>,this.domElement);
   }
   protected onDispose():void {
     this.domElement.removeAttribute('data-nta-report-view');

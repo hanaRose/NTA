@@ -11,6 +11,7 @@ import { IOnboardingProgress } from '../../services/onboarding/IOnboardingProgre
 import SharePointOnboardingProgressService from '../../services/onboarding/SharePointOnboardingProgressService';
 import { IOnboardingTask } from '../../services/onboarding/IOnboardingTask';
 import { IOnboardingTasksService } from '../../services/onboarding/IOnboardingTasksService';
+import { classifyOnboardingTask } from '../../services/onboarding/classifyOnboardingTask';
 import { IOnboardingTaskMetrics } from '../../services/onboarding/IOnboardingTaskMetrics';
 import { IOnboardingTaskMetricsService } from '../../services/onboarding/IOnboardingTaskMetricsService';
 import SharePointOnboardingTaskMetricsService from '../../services/onboarding/SharePointOnboardingTaskMetricsService';
@@ -121,7 +122,10 @@ export default class TipsBarWebPart extends BaseClientSideWebPart<Record<string,
         throw new Error('The onboarding tips service is not available.');
       }
       const progress: IOnboardingProgress = await this.getProgress();
-      const tips: IOnboardingTip[] = await this._tipsService.getPublishedTips(progress.currentDay);
+      const tips: IOnboardingTip[] = await this._tipsService.getPublishedTips(
+        progress.currentDay,
+        progress
+      );
       this._readTipIds = await this._tipsService.getReadTipIds(progress.journeyId);
       this._tips = tips;
     } catch (error) {
@@ -144,7 +148,8 @@ export default class TipsBarWebPart extends BaseClientSideWebPart<Record<string,
       const progress: IOnboardingProgress = await this.getProgress();
       this._taskMetrics = await this._taskMetricsService.getForJourney(
         progress.journeyId,
-        progress.currentDay
+        progress.currentDay,
+        progress
       );
       console.log('taskMetrics', this._taskMetrics);
     } catch (error) {
@@ -167,7 +172,10 @@ export default class TipsBarWebPart extends BaseClientSideWebPart<Record<string,
       }
       const progress: IOnboardingProgress = await this.getProgress();
       const incompleteTasks: IOnboardingTask[] =
-        await this._tasksService.getIncompleteForJourney(progress.journeyId);
+        await this._tasksService.getIncompleteForJourney(
+          progress.journeyId,
+          progress
+        );
         console.log('incompleteTasks', incompleteTasks);
       const futureTaskDays: number[] = incompleteTasks
         .filter((task: IOnboardingTask) => task.journeyDay > progress.currentDay)
@@ -182,9 +190,8 @@ export default class TipsBarWebPart extends BaseClientSideWebPart<Record<string,
         );
         console.log('openTasks', this._openTasks);
       this._overdueTasks = this._openTasks.filter(
-        (task: IOnboardingTask) => Boolean(task.url) &&
-          task.journeyDay < progress.currentDay &&
-          (task.journeyDay + task.amountOfDaysOpen) < progress.currentDay
+        (task: IOnboardingTask) =>
+          classifyOnboardingTask(task, progress.currentDay) === 'overdue'
       );
       console.log('overdueTasks', this._overdueTasks);
     } catch (error) {

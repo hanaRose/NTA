@@ -4,6 +4,10 @@ import {
   IOnboardingTaskMilestone,
   ONBOARDING_CLUSTER_NAMES
 } from './IOnboardingTaskMetrics';
+import {
+  IJourneyTaskEligibility,
+  taskMatchesJourneyEligibility
+} from './employeeTypeEligibility';
 
 export interface ITaskMetricCandidate {
   id: number;
@@ -15,6 +19,9 @@ export interface ITaskMetricCandidate {
   duration?: number;
   taskContentType?: string;
   url?: string;
+  employeeTypeOptions?: string[];
+  hasACar?: boolean;
+  sensitiveRole?: boolean;
 }
 
 export interface ICompletedTaskReference {
@@ -24,10 +31,12 @@ export interface ICompletedTaskReference {
 export function calculateOnboardingTaskMetrics(
   tasks: ITaskMetricCandidate[],
   completions: ICompletedTaskReference[],
-  currentDay: number
+  currentDay: number,
+  journeyEligibility: IJourneyTaskEligibility
 ): IOnboardingTaskMetrics {
   const publishedTasks: ITaskMetricCandidate[] = tasks.filter(
-    (task: ITaskMetricCandidate) => task.isPublished
+    (task: ITaskMetricCandidate) => task.isPublished &&
+      taskMatchesJourneyEligibility(journeyEligibility, task)
   );
   const publishedTaskIds: Set<number> = new Set<number>(
     publishedTasks.map((task: ITaskMetricCandidate) => task.id)

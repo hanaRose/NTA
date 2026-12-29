@@ -1,7 +1,11 @@
 import { IOnboardingTask } from './IOnboardingTask';
+import { IJourneyTaskEligibility } from './employeeTypeEligibility';
 
 export interface IOnboardingTasksService {
-  getIncompleteForJourney(journeyId: number): Promise<IOnboardingTask[]>;
+  getIncompleteForJourney(
+    journeyId: number,
+    eligibility: IJourneyTaskEligibility
+  ): Promise<IOnboardingTask[]>;
   createCompletion(
     journeyId: number,
     taskId: number,

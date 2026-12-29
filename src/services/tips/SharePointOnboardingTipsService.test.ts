@@ -74,7 +74,10 @@ describe('SharePointOnboardingTipsService', () => {
           { Title: 'קישור', EntityPropertyName: 'TipLink' },
           { Title: 'מלל הכפתור', EntityPropertyName: 'ButtonLabel' },
           { Title: 'הצגת QR', EntityPropertyName: 'ShowQR' },
-          { Title: 'קישור לתמונה', EntityPropertyName: 'TipImage' }
+          { Title: 'קישור לתמונה', EntityPropertyName: 'TipImage' },
+          { Title: 'EmployeeType', EntityPropertyName: 'EmployeeType' },
+          { Title: 'HasACar', EntityPropertyName: 'HasACar' },
+          { Title: 'SensitiveRole', EntityPropertyName: 'SensitiveRoleOnly' }
         ]
       })
     };
@@ -95,6 +98,9 @@ describe('SharePointOnboardingTipsService', () => {
             TipLink: { Url: '/sites/onboarding/SitePages/tip.aspx' },
             ButtonLabel: 'לפתיחת המידע',
             ShowQR: true,
+            EmployeeType: ['Type A'],
+            HasACar: false,
+            SensitiveRoleOnly: false,
             TipImage: JSON.stringify({
               type: 'thumbnail',
               nativeFile: {
@@ -114,6 +120,9 @@ describe('SharePointOnboardingTipsService', () => {
             TipLink: null,
             ButtonLabel: null,
             ShowQR: false,
+            EmployeeType: ['Type A'],
+            HasACar: false,
+            SensitiveRoleOnly: false,
             TipImage: null
           },
           {
@@ -127,6 +136,9 @@ describe('SharePointOnboardingTipsService', () => {
             TipLink: null,
             ButtonLabel: null,
             ShowQR: true,
+            EmployeeType: { results: ['Type A', 'Type B'] },
+            HasACar: false,
+            SensitiveRoleOnly: false,
             TipImage: 'https://contoso.sharepoint.com/:i:/r/sites/onboarding/SiteAssets/tip-thumbnail.png?d=abc&web=1'
           },
           {
@@ -140,6 +152,54 @@ describe('SharePointOnboardingTipsService', () => {
             TipLink: null,
             ButtonLabel: null,
             ShowQR: false,
+            EmployeeType: ['Type A'],
+            HasACar: false,
+            SensitiveRoleOnly: false,
+            TipImage: null
+          },
+          {
+            Id: 5,
+            Title: 'Wrong employee type',
+            Created: '2026-11-26T10:00:00Z',
+            JourneyDay: 2,
+            PublicationStatus: 'פורסם',
+            TipText: 'Not for Type A',
+            TipLink: null,
+            ButtonLabel: null,
+            ShowQR: false,
+            EmployeeType: ['Type B'],
+            HasACar: false,
+            SensitiveRoleOnly: false,
+            TipImage: null
+          },
+          {
+            Id: 6,
+            Title: 'Car requirement',
+            Created: '2026-11-27T10:00:00Z',
+            JourneyDay: 2,
+            PublicationStatus: 'פורסם',
+            TipText: 'Only for employees with a car',
+            TipLink: null,
+            ButtonLabel: null,
+            ShowQR: false,
+            EmployeeType: ['Type A'],
+            HasACar: true,
+            SensitiveRoleOnly: false,
+            TipImage: null
+          },
+          {
+            Id: 7,
+            Title: 'Sensitive role requirement',
+            Created: '2026-11-28T10:00:00Z',
+            JourneyDay: 2,
+            PublicationStatus: 'פורסם',
+            TipText: 'Only for sensitive roles',
+            TipLink: null,
+            ButtonLabel: null,
+            ShowQR: false,
+            EmployeeType: ['Type A'],
+            HasACar: false,
+            SensitiveRoleOnly: true,
             TipImage: null
           }
         ]
@@ -164,9 +224,14 @@ describe('SharePointOnboardingTipsService', () => {
       'https://contoso.sharepoint.com/sites/onboarding'
     );
 
-    const tips = await service.getPublishedTips(3);
+    const tips = await service.getPublishedTips(3, {
+      employeeType: 'Type A',
+      hasACar: false,
+      sensitiveRole: false
+    });
 
     expect(tips).toHaveLength(2);
+    expect(tips.map((tip) => tip.id)).toEqual([1, 3]);
     expect(tips[0].title).toBe('Older tip');
     expect(tips[1].qrImageUrl).toBe(
       'https://contoso.sharepoint.com/sites/onboarding/SiteAssets/tip-thumbnail.png'
@@ -179,6 +244,9 @@ describe('SharePointOnboardingTipsService', () => {
       "$filter=PublicationStatus eq 'פורסם' and JourneyDay le 3"
     );
     expect(decodeURIComponent(itemsUrl)).toContain('$orderby=Created desc');
+    expect(decodeURIComponent(itemsUrl)).toContain('EmployeeType');
+    expect(decodeURIComponent(itemsUrl)).toContain('HasACar');
+    expect(decodeURIComponent(itemsUrl)).toContain('SensitiveRoleOnly');
     expect((spHttpClient.get as jest.Mock).mock.calls[2][0]).toMatch(
       /^https:\/\/contoso\.sharepoint\.com\/_api\/v2\.0\/shares\/u![A-Za-z0-9_-]+\/driveItem$/
     );

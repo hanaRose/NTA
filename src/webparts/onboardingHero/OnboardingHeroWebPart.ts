@@ -169,7 +169,8 @@ export default class OnboardingHeroWebPart extends BaseClientSideWebPart<IOnboar
       }
       this._taskMetrics = await this._taskMetricsService.getForJourney(
         this._progress.journeyId,
-        this._progress.currentDay
+        this._progress.currentDay,
+        this._progress
       );
     } catch (error) {
       this._progressError = error instanceof Error ? error.message : String(error);
